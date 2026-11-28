@@ -56,6 +56,26 @@
 
     .container { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 
+    /* TC Error Alert */
+    .tc-alert {
+      display: none;
+      background: var(--red-soft);
+      border: 1px solid var(--red);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+    }
+    .tc-alert.open { display: flex; flex-direction: column; gap: 6px; }
+    .tc-alert-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; color: var(--red); }
+    .tc-alert-list { font-size: 12px; color: var(--text-muted); max-height: 110px; overflow-y: auto; padding-left: 16px; }
+    tr.row-tc-error td { background: rgba(244, 63, 94, 0.10); }
+    .badge-tc-err {
+      font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px;
+      background: var(--red-soft); color: var(--red); margin-left: 6px;
+    }
+
     /* Top Header */
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -266,6 +286,16 @@
     </div>
   </header>
 
+  <!-- TC ERROR BANNER -->
+  <div class="tc-alert" id="tcErrorBanner" role="alert">
+    <div class="tc-alert-head">
+      <span id="tcErrorTitle">⚠️ Error de Tipo de Cambio en el CSV</span>
+      <button type="button" id="btnDismissTcAlert" style="font-size:11.5px; padding:3px 9px;">Ocultar</button>
+    </div>
+    <div id="tcErrorSummary" style="font-size:12.5px;"></div>
+    <ul class="tc-alert-list" id="tcErrorList"></ul>
+  </div>
+
   <!-- GLOBAL FILTERS -->
   <section class="card">
     <div class="filters-head">
@@ -472,12 +502,12 @@
         <div class="chart-box-sm"><canvas id="chartHierEvo"></canvas></div>
       </div>
 
-      <!-- COMPARADOR MULTIANUAL POR CATEGORÍA / ETIQUETA (USD) -->
+      <!-- COMPARADOR MULTIANUAL POR CATEGORÍA / ETIQUETA -->
       <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);" id="multiYearComparatorBox">
         <div class="sec-head" style="margin-bottom:10px;">
           <div>
             <div class="sec-title" style="font-size:14.5px;" id="multiYearTitle">Comparador Multianual por Categoría / Etiqueta</div>
-            <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta en US$ según selección jerárquica y filtro de descripción</div>
+            <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta según selección jerárquica y filtro de descripción</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
             <div class="segmented" id="multiYearGroupMode">
@@ -787,15 +817,16 @@ const STORAGE_THEME_KEY = "finanzas_dashboard_theme_v1";
 const PATRIMONIAL_TYPES = new Set(["ACTIVO", "INVERSION", "PASIVO", "TRANSFERENCIA", "PATRIMONIAL"]);
 
 const DEMO_ROWS = [
-  { fecha: "2026-09-10", year: 2026, month: 9, ym: "2026-09", tipo: "INGRESO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Ingresos Laborales", cat: "Honorarios", tag: "Consultoría", desc: "Honorarios septiembre", usd: 19079, ars: 22894800 },
-  { fecha: "2026-09-15", year: 2026, month: 9, ym: "2026-09", tipo: "GASTO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Expensas y consumos", usd: -8875, ars: -10650000 },
-  { fecha: "2026-09-16", year: 2026, month: 9, ym: "2026-09", tipo: "ACTIVO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "ACTIVO", tag: "AUTOMOVIL", desc: "Pago unidad vehículo", usd: -12000, ars: -18000000 },
-  { fecha: "2026-09-18", year: 2026, month: 9, ym: "2026-09", tipo: "INVERSION", cuenta: "Galicia Inversiones", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "INVERSIONES", tag: "FCI", desc: "Suscripción FCI renta", usd: -2500, ars: -3750000 },
-  { fecha: "2026-09-19", year: 2026, month: 9, ym: "2026-09", tipo: "TRANSFERENCIA", cuenta: "MercadoPago", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "TRANSFER", tag: "TRANSFER", desc: "Pase interno entre cuentas", usd: 1500, ars: 2250000 }
+  { fecha: "2026-09-10", year: 2026, month: 9, ym: "2026-09", tipo: "INGRESO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Ingresos Laborales", cat: "Honorarios", tag: "Consultoría", desc: "Honorarios septiembre", usd: 19079, ars: 22894800, tc: 1200, hasTcError: false },
+  { fecha: "2026-09-15", year: 2026, month: 9, ym: "2026-09", tipo: "GASTO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Expensas y consumos", usd: -8875, ars: -10650000, tc: 1200, hasTcError: false },
+  { fecha: "2026-09-16", year: 2026, month: 9, ym: "2026-09", tipo: "ACTIVO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "ACTIVO", tag: "AUTOMOVIL", desc: "Pago unidad vehículo", usd: -12000, ars: -18000000, tc: 1500, hasTcError: false },
+  { fecha: "2026-09-18", year: 2026, month: 9, ym: "2026-09", tipo: "INVERSION", cuenta: "Galicia Inversiones", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "INVERSIONES", tag: "FCI", desc: "Suscripción FCI renta", usd: -2500, ars: -3750000, tc: 1500, hasTcError: false },
+  { fecha: "2026-09-19", year: 2026, month: 9, ym: "2026-09", tipo: "TRANSFERENCIA", cuenta: "MercadoPago", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "TRANSFER", tag: "TRANSFER", desc: "Pase interno entre cuentas", usd: 1500, ars: 2250000, tc: 1500, hasTcError: false }
 ];
 
 let state = {
   rows: [],
+  tcErrors: [],
   isLive: false,
   activeTab: "flow",
   patTypeFilter: "ALL",
@@ -897,7 +928,7 @@ function normalizeTipo(rawTipo) {
 }
 
 function mapCsvRows(matrix) {
-  if (!matrix || matrix.length < 2) return [];
+  if (!matrix || matrix.length < 2) return { rows: [], tcErrors: [] };
   const headers = matrix[0].map(normHeader);
   const idx = (candidates) => {
     for (const c of candidates) {
@@ -922,6 +953,8 @@ function mapCsvRows(matrix) {
   const iArs = idx(["monto_ars", "ars", "importe_ars"]);
 
   const out = [];
+  const tcErrors = [];
+
   for (let r = 1; r < matrix.length; r++) {
     const row = matrix[r];
     if (!row || !row.length) continue;
@@ -937,21 +970,47 @@ function mapCsvRows(matrix) {
     const usdCol = iUsd !== -1 ? parseNum(row[iUsd]) : 0;
     const arsCol = iArs !== -1 ? parseNum(row[iArs]) : 0;
 
+    if (usdCol === 0 && arsCol === 0 && rawImporte === 0) continue;
+
+    const descStr = String(row[iDesc] || "").trim();
+    const hasTcError = !(tcRaw > 0);
+    if (hasTcError) {
+      tcErrors.push({
+        fila: r + 1,
+        fecha: d.iso,
+        tipo,
+        moneda: moneda || "—",
+        desc: descStr || "(Sin descripción)"
+      });
+    }
+
     let usd = 0;
     let ars = 0;
 
     if (moneda === "USD") {
       usd = usdCol !== 0 ? usdCol : rawImporte;
-      ars = arsCol !== 0 ? arsCol : (tcRaw > 0 ? usd * tcRaw : usd);
+      // Respetar monto_ars del CSV si viene informado; solo calcular con TC si falta
+      if (arsCol !== 0) {
+        ars = arsCol;
+      } else if (tcRaw > 0) {
+        ars = usd * tcRaw;
+      } else {
+        ars = 0;
+      }
     } else if (moneda === "ARS") {
+      // Respetar monto_ars del CSV sin recalcular
       ars = arsCol !== 0 ? arsCol : rawImporte;
-      usd = usdCol !== 0 ? usdCol : (tcRaw > 0 ? ars / tcRaw : 0);
+      if (usdCol !== 0) {
+        usd = usdCol;
+      } else if (tcRaw > 0) {
+        usd = ars / tcRaw;
+      } else {
+        usd = 0;
+      }
     } else {
-      usd = usdCol;
       ars = arsCol !== 0 ? arsCol : rawImporte;
+      usd = usdCol !== 0 ? usdCol : (tcRaw > 0 && ars !== 0 ? ars / tcRaw : 0);
     }
-
-    if (usd === 0 && ars === 0) continue;
 
     out.push({
       fecha: d.iso,
@@ -964,12 +1023,35 @@ function mapCsvRows(matrix) {
       macro: String(row[iMacro] || "Sin Macro-Categoría").trim() || "Sin Macro-Categoría",
       cat: String(row[iCat] || "Sin Categoría").trim() || "Sin Categoría",
       tag: String(row[iTag] || "Sin Etiqueta").trim() || "Sin Etiqueta",
-      desc: String(row[iDesc] || "").trim(),
+      desc: descStr,
+      tc: tcRaw,
+      hasTcError,
       usd,
       ars
     });
   }
-  return out;
+  return { rows: out, tcErrors };
+}
+
+function renderTcErrorBanner() {
+  const banner = document.getElementById("tcErrorBanner");
+  const titleEl = document.getElementById("tcErrorTitle");
+  const summaryEl = document.getElementById("tcErrorSummary");
+  const listEl = document.getElementById("tcErrorList");
+  if (!banner) return;
+
+  const errs = state.tcErrors || [];
+  if (errs.length === 0) {
+    banner.classList.remove("open");
+    return;
+  }
+
+  titleEl.textContent = `⚠️ Error de Tipo de Cambio (TC) en ${errs.length} ${errs.length === 1 ? "fila" : "filas"} del CSV`;
+  summaryEl.textContent = "Se detectaron movimientos sin tipo de cambio válido (TC vacío o ≤ 0). Revisá estas filas en tu hoja de Movimientos:";
+  listEl.innerHTML = errs.slice(0, 25).map(e =>
+    `<li><strong>Fila ${e.fila}</strong> (${e.fecha} · ${e.tipo} · ${e.moneda}): ${e.desc}</li>`
+  ).join("") + (errs.length > 25 ? `<li><em>...y ${errs.length - 25} filas más con TC faltante.</em></li>` : "");
+  banner.classList.add("open");
 }
 
 function fmtMoney(val, curr = state.currency) {
@@ -1512,9 +1594,10 @@ function renderPatrimonialTransactionsTable(scopedPatRows) {
 
   const slice = list.slice(0, 300);
   document.getElementById("tbodyPatTx").innerHTML = slice.map(r => {
-    return `<tr>
+    const tcBadge = r.hasTcError ? `<span class="badge-tc-err" title="Falta TC válido en el CSV">SIN TC</span>` : "";
+    return `<tr class="${r.hasTcError ? "row-tc-error" : ""}">
       <td>${r.fecha}</td>
-      <td><span class="tag-amber">${r.tipo}</span></td>
+      <td><span class="tag-amber">${r.tipo}</span>${tcBadge}</td>
       <td>${r.cuenta}</td>
       <td>${r.tipoCuenta}</td>
       <td>${r.macro}</td>
@@ -2294,9 +2377,10 @@ function renderTransactionsTable(rows) {
   document.getElementById("tbodyTx").innerHTML = slice.map(r => {
     const badgeClass = r.tipo === "INGRESO" ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber");
     const valClass = r.tipo === "INGRESO" ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat");
-    return `<tr>
+    const tcBadge = r.hasTcError ? `<span class="badge-tc-err" title="Falta TC válido en el CSV">SIN TC</span>` : "";
+    return `<tr class="${r.hasTcError ? "row-tc-error" : ""}">
       <td>${r.fecha}</td>
-      <td><span class="${badgeClass}">${r.tipo}</span></td>
+      <td><span class="${badgeClass}">${r.tipo}</span>${tcBadge}</td>
       <td>${r.cuenta}</td>
       <td>${r.macro}</td>
       <td>${r.cat}</td>
@@ -2316,13 +2400,16 @@ async function loadFromUrl(url) {
     const res = await fetch(`${url}${sep}_ts=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    const parsed = mapCsvRows(parseCSV(text));
+    const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(text));
     if (parsed.length === 0) throw new Error("El CSV no contiene filas válidas.");
     state.rows = parsed;
+    state.tcErrors = tcErrors;
     state.isLive = true;
     statusDot.classList.add("live");
     const lastDate = parsed.map(r => r.fecha).sort().pop();
-    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} movimientos (Último: ${lastDate})`;
+    const errSuffix = tcErrors.length > 0 ? ` • ⚠️ ${tcErrors.length} sin TC` : "";
+    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} movimientos (Último: ${lastDate})${errSuffix}`;
+    renderTcErrorBanner();
     populateGlobalSelectors();
     renderAll();
   } catch (err) {
@@ -2330,6 +2417,8 @@ async function loadFromUrl(url) {
     statusText.textContent = `Error al cargar CSV (${err.message}) — usando respaldo local`;
     if (state.rows.length === 0) {
       state.rows = DEMO_ROWS;
+      state.tcErrors = [];
+      renderTcErrorBanner();
       populateGlobalSelectors();
       renderAll();
     }
@@ -2339,6 +2428,13 @@ async function loadFromUrl(url) {
 document.addEventListener("DOMContentLoaded", () => {
   const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || "dark";
   document.documentElement.setAttribute("data-theme", savedTheme);
+
+  const btnDismissTc = document.getElementById("btnDismissTcAlert");
+  if (btnDismissTc) {
+    btnDismissTc.addEventListener("click", () => {
+      document.getElementById("tcErrorBanner").classList.remove("open");
+    });
+  }
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -2577,12 +2673,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => {
-      const parsed = mapCsvRows(parseCSV(ev.target.result));
+      const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(ev.target.result));
       if (parsed.length > 0) {
         state.rows = parsed;
+        state.tcErrors = tcErrors;
         state.isLive = true;
         document.getElementById("statusDot").classList.add("live");
-        document.getElementById("statusText").textContent = `Archivo local • ${parsed.length.toLocaleString("es-AR")} movimientos`;
+        const errSuffix = tcErrors.length > 0 ? ` • ⚠️ ${tcErrors.length} sin TC` : "";
+        document.getElementById("statusText").textContent = `Archivo local • ${parsed.length.toLocaleString("es-AR")} movimientos${errSuffix}`;
+        renderTcErrorBanner();
         populateGlobalSelectors();
         renderAll();
         modal.classList.remove("open");
@@ -2595,6 +2694,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loadFromUrl(activeUrl);
   } else {
     state.rows = DEMO_ROWS;
+    state.tcErrors = [];
     populateGlobalSelectors();
     renderAll();
   }
