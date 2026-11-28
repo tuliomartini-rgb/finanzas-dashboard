@@ -337,13 +337,13 @@
   <nav class="tabs-bar" aria-label="Secciones del Dashboard">
     <div class="tabs-list" role="tablist">
       <button type="button" class="tab-btn active" data-tab="flow" role="tab" aria-selected="true">
-        Flujo Operativo y Resultados
+        Flujo Operativo, Ahorro y Gastos
       </button>
       <button type="button" class="tab-btn" data-tab="patrimony" role="tab" aria-selected="false">
-        Balance Patrimonial y Cash (Activo · Inversión · Pasivo · Transferencia)
+        Patrimonio y Cash (Secundario)
       </button>
     </div>
-    <span class="pill-muted" id="activeTabHint">Vista operativa: Ingresos y Gastos</span>
+    <span class="pill-muted" id="activeTabHint">Vista principal: Ingresos, Gastos, Ahorro y Tendencia (3PMA)</span>
   </nav>
 
   <!-- ==================== TAB 1: FLUJO OPERATIVO ==================== -->
@@ -361,14 +361,14 @@
         <div class="kpi-sub"><span id="kpiGasOps">0 ops</span> • <span id="kpiGasMeta">Período seleccionado</span></div>
       </div>
       <div class="kpi">
-        <div class="kpi-top"><span>FLUJO OPERATIVO (INGRESOS - GASTOS)</span><span class="badge" id="kpiMarginBadge">0% margen</span></div>
+        <div class="kpi-top"><span>AHORRO OPERATIVO (ING - GAS)</span><span class="badge" id="kpiMarginBadge">— ahorro</span></div>
         <div class="kpi-val" id="kpiOpNeto">--</div>
-        <div class="kpi-sub" id="kpiOpSub">Resultado corriente sin patrimoniales</div>
+        <div class="kpi-sub" id="kpiOpSub">Tasa de ahorro corriente (sin patrimoniales)</div>
       </div>
       <div class="kpi">
-        <div class="kpi-top"><span>NETO PATRIMONIAL (ACT+INV+PAS+TRF)</span><span class="tag-amber">PATRIMONIAL</span></div>
-        <div class="kpi-val pat" id="kpiFlowPatCash">--</div>
-        <div class="kpi-sub"><span id="kpiFlowPatOps">0 ops</span> • <span id="kpiFlowPatMeta">Neto movimientos no operativos</span></div>
+        <div class="kpi-top"><span>TENDENCIA GASTOS (3PMA)</span><span class="tag-amber">3PMA</span></div>
+        <div class="kpi-val" id="kpiGas3pma">--</div>
+        <div class="kpi-sub"><span id="kpiGas3pmaSub">Promedio móvil de 3 meses</span> • <span id="kpiFlowPatMeta">Patrimonial: <strong id="kpiFlowPatCash">--</strong> (<span id="kpiFlowPatOps">0 ops</span>)</span></div>
       </div>
     </section>
 
@@ -380,9 +380,12 @@
             <div class="sec-title">Evolución Temporal Mensual</div>
             <div class="sec-sub" id="evoSubtitle">Últimos 12 meses anclados al último mes disponible</div>
           </div>
-          <div class="segmented" id="evoModeToggle">
-            <button data-mode="12M" class="active">12 Meses</button>
-            <button data-mode="YEAR">Año Seleccionado</button>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <button type="button" id="btnToggle3pmaEvo" class="active" style="font-size:12px; padding:5px 10px;">3PMA: ON</button>
+            <div class="segmented" id="evoModeToggle">
+              <button data-mode="12M" class="active">12 Meses</button>
+              <button data-mode="YEAR">Año Seleccionado</button>
+            </div>
           </div>
         </div>
         <div class="chart-box"><canvas id="chartEvo"></canvas></div>
@@ -461,7 +464,10 @@
             <div class="sec-title" style="font-size:14.5px;" id="hierEvoTitle">Evolución Mensual (Selección Jerárquica)</div>
             <div class="sec-sub" id="hierEvoSubtitle">Mismo horizonte temporal que Evolución Temporal Mensual</div>
           </div>
-          <span class="pill-muted" id="hierEvoWindow">--</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" id="btnToggle3pmaHier" class="active" style="font-size:12px; padding:4px 10px;">3PMA: ON</button>
+            <span class="pill-muted" id="hierEvoWindow">--</span>
+          </div>
         </div>
         <div class="chart-box-sm"><canvas id="chartHierEvo"></canvas></div>
       </div>
@@ -470,7 +476,7 @@
       <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);" id="multiYearComparatorBox">
         <div class="sec-head" style="margin-bottom:10px;">
           <div>
-            <div class="sec-title" style="font-size:14.5px;">Comparador Multianual por Categoría / Etiqueta (USD)</div>
+            <div class="sec-title" style="font-size:14.5px;" id="multiYearTitle">Comparador Multianual por Categoría / Etiqueta</div>
             <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta en US$ según selección jerárquica y filtro de descripción</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
@@ -549,9 +555,11 @@
               <th>Mes</th>
               <th class="num">Ingresos</th>
               <th class="num">Gastos</th>
+              <th class="num">Gastos 3PMA</th>
+              <th class="num">Ahorro Op.</th>
+              <th class="num">Tasa Ahorro</th>
               <th class="num">Patrimonial</th>
-              <th class="num">Flujo Neto</th>
-              <th class="num">Margen / Ahorro</th>
+              <th class="num">Flujo Total</th>
             </tr>
           </thead>
           <tbody id="tbodyBalance"></tbody>
@@ -803,6 +811,7 @@ let state = {
   cat: "",
   tag: "",
   hierType: "GASTO",
+  show3pma: true,
   multiYearGroup: "CAT",
   multiYearPeriod: "FULL",
   multiYearDesc: "",
@@ -1138,6 +1147,16 @@ function syncHierarchySelectors(rows) {
   selTag.value = state.tag;
 }
 
+
+function compute3PMA(seriesValues) {
+  return seriesValues.map((_, idx) => {
+    const start = Math.max(0, idx - 2);
+    const windowSlice = seriesValues.slice(start, idx + 1);
+    const sum = windowSlice.reduce((acc, v) => acc + (Number(v) || 0), 0);
+    return sum / windowSlice.length;
+  });
+}
+
 function renderAll() {
   const rows = getBaseFilteredRows(false, false);
   const rowsWithPat = getBaseFilteredRows(false, true);
@@ -1158,7 +1177,7 @@ function renderAll() {
     else if (isPatrimonialType(r.tipo)) { patNet += amt(r); patOps++; }
   });
   const opNeto = ing - gas;
-  const margin = ing > 0 ? ((opNeto / ing) * 100).toFixed(1) : "0.0";
+  const savingsRate = ing > 0 ? `${((opNeto / ing) * 100).toFixed(1)}% ahorro` : "— ahorro";
 
   document.getElementById("kpiIngresos").textContent = state.scope === "GASTO" ? "—" : fmtMoney(ing);
   document.getElementById("kpiIngOps").textContent = `${ingOps.toLocaleString("es-AR")} ops`;
@@ -1173,7 +1192,28 @@ function renderAll() {
   } else {
     elOp.textContent = fmtMoney(opNeto);
     elOp.className = "kpi-val " + (opNeto >= 0 ? "pos" : "neg");
-    document.getElementById("kpiMarginBadge").textContent = `${margin}% margen`;
+    document.getElementById("kpiMarginBadge").textContent = savingsRate;
+  }
+
+  const allUnfilteredFor3pma = getBaseFilteredRows(true, false);
+  const { targetYms: yms3pma } = getEvolutionTargetYms(allUnfilteredFor3pma);
+  const gasByYm3pma = {};
+  yms3pma.forEach(ym => { gasByYm3pma[ym] = 0; });
+  allUnfilteredFor3pma.forEach(r => {
+    if (r.tipo === "GASTO" && Object.prototype.hasOwnProperty.call(gasByYm3pma, r.ym)) {
+      gasByYm3pma[r.ym] += expenseMag(r);
+    }
+  });
+  const series3pma = compute3PMA(yms3pma.map(ym => gasByYm3pma[ym]));
+  const latest3pma = series3pma.length > 0 ? series3pma[series3pma.length - 1] : 0;
+  const el3pma = document.getElementById("kpiGas3pma");
+  if (el3pma) {
+    el3pma.textContent = state.scope === "INGRESO" ? "—" : fmtMoney(latest3pma);
+    el3pma.className = "kpi-val neg";
+  }
+  const el3pmaSub = document.getElementById("kpiGas3pmaSub");
+  if (el3pmaSub && yms3pma.length > 0) {
+    el3pmaSub.textContent = `3PMA al cierre (${yms3pma[yms3pma.length - 1]})`;
   }
 
   document.getElementById("kpiFlowPatCash").textContent = fmtSignedMoney(patNet);
@@ -1569,13 +1609,17 @@ function renderEvolutionChart() {
   const dataGas = targetYms.map(ym => map[ym].gas);
   const dataNet = targetYms.map(ym => map[ym].ing - map[ym].gas);
 
+  const dataGas3pma = compute3PMA(dataGas);
   const datasets = [];
   if (state.scope === "ALL") {
     datasets.push(
-      { type: "line", label: "Flujo Operativo Neto", data: dataNet, borderColor: "#60a5fa", backgroundColor: "#60a5fa", tension: 0.25, borderWidth: 2.5, pointRadius: 3, order: 1 },
+      { type: "line", label: "Ahorro Operativo Neto", data: dataNet, borderColor: "#60a5fa", backgroundColor: "#60a5fa", tension: 0.25, borderWidth: 2.5, pointRadius: 3, order: 1 },
       { type: "bar", label: "Ingresos", data: dataIng, backgroundColor: "rgba(16, 185, 129, 0.8)", borderRadius: 4, order: 2 },
       { type: "bar", label: "Gastos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.8)", borderRadius: 4, order: 3 }
     );
+    if (state.show3pma) {
+      datasets.push({ type: "line", label: "Gastos 3PMA", data: dataGas3pma, borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderDash: [5, 4], tension: 0.3, borderWidth: 2.2, pointRadius: 2.5, order: 0 });
+    }
   } else if (state.scope === "INGRESO") {
     datasets.push(
       { type: "bar", label: "Ingresos", data: dataIng, backgroundColor: "rgba(16, 185, 129, 0.85)", borderRadius: 5 }
@@ -1584,6 +1628,9 @@ function renderEvolutionChart() {
     datasets.push(
       { type: "bar", label: "Gastos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.85)", borderRadius: 5 }
     );
+    if (state.show3pma) {
+      datasets.push({ type: "line", label: "Gastos 3PMA", data: dataGas3pma, borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderDash: [5, 4], tension: 0.3, borderWidth: 2.2, pointRadius: 2.5, order: 0 });
+    }
   }
 
   const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
@@ -1853,18 +1900,36 @@ function renderHierarchyExpenseEvolutionChart() {
   const datasets = [];
   if (showGas) {
     datasets.push({
+      type: "bar",
       label: `Gasto (${scopeLabel})`,
       data: dataGas,
       backgroundColor: "rgba(244, 63, 94, 0.82)",
-      borderRadius: 5
+      borderRadius: 5,
+      order: 2
     });
+    if (state.show3pma) {
+      datasets.push({
+        type: "line",
+        label: `Gasto 3PMA (${scopeLabel})`,
+        data: compute3PMA(dataGas),
+        borderColor: "#f59e0b",
+        backgroundColor: "#f59e0b",
+        borderDash: [5, 4],
+        tension: 0.3,
+        borderWidth: 2.2,
+        pointRadius: 2.5,
+        order: 1
+      });
+    }
   }
   if (showIng) {
     datasets.push({
+      type: "bar",
       label: `Ingreso (${scopeLabel})`,
       data: dataIng,
       backgroundColor: "rgba(16, 185, 129, 0.82)",
-      borderRadius: 5
+      borderRadius: 5,
+      order: 2
     });
   }
 
@@ -1919,39 +1984,50 @@ function renderBalanceTable(rows) {
   const tbody = document.getElementById("tbodyBalance");
 
   if (yms.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin movimientos en el período</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Sin movimientos en el período</td></tr>`;
     return;
   }
 
+  const gasSeries = yms.map(ym => byYm[ym].gas);
+  const gas3pmaSeries = compute3PMA(gasSeries);
+
   let totIng = 0, totGas = 0, totPat = 0;
-  const rowsHtml = yms.map(ym => {
+  const rowsHtml = yms.map((ym, idx) => {
     const [y, m] = ym.split("-").map(Number);
     const { ing, gas, pat } = byYm[ym];
+    const g3 = gas3pmaSeries[idx];
+    const savOp = ing - gas;
+    const savRate = ing > 0 ? `${((savOp / ing) * 100).toFixed(1)}%` : "—";
+    const netTotal = savOp + pat;
     totIng += ing;
     totGas += gas;
     totPat += pat;
-    const net = ing - gas + pat;
-    const margin = ing > 0 ? `${((net / ing) * 100).toFixed(1)}%` : "—";
     return `<tr>
       <td><strong>${MONTH_NAMES[m - 1]} ${y}</strong></td>
       <td class="num pos">${fmtMoney(ing)}</td>
       <td class="num neg">${fmtMoney(gas)}</td>
+      <td class="num" style="color:var(--amber); font-weight:700;">${fmtMoney(g3)}</td>
+      <td class="num ${savOp >= 0 ? "pos" : "neg"}">${fmtSignedMoney(savOp)}</td>
+      <td class="num">${savRate}</td>
       <td class="num pat">${fmtSignedMoney(pat)}</td>
-      <td class="num ${net >= 0 ? "pos" : "neg"}">${fmtMoney(net)}</td>
-      <td class="num">${margin}</td>
+      <td class="num ${netTotal >= 0 ? "pos" : "neg"}">${fmtMoney(netTotal)}</td>
     </tr>`;
   }).join("");
 
-  const totNet = totIng - totGas + totPat;
-  const totMargin = totIng > 0 ? `${((totNet / totIng) * 100).toFixed(1)}%` : "—";
+  const totSavOp = totIng - totGas;
+  const totSavRate = totIng > 0 ? `${((totSavOp / totIng) * 100).toFixed(1)}%` : "—";
+  const totNetTotal = totSavOp + totPat;
+  const latest3pmaBal = gas3pmaSeries[gas3pmaSeries.length - 1] || 0;
   const totalRowHtml = `<tfoot>
     <tr>
-      <td>TOTAL</td>
+      <td>TOTAL / ÚLT. 3PMA</td>
       <td class="num pos">${fmtMoney(totIng)}</td>
       <td class="num neg">${fmtMoney(totGas)}</td>
+      <td class="num" style="color:var(--amber);">${fmtMoney(latest3pmaBal)}</td>
+      <td class="num ${totSavOp >= 0 ? "pos" : "neg"}">${fmtSignedMoney(totSavOp)}</td>
+      <td class="num">${totSavRate}</td>
       <td class="num pat">${fmtSignedMoney(totPat)}</td>
-      <td class="num ${totNet >= 0 ? "pos" : "neg"}">${fmtMoney(totNet)}</td>
-      <td class="num">${totMargin}</td>
+      <td class="num ${totNetTotal >= 0 ? "pos" : "neg"}">${fmtMoney(totNetTotal)}</td>
     </tr>
   </tfoot>`;
 
@@ -1959,19 +2035,21 @@ function renderBalanceTable(rows) {
 }
 
 
-function formatUsdAmount(val) {
-  const n = Number(val) || 0;
-  const sign = n < 0 ? "-" : "";
-  return `${sign}US$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+function formatCompAmount(val) {
+  return fmtMoney(val, state.currency);
 }
 
 function renderMultiYearComparator() {
   const thead = document.getElementById("theadMultiYear");
   const tbody = document.getElementById("tbodyMultiYear");
   const tfoot = document.getElementById("tfootMultiYear");
+  const titleEl = document.getElementById("multiYearTitle");
   const subEl = document.getElementById("multiYearSubtitle");
   const cutoffPill = document.getElementById("multiYearCutoffPill");
   if (!thead || !tbody || !tfoot) return;
+
+  const currLabel = state.currency === "ARS" ? "ARS ($)" : "USD (US$)";
+  if (titleEl) titleEl.textContent = `Comparador Multianual por Categoría / Etiqueta (${state.currency})`;
 
   const descQ = (state.multiYearDesc || "").trim().toLowerCase();
   const baseRows = state.rows.filter(r => {
@@ -1988,7 +2066,7 @@ function renderMultiYearComparator() {
 
   const years = [...new Set(baseRows.map(r => r.year))].sort((a, b) => a - b);
   if (years.length === 0) {
-    thead.innerHTML = `<th>Concepto</th><th>Total USD</th>`;
+    thead.innerHTML = `<th>Concepto</th><th>Total ${state.currency}</th>`;
     tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Sin datos para la selección actual</td></tr>`;
     tfoot.innerHTML = "";
     if (cutoffPill) cutoffPill.textContent = "Corte: Sin datos";
@@ -2017,7 +2095,8 @@ function renderMultiYearComparator() {
       map.set(g, { name: g, byY, total: 0 });
     }
     const entry = map.get(g);
-    const mag = state.hierType === "GASTO" ? -r.usd : r.usd;
+    const rawVal = amt(r);
+    const mag = state.hierType === "GASTO" ? -rawVal : rawVal;
     entry.byY[r.year] = (entry.byY[r.year] || 0) + mag;
     entry.total += mag;
   });
@@ -2031,19 +2110,19 @@ function renderMultiYearComparator() {
       ? `YTD (Enero a ${MONTH_NAMES[cutoffMonth - 1]})`
       : "Año Completo";
     const descTxt = descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : "";
-    subEl.textContent = `${state.hierType === "GASTO" ? "Gastos Netos" : "Ingresos"} en US$ • ${modeTxt}${descTxt}`;
+    subEl.textContent = `${state.hierType === "GASTO" ? "Gastos Netos" : "Ingresos"} en ${currLabel} • ${modeTxt}${descTxt}`;
   }
   if (cutoffPill) {
     cutoffPill.textContent = state.multiYearPeriod === "YTD"
-      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth})`
-      : "Ventana: Año calendario completo";
+      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth}) • ${state.currency}`
+      : `Ventana: Año calendario completo • ${state.currency}`;
   }
 
   const varHeader = prevYear ? `<th class="num">Var. ${lastYear} vs ${prevYear}</th>` : "";
   thead.innerHTML = `
     <th>${groupLabel}</th>
     ${years.map(y => `<th class="num">${y}</th>`).join("")}
-    <th class="num">Total USD</th>
+    <th class="num">Total ${state.currency}</th>
     ${varHeader}
   `;
 
@@ -2057,7 +2136,7 @@ function renderMultiYearComparator() {
       const val = item.byY[y] || 0;
       yearTotals[y] += val;
       rowTotal += val;
-      return `<td class="num">${formatUsdAmount(val)}</td>`;
+      return `<td class="num">${formatCompAmount(val)}</td>`;
     }).join("");
 
     grandTotal += rowTotal;
@@ -2077,12 +2156,12 @@ function renderMultiYearComparator() {
     return `<tr>
       <td><strong>${item.name}</strong></td>
       ${yearCells}
-      <td class="num"><strong>${formatUsdAmount(rowTotal)}</strong></td>
+      <td class="num"><strong>${formatCompAmount(rowTotal)}</strong></td>
       ${varCell}
     </tr>`;
   }).join("");
 
-  const totYearCells = years.map(y => `<td class="num"><strong>${formatUsdAmount(yearTotals[y])}</strong></td>`).join("");
+  const totYearCells = years.map(y => `<td class="num"><strong>${formatCompAmount(yearTotals[y])}</strong></td>`).join("");
   let totVarCell = "";
   if (prevYear) {
     const tLast = yearTotals[lastYear] || 0;
@@ -2100,7 +2179,7 @@ function renderMultiYearComparator() {
     <tr>
       <td>TOTAL</td>
       ${totYearCells}
-      <td class="num"><strong>${formatUsdAmount(grandTotal)}</strong></td>
+      <td class="num"><strong>${formatCompAmount(grandTotal)}</strong></td>
       ${totVarCell}
     </tr>
   `;
@@ -2421,6 +2500,27 @@ document.addEventListener("DOMContentLoaded", () => {
     renderTransactionsTable(getBaseFilteredRows(false, true));
   });
 
+
+  const sync3pmaButtons = () => {
+    ["btnToggle3pmaEvo", "btnToggle3pmaHier"].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) {
+        b.classList.toggle("active", state.show3pma);
+        b.textContent = state.show3pma ? "3PMA: ON" : "3PMA: OFF";
+      }
+    });
+  };
+  ["btnToggle3pmaEvo", "btnToggle3pmaHier"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) {
+      b.addEventListener("click", () => {
+        state.show3pma = !state.show3pma;
+        sync3pmaButtons();
+        renderEvolutionChart();
+        renderHierarchyExpenseEvolutionChart();
+      });
+    }
+  });
 
   document.querySelectorAll("#multiYearGroupMode button").forEach(btn => {
     btn.addEventListener("click", () => {
