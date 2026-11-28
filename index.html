@@ -234,22 +234,6 @@
     .tab-panel.active { display: flex; }
     .tag-blue { background: var(--primary-soft); color: var(--primary); padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 11.5px; }
     .tag-purple { background: rgba(139, 92, 246, 0.16); color: #a78bfa; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 11.5px; }
-
-    /* P2: Multi-select macro / category / tag */
-    .hier-multi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
-      margin-top: 10px;
-    }
-    .active-hier-chips {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-      margin-bottom: 10px; min-height: 24px;
-    }
-    .hier-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary);
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
@@ -359,7 +343,7 @@
         Balance Patrimonial y Cash (Activo · Inversión · Pasivo · Transferencia)
       </button>
     </div>
-    <span class="pill-muted" id="activeTabHint">Vista operativa: Ingresos y Gastos (reintegros incluidos)</span>
+    <span class="pill-muted" id="activeTabHint">Vista operativa: Ingresos y Gastos</span>
   </nav>
 
   <!-- ==================== TAB 1: FLUJO OPERATIVO ==================== -->
@@ -372,9 +356,9 @@
         <div class="kpi-sub"><span id="kpiIngOps">0 ops</span> • <span id="kpiIngMeta">Período seleccionado</span></div>
       </div>
       <div class="kpi">
-        <div class="kpi-top"><span>GASTOS NETOS (CON REINTEGROS)</span><span class="tag-red">GASTOS</span></div>
+        <div class="kpi-top"><span>GASTOS</span><span class="tag-red">GASTOS</span></div>
         <div class="kpi-val neg" id="kpiGastos">--</div>
-        <div class="kpi-sub"><span id="kpiGasOps">0 ops</span> • <span id="kpiGasBrutoSub">Bruto: -- · Reint.: --</span></div>
+        <div class="kpi-sub"><span id="kpiGasOps">0 ops</span> • <span id="kpiGasMeta">Período seleccionado</span></div>
       </div>
       <div class="kpi">
         <div class="kpi-top"><span>FLUJO OPERATIVO (INGRESOS - GASTOS)</span><span class="badge" id="kpiMarginBadge">0% margen</span></div>
@@ -408,7 +392,7 @@
         <div class="sec-head">
           <div>
             <div class="sec-title">Distribución por Macro-Categoría</div>
-            <div class="sec-sub">Hacé clic en una porción para filtrar el análisis jerárquico (neto de reintegros)</div>
+            <div class="sec-sub">Hacé clic en una porción para filtrar el análisis jerárquico</div>
           </div>
           <span class="badge" id="donutTypeBadge">GASTOS</span>
         </div>
@@ -416,63 +400,30 @@
       </div>
     </section>
 
-    <!-- HIERARCHICAL ANALYSIS: MACRO -> CATEGORIA -> ETIQUETA (P2: Selección múltiple) -->
+    <!-- HIERARCHICAL ANALYSIS: MACRO -> CATEGORIA -> ETIQUETA -->
     <section class="card">
       <div class="sec-head">
         <div>
           <div class="sec-title">Análisis Jerárquico: Macro-Categoría → Categoría → Etiqueta</div>
-          <div class="sec-sub">Seleccioná una o múltiples Macro-Categorías, Categorías o Etiquetas (reintegros compensados en el neto)</div>
+          <div class="sec-sub">Explorá el desglose cruzado por los 3 niveles de clasificación</div>
           <div class="sec-meta" id="metaHierarchy">Período: -- • Cuentas: --</div>
         </div>
         <button id="btnResetHier" style="font-size:12px;">↺ Reiniciar selección</button>
       </div>
 
       <div class="hier-controls">
-        <div class="field" id="multiMacroWrap">
-          <label>1. Macro-Categorías (Múltiple)</label>
-          <button type="button" class="multi-btn" id="btnMultiMacroToggle">
-            <span id="multiMacroLabel">Todas las Macro-Categorías</span>
-            <span>▾</span>
-          </button>
-          <div class="multi-menu" id="multiMacroMenu">
-            <div class="multi-actions">
-              <button type="button" id="btnMultiMacroClear">Todas</button>
-              <button type="button" id="btnMultiMacroClose">Listo</button>
-            </div>
-            <div id="multiMacroList"></div>
-          </div>
+        <div class="field">
+          <label for="selMacro">1. Macro-Categoría</label>
+          <select id="selMacro"><option value="">Todas las Macro-Categorías</option></select>
         </div>
-
-        <div class="field" id="multiCatWrap">
-          <label>2. Categorías (Múltiple)</label>
-          <button type="button" class="multi-btn" id="btnMultiCatToggle">
-            <span id="multiCatLabel">Todas las Categorías</span>
-            <span>▾</span>
-          </button>
-          <div class="multi-menu" id="multiCatMenu">
-            <div class="multi-actions">
-              <button type="button" id="btnMultiCatClear">Todas</button>
-              <button type="button" id="btnMultiCatClose">Listo</button>
-            </div>
-            <div id="multiCatList"></div>
-          </div>
+        <div class="field">
+          <label for="selCat">2. Categoría</label>
+          <select id="selCat"><option value="">Todas las Categorías</option></select>
         </div>
-
-        <div class="field" id="multiTagWrap">
-          <label>3. Etiquetas (Múltiple)</label>
-          <button type="button" class="multi-btn" id="btnMultiTagToggle">
-            <span id="multiTagLabel">Todas las Etiquetas</span>
-            <span>▾</span>
-          </button>
-          <div class="multi-menu" id="multiTagMenu">
-            <div class="multi-actions">
-              <button type="button" id="btnMultiTagClear">Todas</button>
-              <button type="button" id="btnMultiTagClose">Listo</button>
-            </div>
-            <div id="multiTagList"></div>
-          </div>
+        <div class="field">
+          <label for="selTag">3. Etiqueta</label>
+          <select id="selTag"><option value="">Todas las Etiquetas</option></select>
         </div>
-
         <div class="field">
           <label for="selHierType">Tipo a analizar</label>
           <select id="selHierType">
@@ -482,7 +433,6 @@
         </div>
       </div>
 
-      <div class="active-hier-chips" id="activeHierChips"></div>
       <div class="breadcrumbs" id="hierBreadcrumbs"></div>
 
       <div class="grid-2">
@@ -496,7 +446,7 @@
               <tr>
                 <th id="hierColName">Macro-Categoría</th>
                 <th class="num">Ops</th>
-                <th class="num">Monto Neto</th>
+                <th class="num">Monto</th>
                 <th class="num">% Part.</th>
               </tr>
             </thead>
@@ -515,14 +465,47 @@
         </div>
         <div class="chart-box-sm"><canvas id="chartHierEvo"></canvas></div>
       </div>
+
+      <!-- COMPARADOR MULTIANUAL POR CATEGORÍA / ETIQUETA (USD) -->
+      <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);" id="multiYearComparatorBox">
+        <div class="sec-head" style="margin-bottom:10px;">
+          <div>
+            <div class="sec-title" style="font-size:14.5px;">Comparador Multianual por Categoría / Etiqueta (USD)</div>
+            <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta en US$ según selección jerárquica y filtro de descripción</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <div class="segmented" id="multiYearGroupMode">
+              <button type="button" data-ymode="CAT" class="active">Por Categoría</button>
+              <button type="button" data-ymode="TAG">Por Etiqueta</button>
+            </div>
+            <div class="segmented" id="multiYearPeriodMode">
+              <button type="button" data-pmode="FULL" class="active">Año Completo</button>
+              <button type="button" data-pmode="YTD">YTD (Ene–Mes Corte)</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+          <span class="pill-muted" id="multiYearCutoffPill">Corte: --</span>
+          <input type="text" id="txtMultiYearDesc" placeholder="Filtrar por descripción (ej. viaje, vuelo, hotel)..." style="min-width:290px;" />
+        </div>
+        <div class="table-wrap" style="max-height:360px; overflow:auto; margin-top:0;">
+          <table>
+            <thead>
+              <tr id="theadMultiYear"></tr>
+            </thead>
+            <tbody id="tbodyMultiYear"></tbody>
+            <tfoot id="tfootMultiYear"></tfoot>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <!-- INDIVIDUAL TRANSACTIONS (P3: Detalle de reintegros visible y claro) -->
+    <!-- INDIVIDUAL TRANSACTIONS -->
     <section class="card">
       <div class="sec-head">
         <div>
           <div class="sec-title">Transacciones Individuales</div>
-          <div class="sec-sub">Listado filtrado por período, cuentas y jerarquía seleccionada (mostrando hasta 300 más recientes · los movimientos en positivo dentro de GASTO corresponden a reintegros/devoluciones)</div>
+          <div class="sec-sub">Listado filtrado por período, cuentas y jerarquía seleccionada (mostrando hasta 300 más recientes)</div>
           <div class="sec-meta" id="metaTx">Período: -- • Cuentas: --</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
@@ -550,12 +533,12 @@
       </div>
     </section>
 
-    <!-- MONTHLY BALANCE TABLE (P4: Reintegros explícitos en gastos / desglose) -->
+    <!-- MONTHLY BALANCE TABLE -->
     <section class="card">
       <div class="sec-head">
         <div>
           <div class="sec-title">Resumen Mensual de Balance y Flujo Neto</div>
-          <div class="sec-sub">Comparativa mensual entre Ingresos, Gastos Netos (Gastos - Reintegros), Movimientos Patrimoniales y Flujo Neto</div>
+          <div class="sec-sub">Comparativa mensual entre Ingresos, Gastos, Movimientos Patrimoniales y Flujo Neto</div>
           <div class="sec-meta" id="metaBalance">Período: -- • Cuentas: --</div>
         </div>
       </div>
@@ -565,8 +548,7 @@
             <tr>
               <th>Mes</th>
               <th class="num">Ingresos</th>
-              <th class="num">Gastos Netos</th>
-              <th class="num">Reintegros</th>
+              <th class="num">Gastos</th>
               <th class="num">Patrimonial</th>
               <th class="num">Flujo Neto</th>
               <th class="num">Margen / Ahorro</th>
@@ -775,18 +757,18 @@
 
 <script>
 const MONTHS_CHRONOLOGICAL = [
-  { num: 1, code: "01", name: "Enero", short: "Ene" },
-  { num: 2, code: "02", name: "Febrero", short: "Feb" },
-  { num: 3, code: "03", name: "Marzo", short: "Mar" },
-  { num: 4, code: "04", name: "Abril", short: "Abr" },
-  { num: 5, code: "05", name: "Mayo", short: "May" },
-  { num: 6, code: "06", name: "Junio", short: "Jun" },
-  { num: 7, code: "07", name: "Julio", short: "Jul" },
-  { num: 8, code: "08", name: "Agosto", short: "Ago" },
-  { num: 9, code: "09", name: "Septiembre", short: "Sep" },
-  { num: 10, code: "10", name: "Octubre", short: "Oct" },
-  { num: 11, code: "11", name: "Noviembre", short: "Nov" },
-  { num: 12, code: "12", name: "Diciembre", short: "Dic" }
+  { num: 1,  code: "01", name: "Enero",      short: "Ene" },
+  { num: 2,  code: "02", name: "Febrero",    short: "Feb" },
+  { num: 3,  code: "03", name: "Marzo",      short: "Mar" },
+  { num: 4,  code: "04", name: "Abril",      short: "Abr" },
+  { num: 5,  code: "05", name: "Mayo",       short: "May" },
+  { num: 6,  code: "06", name: "Junio",      short: "Jun" },
+  { num: 7,  code: "07", name: "Julio",      short: "Jul" },
+  { num: 8,  code: "08", name: "Agosto",     short: "Ago" },
+  { num: 9,  code: "09", name: "Septiembre", short: "Sep" },
+  { num: 10, code: "10", name: "Octubre",    short: "Oct" },
+  { num: 11, code: "11", name: "Noviembre",  short: "Nov" },
+  { num: 12, code: "12", name: "Diciembre",  short: "Dic" }
 ];
 const MONTH_NAMES = MONTHS_CHRONOLOGICAL.map(m => m.name);
 const MONTH_SHORT = MONTHS_CHRONOLOGICAL.map(m => m.short);
@@ -799,7 +781,6 @@ const PATRIMONIAL_TYPES = new Set(["ACTIVO", "INVERSION", "PASIVO", "TRANSFERENC
 const DEMO_ROWS = [
   { fecha: "2026-09-10", year: 2026, month: 9, ym: "2026-09", tipo: "INGRESO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Ingresos Laborales", cat: "Honorarios", tag: "Consultoría", desc: "Honorarios septiembre", usd: 19079, ars: 22894800 },
   { fecha: "2026-09-15", year: 2026, month: 9, ym: "2026-09", tipo: "GASTO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Expensas y consumos", usd: -8875, ars: -10650000 },
-  { fecha: "2026-09-17", year: 2026, month: 9, ym: "2026-09", tipo: "GASTO", cuenta: "Visa Santander", tipoCuenta: "Tarjeta de Crédito", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Reintegro / devolución expensas", usd: 450, ars: 540000 },
   { fecha: "2026-09-16", year: 2026, month: 9, ym: "2026-09", tipo: "ACTIVO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "ACTIVO", tag: "AUTOMOVIL", desc: "Pago unidad vehículo", usd: -12000, ars: -18000000 },
   { fecha: "2026-09-18", year: 2026, month: 9, ym: "2026-09", tipo: "INVERSION", cuenta: "Galicia Inversiones", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "INVERSIONES", tag: "FCI", desc: "Suscripción FCI renta", usd: -2500, ars: -3750000 },
   { fecha: "2026-09-19", year: 2026, month: 9, ym: "2026-09", tipo: "TRANSFERENCIA", cuenta: "MercadoPago", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "TRANSFER", tag: "TRANSFER", desc: "Pase interno entre cuentas", usd: 1500, ars: 2250000 }
@@ -818,11 +799,13 @@ let state = {
   excludedAccounts: new Set(),
   scope: "ALL",
   evoMode: "12M",
-  // P2: selección múltiple en Macro, Categoría y Etiqueta (se conserva compatibilidad con clic en donut/tabla)
-  selectedMacros: new Set(),
-  selectedCats: new Set(),
-  selectedTags: new Set(),
+  macro: "",
+  cat: "",
+  tag: "",
   hierType: "GASTO",
+  multiYearGroup: "CAT",
+  multiYearPeriod: "FULL",
+  multiYearDesc: "",
   search: "",
   txSortField: "fecha",
   txSortDir: "desc"
@@ -1001,32 +984,13 @@ function amt(r) {
   return state.currency === "USD" ? r.usd : r.ars;
 }
 
-// P1: Magnitud de gasto neto para KPIs, gráficos, jerarquía y balance:
-// Gasto (-100) -> +100; Reintegro (+20) -> -20 (se resta del gasto)
+// Magnitud de gasto para KPIs, gráficos, jerarquía y balance (gasto -100 -> +100; reintegro +20 -> -20)
 function expenseMag(r) {
   return -amt(r);
 }
 
-// Identifica si una fila de GASTO es un reintegro/devolución (importe positivo en la base)
-function isReintegro(r) {
-  return r.tipo === "GASTO" && amt(r) > 0;
-}
-
-function patDelta(r) {
-  const v = amt(r);
-  if (r.tipo === "ACTIVO" || r.tipo === "INVERSION" || r.tipo === "PASIVO") return -v;
-  return v;
-}
-
 function isPatrimonialType(tipo) {
   return PATRIMONIAL_TYPES.has(tipo);
-}
-
-function matchesHierarchySelection(r) {
-  if (state.selectedMacros.size > 0 && !state.selectedMacros.has(r.macro)) return false;
-  if (state.selectedCats.size > 0 && !state.selectedCats.has(r.cat)) return false;
-  if (state.selectedTags.size > 0 && !state.selectedTags.has(r.tag)) return false;
-  return true;
 }
 
 function renderChronologicalMonthSelect(selMonth, yearLabel, selectedValue) {
@@ -1142,23 +1106,6 @@ function getPeriodAndAccountSummary() {
   return `Período: ${periodStr} • Cuentas: ${accStr}`;
 }
 
-function renderMultiCheckList(containerId, items, selectedSet, onChangeFn) {
-  const el = document.getElementById(containerId);
-  if (!el) return;
-  el.innerHTML = items.map(item => {
-    const checked = selectedSet.has(item) ? "checked" : "";
-    return `<label class="multi-item"><input type="checkbox" value="${item.replace(/"/g, "&quot;")}" ${checked}><span>${item}</span></label>`;
-  }).join("") || `<div style="padding:6px 8px; font-size:12px; color:var(--text-muted);">Sin opciones</div>`;
-
-  el.querySelectorAll("input[type=checkbox]").forEach(cb => {
-    cb.addEventListener("change", () => {
-      if (cb.checked) selectedSet.add(cb.value);
-      else selectedSet.delete(cb.value);
-      onChangeFn();
-    });
-  });
-}
-
 function syncHierarchySelectors(rows) {
   if (state.scope === "INGRESO") state.hierType = "INGRESO";
   else if (state.scope === "GASTO") state.hierType = "GASTO";
@@ -1168,60 +1115,27 @@ function syncHierarchySelectors(rows) {
   const typedRows = rows.filter(r => r.tipo === state.hierType);
 
   const macros = [...new Set(typedRows.map(r => r.macro))].sort((a, b) => a.localeCompare(b, "es"));
-  state.selectedMacros.forEach(m => { if (!macros.includes(m)) state.selectedMacros.delete(m); });
+  if (state.macro && !macros.includes(state.macro)) { state.macro = ""; state.cat = ""; state.tag = ""; }
+  const selMacro = document.getElementById("selMacro");
+  selMacro.innerHTML = `<option value="">Todas las Macro-Categorías</option>` +
+    macros.map(m => `<option value="${m}">${m}</option>`).join("");
+  selMacro.value = state.macro;
 
-  const macroRows = state.selectedMacros.size > 0
-    ? typedRows.filter(r => state.selectedMacros.has(r.macro))
-    : typedRows;
+  const macroRows = state.macro ? typedRows.filter(r => r.macro === state.macro) : typedRows;
   const cats = [...new Set(macroRows.map(r => r.cat))].sort((a, b) => a.localeCompare(b, "es"));
-  state.selectedCats.forEach(c => { if (!cats.includes(c)) state.selectedCats.delete(c); });
+  if (state.cat && !cats.includes(state.cat)) { state.cat = ""; state.tag = ""; }
+  const selCat = document.getElementById("selCat");
+  selCat.innerHTML = `<option value="">Todas las Categorías</option>` +
+    cats.map(c => `<option value="${c}">${c}</option>`).join("");
+  selCat.value = state.cat;
 
-  const catRows = state.selectedCats.size > 0
-    ? macroRows.filter(r => state.selectedCats.has(r.cat))
-    : macroRows;
+  const catRows = state.cat ? macroRows.filter(r => r.cat === state.cat) : macroRows;
   const tags = [...new Set(catRows.map(r => r.tag))].sort((a, b) => a.localeCompare(b, "es"));
-  state.selectedTags.forEach(t => { if (!tags.includes(t)) state.selectedTags.delete(t); });
-
-  renderMultiCheckList("multiMacroList", macros, state.selectedMacros, () => {
-    state.selectedCats.clear();
-    state.selectedTags.clear();
-    renderAll();
-  });
-  renderMultiCheckList("multiCatList", cats, state.selectedCats, () => {
-    state.selectedTags.clear();
-    renderAll();
-  });
-  renderMultiCheckList("multiTagList", tags, state.selectedTags, () => {
-    renderAll();
-  });
-
-  document.getElementById("multiMacroLabel").textContent = state.selectedMacros.size === 0
-    ? "Todas las Macro-Categorías"
-    : (state.selectedMacros.size === 1 ? [...state.selectedMacros][0] : `${state.selectedMacros.size} seleccionadas`);
-
-  document.getElementById("multiCatLabel").textContent = state.selectedCats.size === 0
-    ? "Todas las Categorías"
-    : (state.selectedCats.size === 1 ? [...state.selectedCats][0] : `${state.selectedCats.size} seleccionadas`);
-
-  document.getElementById("multiTagLabel").textContent = state.selectedTags.size === 0
-    ? "Todas las Etiquetas"
-    : (state.selectedTags.size === 1 ? [...state.selectedTags][0] : `${state.selectedTags.size} seleccionadas`);
-
-  const chipsEl = document.getElementById("activeHierChips");
-  const chips = [];
-  state.selectedMacros.forEach(m => chips.push(`<span class="hier-chip" data-kind="macro" data-val="${m.replace(/"/g, "&quot;")}" title="Quitar filtro">Macro: ${m} ✕</span>`));
-  state.selectedCats.forEach(c => chips.push(`<span class="hier-chip" data-kind="cat" data-val="${c.replace(/"/g, "&quot;")}" title="Quitar filtro">Cat: ${c} ✕</span>`));
-  state.selectedTags.forEach(t => chips.push(`<span class="hier-chip" data-kind="tag" data-val="${t.replace(/"/g, "&quot;")}" title="Quitar filtro">Etiqueta: ${t} ✕</span>`));
-  chipsEl.innerHTML = chips.join("");
-  chipsEl.querySelectorAll(".hier-chip").forEach(ch => {
-    ch.addEventListener("click", () => {
-      const { kind, val } = ch.dataset;
-      if (kind === "macro") state.selectedMacros.delete(val);
-      if (kind === "cat") state.selectedCats.delete(val);
-      if (kind === "tag") state.selectedTags.delete(val);
-      renderAll();
-    });
-  });
+  if (state.tag && !tags.includes(state.tag)) { state.tag = ""; }
+  const selTag = document.getElementById("selTag");
+  selTag.innerHTML = `<option value="">Todas las Etiquetas</option>` +
+    tags.map(t => `<option value="${t}">${t}</option>`).join("");
+  selTag.value = state.tag;
 }
 
 function renderAll() {
@@ -1237,37 +1151,19 @@ function renderAll() {
   document.getElementById("metaTx").textContent = metaText;
   document.getElementById("metaPatrimony").textContent = metaText;
 
-  let ing = 0, gasNet = 0, gasBruto = 0, reintegrosSum = 0, patNet = 0;
-  let ingOps = 0, gasOps = 0, reintOps = 0, patOps = 0;
-
+  let ing = 0, gas = 0, patNet = 0, ingOps = 0, gasOps = 0, patOps = 0;
   rowsWithPat.forEach(r => {
-    if (r.tipo === "INGRESO") {
-      ing += amt(r);
-      ingOps++;
-    } else if (r.tipo === "GASTO") {
-      const v = amt(r); // gasto negativo, reintegro positivo
-      gasNet += -v;
-      gasOps++;
-      if (v < 0) gasBruto += Math.abs(v);
-      else if (v > 0) {
-        reintegrosSum += v;
-        reintOps++;
-      }
-    } else if (isPatrimonialType(r.tipo)) {
-      patNet += amt(r);
-      patOps++;
-    }
+    if (r.tipo === "INGRESO") { ing += amt(r); ingOps++; }
+    else if (r.tipo === "GASTO") { gas += expenseMag(r); gasOps++; }
+    else if (isPatrimonialType(r.tipo)) { patNet += amt(r); patOps++; }
   });
-
-  const opNeto = ing - gasNet;
+  const opNeto = ing - gas;
   const margin = ing > 0 ? ((opNeto / ing) * 100).toFixed(1) : "0.0";
 
   document.getElementById("kpiIngresos").textContent = state.scope === "GASTO" ? "—" : fmtMoney(ing);
   document.getElementById("kpiIngOps").textContent = `${ingOps.toLocaleString("es-AR")} ops`;
-  document.getElementById("kpiGastos").textContent = state.scope === "INGRESO" ? "—" : fmtMoney(gasNet);
-  document.getElementById("kpiGasOps").textContent = `${gasOps.toLocaleString("es-AR")} ops (${reintOps} reint.)`;
-  const gasBrutoEl = document.getElementById("kpiGasBrutoSub");
-  if (gasBrutoEl) gasBrutoEl.textContent = `Bruto: ${fmtMoney(gasBruto)} · Reint.: ${fmtSignedMoney(reintegrosSum)}`;
+  document.getElementById("kpiGastos").textContent = state.scope === "INGRESO" ? "—" : fmtMoney(gas);
+  document.getElementById("kpiGasOps").textContent = `${gasOps.toLocaleString("es-AR")} ops`;
 
   const elOp = document.getElementById("kpiOpNeto");
   if (state.scope !== "ALL") {
@@ -1288,6 +1184,7 @@ function renderAll() {
   syncHierarchySelectors(rows);
   renderHierarchySection(rows);
   renderBalanceTable(rowsWithPat);
+  renderMultiYearComparator();
   renderTransactionsTable(rowsWithPat);
   renderPatrimonialTab(patRows);
 }
@@ -1306,32 +1203,31 @@ function renderPatrimonialTab(patRows) {
   let cashPatOut = 0;
 
   patRows.forEach(r => {
-    const cashV = amt(r);
+    const v = amt(r);
     const key = stats[r.tipo] ? r.tipo : "PATRIMONIAL";
-    const displayV = key === "TRANSFERENCIA" ? cashV : patDelta(r);
-    stats[key].net += displayV;
+    stats[key].net += v;
     stats[key].ops += 1;
-    if (displayV > 0) stats[key].inSum += displayV;
-    else if (displayV < 0) stats[key].outSum += displayV;
+    if (v > 0) stats[key].inSum += v;
+    else if (v < 0) stats[key].outSum += v;
 
     if (key !== "TRANSFERENCIA") {
-      cashPatNet += cashV;
-      if (cashV > 0) cashPatIn += cashV;
-      else if (cashV < 0) cashPatOut += cashV;
+      cashPatNet += v;
+      if (v > 0) cashPatIn += v;
+      else if (v < 0) cashPatOut += v;
     }
   });
 
   document.getElementById("kpiPatActivo").textContent = fmtSignedMoney(stats.ACTIVO.net);
   document.getElementById("kpiPatActivoOps").textContent = `${stats.ACTIVO.ops.toLocaleString("es-AR")} ops`;
-  document.getElementById("kpiPatActivoSplit").textContent = `Altas/Compras: ${fmtSignedMoney(stats.ACTIVO.inSum)} / Bajas/Ventas: ${fmtMoney(stats.ACTIVO.outSum)}`;
+  document.getElementById("kpiPatActivoSplit").textContent = `+: ${fmtMoney(stats.ACTIVO.inSum)} / -: ${fmtMoney(stats.ACTIVO.outSum)}`;
 
   document.getElementById("kpiPatInversion").textContent = fmtSignedMoney(stats.INVERSION.net);
   document.getElementById("kpiPatInversionOps").textContent = `${stats.INVERSION.ops.toLocaleString("es-AR")} ops`;
-  document.getElementById("kpiPatInversionSplit").textContent = `Aportes/Compras: ${fmtSignedMoney(stats.INVERSION.inSum)} / Rescates/Ventas: ${fmtMoney(stats.INVERSION.outSum)}`;
+  document.getElementById("kpiPatInversionSplit").textContent = `+: ${fmtMoney(stats.INVERSION.inSum)} / -: ${fmtMoney(stats.INVERSION.outSum)}`;
 
   document.getElementById("kpiPatPasivo").textContent = fmtSignedMoney(stats.PASIVO.net);
   document.getElementById("kpiPatPasivoOps").textContent = `${stats.PASIVO.ops.toLocaleString("es-AR")} ops`;
-  document.getElementById("kpiPatPasivoSplit").textContent = `Aumentos: ${fmtSignedMoney(stats.PASIVO.inSum)} / Cancelaciones: ${fmtMoney(stats.PASIVO.outSum)}`;
+  document.getElementById("kpiPatPasivoSplit").textContent = `+: ${fmtMoney(stats.PASIVO.inSum)} / -: ${fmtMoney(stats.PASIVO.outSum)}`;
 
   document.getElementById("kpiPatTransfer").textContent = fmtSignedMoney(stats.TRANSFERENCIA.net);
   document.getElementById("kpiPatTransferOps").textContent = `${stats.TRANSFERENCIA.ops.toLocaleString("es-AR")} ops`;
@@ -1369,10 +1265,9 @@ function renderPatrimonialCharts(scopedPatRows) {
   allUnfilteredPeriod.forEach(r => {
     if (!isPatrimonialType(r.tipo) || !mapYm[r.ym]) return;
     if (state.patTypeFilter !== "ALL" && r.tipo !== state.patTypeFilter) return;
-    const cashV = amt(r);
-    const barV = r.tipo === "TRANSFERENCIA" ? cashV : patDelta(r);
-    if (mapYm[r.ym][r.tipo] !== undefined) mapYm[r.ym][r.tipo] += barV;
-    if (r.tipo !== "TRANSFERENCIA") mapYm[r.ym].cash += cashV;
+    const v = amt(r);
+    if (mapYm[r.ym][r.tipo] !== undefined) mapYm[r.ym][r.tipo] += v;
+    if (r.tipo !== "TRANSFERENCIA") mapYm[r.ym].cash += v;
   });
 
   const labels = targetYms.map(ym => {
@@ -1426,8 +1321,7 @@ function renderPatrimonialCharts(scopedPatRows) {
   const aggCat = {};
   scopedPatRows.forEach(r => {
     const key = `${r.tipo} · ${r.tag || r.cat}`;
-    const v = r.tipo === "TRANSFERENCIA" ? amt(r) : patDelta(r);
-    aggCat[key] = (aggCat[key] || 0) + v;
+    aggCat[key] = (aggCat[key] || 0) + amt(r);
   });
   const topCat = Object.entries(aggCat)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
@@ -1467,7 +1361,7 @@ function renderPatrimonialSummaryTable(scopedPatRows) {
     if (!map[key]) {
       map[key] = { tipo: r.tipo, macro: r.macro, cat: r.cat, tag: r.tag, ops: 0, inSum: 0, outSum: 0, net: 0 };
     }
-    const v = r.tipo === "TRANSFERENCIA" ? amt(r) : patDelta(r);
+    const v = amt(r);
     map[key].ops += 1;
     map[key].net += v;
     if (v > 0) map[key].inSum += v;
@@ -1514,12 +1408,10 @@ function renderPatrimonialSummaryTable(scopedPatRows) {
 function renderPatrimonialMonthlyTable(patRows) {
   const byYm = {};
   patRows.forEach(r => {
-    if (!byYm[r.ym]) byYm[r.ym] = { ACTIVO: 0, INVERSION: 0, PASIVO: 0, TRANSFERENCIA: 0, PATRIMONIAL: 0, cash: 0 };
-    const cashV = amt(r);
-    const barV = r.tipo === "TRANSFERENCIA" ? cashV : patDelta(r);
-    if (byYm[r.ym][r.tipo] !== undefined) byYm[r.ym][r.tipo] += barV;
-    else byYm[r.ym].PATRIMONIAL += barV;
-    if (r.tipo !== "TRANSFERENCIA") byYm[r.ym].cash += cashV;
+    if (!byYm[r.ym]) byYm[r.ym] = { ACTIVO: 0, INVERSION: 0, PASIVO: 0, TRANSFERENCIA: 0, PATRIMONIAL: 0 };
+    const v = amt(r);
+    if (byYm[r.ym][r.tipo] !== undefined) byYm[r.ym][r.tipo] += v;
+    else byYm[r.ym].PATRIMONIAL += v;
   });
 
   const yms = Object.keys(byYm).sort((a, b) => a.localeCompare(b));
@@ -1536,7 +1428,7 @@ function renderPatrimonialMonthlyTable(patRows) {
   tbody.innerHTML = yms.map(ym => {
     const [y, m] = ym.split("-").map(Number);
     const d = byYm[ym];
-    const cash = d.cash;
+    const cash = d.ACTIVO + d.INVERSION + d.PASIVO + d.PATRIMONIAL;
     tAct += d.ACTIVO;
     tInv += d.INVERSION;
     tPas += d.PASIVO;
@@ -1682,7 +1574,7 @@ function renderEvolutionChart() {
     datasets.push(
       { type: "line", label: "Flujo Operativo Neto", data: dataNet, borderColor: "#60a5fa", backgroundColor: "#60a5fa", tension: 0.25, borderWidth: 2.5, pointRadius: 3, order: 1 },
       { type: "bar", label: "Ingresos", data: dataIng, backgroundColor: "rgba(16, 185, 129, 0.8)", borderRadius: 4, order: 2 },
-      { type: "bar", label: "Gastos Netos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.8)", borderRadius: 4, order: 3 }
+      { type: "bar", label: "Gastos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.8)", borderRadius: 4, order: 3 }
     );
   } else if (state.scope === "INGRESO") {
     datasets.push(
@@ -1690,7 +1582,7 @@ function renderEvolutionChart() {
     );
   } else if (state.scope === "GASTO") {
     datasets.push(
-      { type: "bar", label: "Gastos Netos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.85)", borderRadius: 5 }
+      { type: "bar", label: "Gastos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.85)", borderRadius: 5 }
     );
   }
 
@@ -1739,28 +1631,25 @@ function renderEvolutionChart() {
 
 function renderDonutChart(rows) {
   const targetType = state.scope === "INGRESO" ? "INGRESO" : "GASTO";
-  document.getElementById("donutTypeBadge").textContent = targetType === "INGRESO" ? "INGRESOS" : "GASTOS NETOS";
+  document.getElementById("donutTypeBadge").textContent = targetType === "INGRESO" ? "INGRESOS" : "GASTOS";
 
   const agg = {};
   rows.filter(r => r.tipo === targetType).forEach(r => {
     const val = targetType === "GASTO" ? expenseMag(r) : amt(r);
     agg[r.macro] = (agg[r.macro] || 0) + val;
   });
-  const sorted = Object.entries(agg)
-    .filter(x => x[1] > 0)
-    .sort((a, b) => b[1] - a[1]);
+  const sorted = Object.entries(agg).sort((a, b) => b[1] - a[1]);
   const palette = ["#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16", "#64748b"];
   const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
 
-  const toggleMacroFilter = (macroName) => {
+  const selectMacroFilter = (macroName) => {
     state.hierType = targetType;
-    if (state.selectedMacros.size === 1 && state.selectedMacros.has(macroName) && state.selectedCats.size === 0 && state.selectedTags.size === 0) {
-      state.selectedMacros.clear();
+    if (state.macro === macroName && !state.cat && !state.tag) {
+      state.macro = "";
     } else {
-      state.selectedMacros.clear();
-      state.selectedMacros.add(macroName);
-      state.selectedCats.clear();
-      state.selectedTags.clear();
+      state.macro = macroName;
+      state.cat = "";
+      state.tag = "";
     }
     renderAll();
   };
@@ -1777,7 +1666,7 @@ function renderDonutChart(rows) {
       onClick: (_, els) => {
         if (els.length > 0) {
           const clickedMacro = sorted[els[0].index][0];
-          toggleMacroFilter(clickedMacro);
+          selectMacroFilter(clickedMacro);
         }
       },
       plugins: {
@@ -1786,7 +1675,7 @@ function renderDonutChart(rows) {
           labels: { color: textColor, boxWidth: 12, font: { size: 11 } },
           onClick: (_, legendItem) => {
             const idx = legendItem.index;
-            if (sorted[idx]) toggleMacroFilter(sorted[idx][0]);
+            if (sorted[idx]) selectMacroFilter(sorted[idx][0]);
           }
         },
         tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtMoney(ctx.parsed)}` } }
@@ -1804,7 +1693,7 @@ function renderDonutChart(rows) {
   }
   pillsContainer.innerHTML = sorted.map(([macroName, val], i) => {
     const color = palette[i % palette.length];
-    const isSel = state.selectedMacros.has(macroName);
+    const isSel = state.macro === macroName;
     return `<button type="button" class="legend-pill ${isSel ? "selected" : ""}" data-macro="${macroName.replace(/"/g, "&quot;")}" title="Filtrar por ${macroName.replace(/"/g, "&quot;")}">
       <span class="legend-swatch" style="background:${color};"></span>
       <span>${macroName} (${fmtMoney(val)})</span>
@@ -1812,46 +1701,36 @@ function renderDonutChart(rows) {
   }).join("");
 
   pillsContainer.querySelectorAll(".legend-pill").forEach(btn => {
-    btn.addEventListener("click", () => toggleMacroFilter(btn.dataset.macro));
+    btn.addEventListener("click", () => selectMacroFilter(btn.dataset.macro));
   });
 }
 
 function renderHierarchySection(rows) {
-  const filtered = rows.filter(r => r.tipo === state.hierType && matchesHierarchySelection(r));
+  let filtered = rows.filter(r => r.tipo === state.hierType);
+  if (state.macro) filtered = filtered.filter(r => r.macro === state.macro);
+  if (state.cat) filtered = filtered.filter(r => r.cat === state.cat);
+  if (state.tag) filtered = filtered.filter(r => r.tag === state.tag);
 
   let levelKey = "macro", levelTitle = "Macro-Categoría";
-  if (state.selectedMacros.size > 0 && state.selectedCats.size === 0) {
-    levelKey = "cat"; levelTitle = "Categoría";
-  } else if (state.selectedCats.size > 0 && state.selectedTags.size === 0) {
-    levelKey = "tag"; levelTitle = "Etiqueta";
-  } else if (state.selectedTags.size > 0) {
-    levelKey = "desc"; levelTitle = "Detalle / Descripción";
-  }
+  if (state.macro && !state.cat) { levelKey = "cat"; levelTitle = "Categoría"; }
+  else if (state.macro && state.cat && !state.tag) { levelKey = "tag"; levelTitle = "Etiqueta"; }
+  else if (state.tag) { levelKey = "desc"; levelTitle = "Detalle / Descripción"; }
 
   document.getElementById("hierColName").textContent = levelTitle;
-  document.getElementById("hierChartTitle").textContent = `Desglose por ${levelTitle} (${state.hierType === "GASTO" ? "Gastos Netos" : "Ingresos"})`;
+  document.getElementById("hierChartTitle").textContent = `Desglose por ${levelTitle} (${state.hierType === "GASTO" ? "Gastos" : "Ingresos"})`;
 
   const bc = document.getElementById("hierBreadcrumbs");
-  const crumbs = [`<span class="crumb ${state.selectedMacros.size === 0 ? "active" : ""}" data-lvl="0">Todas las Macro-Categorías</span>`];
-  if (state.selectedMacros.size > 0) {
-    const mTxt = state.selectedMacros.size === 1 ? [...state.selectedMacros][0] : `${state.selectedMacros.size} Macros`;
-    crumbs.push(`<span>›</span><span class="crumb ${state.selectedCats.size === 0 ? "active" : ""}" data-lvl="1">${mTxt}</span>`);
-  }
-  if (state.selectedCats.size > 0) {
-    const cTxt = state.selectedCats.size === 1 ? [...state.selectedCats][0] : `${state.selectedCats.size} Categorías`;
-    crumbs.push(`<span>›</span><span class="crumb ${state.selectedTags.size === 0 ? "active" : ""}" data-lvl="2">${cTxt}</span>`);
-  }
-  if (state.selectedTags.size > 0) {
-    const tTxt = state.selectedTags.size === 1 ? [...state.selectedTags][0] : `${state.selectedTags.size} Etiquetas`;
-    crumbs.push(`<span>›</span><span class="crumb active" data-lvl="3">${tTxt}</span>`);
-  }
+  let crumbs = [`<span class="crumb ${!state.macro ? "active" : ""}" data-lvl="0">Todas las Macro-Categorías</span>`];
+  if (state.macro) crumbs.push(`<span>›</span><span class="crumb ${!state.cat ? "active" : ""}" data-lvl="1">${state.macro}</span>`);
+  if (state.cat) crumbs.push(`<span>›</span><span class="crumb ${!state.tag ? "active" : ""}" data-lvl="2">${state.cat}</span>`);
+  if (state.tag) crumbs.push(`<span>›</span><span class="crumb active" data-lvl="3">${state.tag}</span>`);
   bc.innerHTML = crumbs.join("");
   bc.querySelectorAll(".crumb").forEach(el => {
     el.addEventListener("click", () => {
       const lvl = Number(el.dataset.lvl);
-      if (lvl === 0) { state.selectedMacros.clear(); state.selectedCats.clear(); state.selectedTags.clear(); }
-      else if (lvl === 1) { state.selectedCats.clear(); state.selectedTags.clear(); }
-      else if (lvl === 2) { state.selectedTags.clear(); }
+      if (lvl === 0) { state.macro = ""; state.cat = ""; state.tag = ""; }
+      else if (lvl === 1) { state.cat = ""; state.tag = ""; }
+      else if (lvl === 2) { state.tag = ""; }
       renderAll();
     });
   });
@@ -1884,9 +1763,9 @@ function renderHierarchySection(rows) {
   tbody.querySelectorAll("td.clickable").forEach(td => {
     td.addEventListener("click", () => {
       const val = td.dataset.val;
-      if (levelKey === "macro") { state.selectedMacros.clear(); state.selectedMacros.add(val); state.selectedCats.clear(); state.selectedTags.clear(); }
-      else if (levelKey === "cat") { state.selectedCats.clear(); state.selectedCats.add(val); state.selectedTags.clear(); }
-      else if (levelKey === "tag") { state.selectedTags.clear(); state.selectedTags.add(val); }
+      if (levelKey === "macro") { state.macro = val; state.cat = ""; state.tag = ""; }
+      else if (levelKey === "cat") { state.cat = val; state.tag = ""; }
+      else if (levelKey === "tag") { state.tag = val; }
       renderAll();
     });
   });
@@ -1929,17 +1808,17 @@ function renderHierarchyExpenseEvolutionChart() {
   const { targetYms, windowPill, subtitle } = getEvolutionTargetYms(allRowsBase);
 
   const scopeParts = [];
-  if (state.selectedMacros.size > 0) scopeParts.push(`Macro: ${[...state.selectedMacros].join(", ")}`);
-  if (state.selectedCats.size > 0) scopeParts.push(`Cat: ${[...state.selectedCats].join(", ")}`);
-  if (state.selectedTags.size > 0) scopeParts.push(`Tag: ${[...state.selectedTags].join(", ")}`);
-  const scopeLabel = scopeParts.length > 0 ? scopeParts.join(" · ") : "Selección completa";
+  if (state.macro) scopeParts.push(state.macro);
+  if (state.cat) scopeParts.push(state.cat);
+  if (state.tag) scopeParts.push(state.tag);
+  const scopeLabel = scopeParts.length > 0 ? scopeParts.join(" → ") : "Selección completa";
 
   const showIng = (state.scope === "INGRESO") || (state.scope === "ALL" && state.hierType === "INGRESO");
   const showGas = (state.scope === "GASTO") || (state.scope === "ALL" && state.hierType === "GASTO");
 
   const modeLabel = showIng && showGas
-    ? "Ingresos y Gastos Netos"
-    : (showIng ? "Ingresos" : "Gastos Netos");
+    ? "Ingresos y Gastos"
+    : (showIng ? "Ingresos" : "Gastos");
 
   const titleEl = document.getElementById("hierEvoTitle");
   const subEl = document.getElementById("hierEvoSubtitle");
@@ -1956,7 +1835,9 @@ function renderHierarchyExpenseEvolutionChart() {
   });
 
   allRowsBase.forEach(r => {
-    if (!matchesHierarchySelection(r)) return;
+    if (state.macro && r.macro !== state.macro) return;
+    if (state.cat && r.cat !== state.cat) return;
+    if (state.tag && r.tag !== state.tag) return;
     if (!Object.prototype.hasOwnProperty.call(mapGas, r.ym)) return;
     if (r.tipo === "GASTO") mapGas[r.ym] += expenseMag(r);
     else if (r.tipo === "INGRESO") mapIng[r.ym] += amt(r);
@@ -1972,7 +1853,7 @@ function renderHierarchyExpenseEvolutionChart() {
   const datasets = [];
   if (showGas) {
     datasets.push({
-      label: `Gasto Neto (${scopeLabel})`,
+      label: `Gasto (${scopeLabel})`,
       data: dataGas,
       backgroundColor: "rgba(244, 63, 94, 0.82)",
       borderRadius: 5
@@ -2008,71 +1889,66 @@ function renderHierarchyExpenseEvolutionChart() {
   });
 }
 
-// P4: Tabla mensual con Gastos Netos y Reintegros explícitos
 function renderBalanceTable(rows) {
-  const filteredRows = rows.filter(r => matchesHierarchySelection(r));
+  const filteredRows = rows.filter(r => {
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+    return true;
+  });
 
   const metaEl = document.getElementById("metaBalance");
   if (metaEl) {
     const baseMeta = getPeriodAndAccountSummary();
     const hierParts = [];
-    if (state.selectedMacros.size > 0) hierParts.push(`Macros: ${[...state.selectedMacros].join(", ")}`);
-    if (state.selectedCats.size > 0) hierParts.push(`Cats: ${[...state.selectedCats].join(", ")}`);
-    if (state.selectedTags.size > 0) hierParts.push(`Tags: ${[...state.selectedTags].join(", ")}`);
+    if (state.macro) hierParts.push(`Macro: ${state.macro}`);
+    if (state.cat) hierParts.push(`Categoría: ${state.cat}`);
+    if (state.tag) hierParts.push(`Etiqueta: ${state.tag}`);
     metaEl.textContent = hierParts.length > 0 ? `${baseMeta} • ${hierParts.join(" › ")}` : baseMeta;
   }
 
   const byYm = {};
   filteredRows.forEach(r => {
-    if (!byYm[r.ym]) byYm[r.ym] = { ing: 0, gasNet: 0, reint: 0, pat: 0 };
-    if (r.tipo === "INGRESO") {
-      byYm[r.ym].ing += amt(r);
-    } else if (r.tipo === "GASTO") {
-      const v = amt(r);
-      byYm[r.ym].gasNet += -v;
-      if (v > 0) byYm[r.ym].reint += v;
-    } else if (isPatrimonialType(r.tipo)) {
-      byYm[r.ym].pat += amt(r);
-    }
+    if (!byYm[r.ym]) byYm[r.ym] = { ing: 0, gas: 0, pat: 0 };
+    if (r.tipo === "INGRESO") byYm[r.ym].ing += amt(r);
+    else if (r.tipo === "GASTO") byYm[r.ym].gas += expenseMag(r);
+    else if (isPatrimonialType(r.tipo)) byYm[r.ym].pat += amt(r);
   });
 
   const yms = Object.keys(byYm).sort((a, b) => a.localeCompare(b));
   const tbody = document.getElementById("tbodyBalance");
 
   if (yms.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Sin movimientos en el período</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin movimientos en el período</td></tr>`;
     return;
   }
 
-  let totIng = 0, totGasNet = 0, totReint = 0, totPat = 0;
+  let totIng = 0, totGas = 0, totPat = 0;
   const rowsHtml = yms.map(ym => {
     const [y, m] = ym.split("-").map(Number);
-    const { ing, gasNet, reint, pat } = byYm[ym];
+    const { ing, gas, pat } = byYm[ym];
     totIng += ing;
-    totGasNet += gasNet;
-    totReint += reint;
+    totGas += gas;
     totPat += pat;
-    const net = ing - gasNet + pat;
+    const net = ing - gas + pat;
     const margin = ing > 0 ? `${((net / ing) * 100).toFixed(1)}%` : "—";
     return `<tr>
       <td><strong>${MONTH_NAMES[m - 1]} ${y}</strong></td>
       <td class="num pos">${fmtMoney(ing)}</td>
-      <td class="num neg">${fmtMoney(gasNet)}</td>
-      <td class="num pos">${reint > 0 ? fmtSignedMoney(reint) : fmtMoney(0)}</td>
+      <td class="num neg">${fmtMoney(gas)}</td>
       <td class="num pat">${fmtSignedMoney(pat)}</td>
       <td class="num ${net >= 0 ? "pos" : "neg"}">${fmtMoney(net)}</td>
       <td class="num">${margin}</td>
     </tr>`;
   }).join("");
 
-  const totNet = totIng - totGasNet + totPat;
+  const totNet = totIng - totGas + totPat;
   const totMargin = totIng > 0 ? `${((totNet / totIng) * 100).toFixed(1)}%` : "—";
   const totalRowHtml = `<tfoot>
     <tr>
       <td>TOTAL</td>
       <td class="num pos">${fmtMoney(totIng)}</td>
-      <td class="num neg">${fmtMoney(totGasNet)}</td>
-      <td class="num pos">${totReint > 0 ? fmtSignedMoney(totReint) : fmtMoney(0)}</td>
+      <td class="num neg">${fmtMoney(totGas)}</td>
       <td class="num pat">${fmtSignedMoney(totPat)}</td>
       <td class="num ${totNet >= 0 ? "pos" : "neg"}">${fmtMoney(totNet)}</td>
       <td class="num">${totMargin}</td>
@@ -2082,11 +1958,160 @@ function renderBalanceTable(rows) {
   tbody.innerHTML = rowsHtml + totalRowHtml;
 }
 
-// P3: Transacciones individuales mostrando claramente los reintegros (signo + en GASTO) y su efecto en el subtotal
+
+function formatUsdAmount(val) {
+  const n = Number(val) || 0;
+  const sign = n < 0 ? "-" : "";
+  return `${sign}US$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+}
+
+function renderMultiYearComparator() {
+  const thead = document.getElementById("theadMultiYear");
+  const tbody = document.getElementById("tbodyMultiYear");
+  const tfoot = document.getElementById("tfootMultiYear");
+  const subEl = document.getElementById("multiYearSubtitle");
+  const cutoffPill = document.getElementById("multiYearCutoffPill");
+  if (!thead || !tbody || !tfoot) return;
+
+  const descQ = (state.multiYearDesc || "").trim().toLowerCase();
+  const baseRows = state.rows.filter(r => {
+    if (isPatrimonialType(r.tipo)) return false;
+    if (state.account !== "ALL" && r.cuenta !== state.account) return false;
+    if (state.excludedAccounts.has(r.cuenta)) return false;
+    if (r.tipo !== state.hierType) return false;
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+    if (descQ && !String(r.desc || "").toLowerCase().includes(descQ)) return false;
+    return true;
+  });
+
+  const years = [...new Set(baseRows.map(r => r.year))].sort((a, b) => a - b);
+  if (years.length === 0) {
+    thead.innerHTML = `<th>Concepto</th><th>Total USD</th>`;
+    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Sin datos para la selección actual</td></tr>`;
+    tfoot.innerHTML = "";
+    if (cutoffPill) cutoffPill.textContent = "Corte: Sin datos";
+    return;
+  }
+
+  const refYear = state.year !== "ALL" ? Number(state.year) : years[years.length - 1];
+  const monthsInRefYear = baseRows.filter(r => r.year === refYear).map(r => r.month);
+  const maxMonthInRef = monthsInRefYear.length > 0 ? Math.max(...monthsInRefYear) : 12;
+  const cutoffMonth = state.month !== "ALL" ? Number(state.month) : maxMonthInRef;
+
+  const filteredRows = baseRows.filter(r => {
+    if (state.multiYearPeriod === "YTD") return r.month <= cutoffMonth;
+    return true;
+  });
+
+  const groupKey = r => state.multiYearGroup === "TAG" ? (r.tag || "Sin Etiqueta") : (r.cat || "Sin Categoría");
+  const groupLabel = state.multiYearGroup === "TAG" ? "Etiqueta" : "Categoría";
+
+  const map = new Map();
+  filteredRows.forEach(r => {
+    const g = groupKey(r);
+    if (!map.has(g)) {
+      const byY = {};
+      years.forEach(y => { byY[y] = 0; });
+      map.set(g, { name: g, byY, total: 0 });
+    }
+    const entry = map.get(g);
+    const mag = state.hierType === "GASTO" ? -r.usd : r.usd;
+    entry.byY[r.year] = (entry.byY[r.year] || 0) + mag;
+    entry.total += mag;
+  });
+
+  const ordered = [...map.values()].sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+  const lastYear = years[years.length - 1];
+  const prevYear = years.length >= 2 ? years[years.length - 2] : null;
+
+  if (subEl) {
+    const modeTxt = state.multiYearPeriod === "YTD"
+      ? `YTD (Enero a ${MONTH_NAMES[cutoffMonth - 1]})`
+      : "Año Completo";
+    const descTxt = descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : "";
+    subEl.textContent = `${state.hierType === "GASTO" ? "Gastos Netos" : "Ingresos"} en US$ • ${modeTxt}${descTxt}`;
+  }
+  if (cutoffPill) {
+    cutoffPill.textContent = state.multiYearPeriod === "YTD"
+      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth})`
+      : "Ventana: Año calendario completo";
+  }
+
+  const varHeader = prevYear ? `<th class="num">Var. ${lastYear} vs ${prevYear}</th>` : "";
+  thead.innerHTML = `
+    <th>${groupLabel}</th>
+    ${years.map(y => `<th class="num">${y}</th>`).join("")}
+    <th class="num">Total USD</th>
+    ${varHeader}
+  `;
+
+  const yearTotals = {};
+  years.forEach(y => { yearTotals[y] = 0; });
+  let grandTotal = 0;
+
+  tbody.innerHTML = ordered.map(item => {
+    let rowTotal = 0;
+    const yearCells = years.map(y => {
+      const val = item.byY[y] || 0;
+      yearTotals[y] += val;
+      rowTotal += val;
+      return `<td class="num">${formatUsdAmount(val)}</td>`;
+    }).join("");
+
+    grandTotal += rowTotal;
+    let varCell = "";
+    if (prevYear) {
+      const vLast = item.byY[lastYear] || 0;
+      const vPrev = item.byY[prevYear] || 0;
+      if (vPrev !== 0) {
+        const pct = ((vLast - vPrev) / Math.abs(vPrev)) * 100;
+        const cls = pct > 0 ? (state.hierType === "GASTO" ? "neg" : "pos") : (pct < 0 ? (state.hierType === "GASTO" ? "pos" : "neg") : "");
+        varCell = `<td class="num ${cls}">${pct > 0 ? "+" : ""}${pct.toFixed(1)}%</td>`;
+      } else {
+        varCell = `<td class="num" style="color:var(--text-muted);">—</td>`;
+      }
+    }
+
+    return `<tr>
+      <td><strong>${item.name}</strong></td>
+      ${yearCells}
+      <td class="num"><strong>${formatUsdAmount(rowTotal)}</strong></td>
+      ${varCell}
+    </tr>`;
+  }).join("");
+
+  const totYearCells = years.map(y => `<td class="num"><strong>${formatUsdAmount(yearTotals[y])}</strong></td>`).join("");
+  let totVarCell = "";
+  if (prevYear) {
+    const tLast = yearTotals[lastYear] || 0;
+    const tPrev = yearTotals[prevYear] || 0;
+    if (tPrev !== 0) {
+      const pct = ((tLast - tPrev) / Math.abs(tPrev)) * 100;
+      const cls = pct > 0 ? (state.hierType === "GASTO" ? "neg" : "pos") : (pct < 0 ? (state.hierType === "GASTO" ? "pos" : "neg") : "");
+      totVarCell = `<td class="num ${cls}"><strong>${pct > 0 ? "+" : ""}${pct.toFixed(1)}%</strong></td>`;
+    } else {
+      totVarCell = `<td class="num">—</td>`;
+    }
+  }
+
+  tfoot.innerHTML = `
+    <tr>
+      <td>TOTAL</td>
+      ${totYearCells}
+      <td class="num"><strong>${formatUsdAmount(grandTotal)}</strong></td>
+      ${totVarCell}
+    </tr>
+  `;
+}
+
 function renderTransactionsTable(rows) {
   const q = state.search.trim().toLowerCase();
   let list = rows.filter(r => {
-    if (!matchesHierarchySelection(r)) return false;
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
     if (q) {
       const blob = `${r.fecha} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc}`.toLowerCase();
       if (!blob.includes(q)) return false;
@@ -2122,15 +2147,15 @@ function renderTransactionsTable(rows) {
   const slice = list.slice(0, 300);
 
   let subtotalAll = 0;
-  let ingSub = 0, gasSignedSub = 0, reintSub = 0, patSub = 0;
+  let ingSub = 0, gasMagSub = 0, gasSignedSub = 0, patSub = 0;
   list.forEach(r => {
     const v = amt(r);
     if (r.tipo === "INGRESO") {
       ingSub += v;
       subtotalAll += v;
     } else if (r.tipo === "GASTO") {
+      gasMagSub += expenseMag(r);
       gasSignedSub += v;
-      if (v > 0) reintSub += v;
       subtotalAll += v;
     } else if (isPatrimonialType(r.tipo)) {
       patSub += v;
@@ -2143,11 +2168,11 @@ function renderTransactionsTable(rows) {
   if (subPill) {
     if (list.length === 0) {
       subPill.textContent = "Subtotal filtrado (0 ops): $0";
-    } else if (ingSub > 0 && gasSignedSub === 0 && patSub === 0) {
+    } else if (ingSub > 0 && gasMagSub === 0 && patSub === 0) {
       subPill.textContent = `Subtotal Ingresos (${list.length} ops): ${fmtMoney(ingSub)}`;
-    } else if (gasSignedSub !== 0 && ingSub === 0 && patSub === 0) {
-      subPill.textContent = `Subtotal Gastos Netos (${list.length} ops): ${fmtMoney(gasSignedSub)} (Reint.: ${fmtSignedMoney(reintSub)})`;
-    } else if (patSub !== 0 && ingSub === 0 && gasSignedSub === 0) {
+    } else if (gasMagSub > 0 && ingSub === 0 && patSub === 0) {
+      subPill.textContent = `Subtotal Gastos (${list.length} ops): ${fmtMoney(gasSignedSub)}`;
+    } else if (patSub !== 0 && ingSub === 0 && gasMagSub === 0) {
       subPill.textContent = `Subtotal Patrimonial (${list.length} ops): ${fmtSignedMoney(patSub)}`;
     } else {
       subPill.textContent = `Flujo neto filtrado (${list.length} ops): ${fmtSignedMoney(subtotalAll)} (Ing ${fmtMoney(ingSub)} · Gas ${fmtMoney(gasSignedSub)})`;
@@ -2158,7 +2183,7 @@ function renderTransactionsTable(rows) {
     if (list.length === 0) {
       tfootTx.innerHTML = "";
     } else {
-      const hasMixedTypes = (ingSub > 0 ? 1 : 0) + (gasSignedSub !== 0 ? 1 : 0) + (patSub !== 0 ? 1 : 0) > 1;
+      const hasMixedTypes = (ingSub > 0 ? 1 : 0) + (gasMagSub > 0 ? 1 : 0) + (patSub !== 0 ? 1 : 0) > 1;
       const footLabel = list.length > 300
         ? `SUBTOTAL FILTRADO (${list.length.toLocaleString("es-AR")} ops · top 300 visibles)`
         : `SUBTOTAL FILTRADO (${list.length.toLocaleString("es-AR")} ops)`;
@@ -2167,7 +2192,7 @@ function renderTransactionsTable(rows) {
       let footClass = "";
       if (!hasMixedTypes) {
         if (ingSub > 0) { footValHtml = fmtMoney(ingSub); footClass = "pos"; }
-        else if (gasSignedSub !== 0) { footValHtml = fmtMoney(gasSignedSub); footClass = gasSignedSub <= 0 ? "neg" : "pos"; }
+        else if (gasMagSub > 0) { footValHtml = fmtMoney(gasSignedSub); footClass = "neg"; }
         else { footValHtml = fmtSignedMoney(patSub); footClass = "pat"; }
       } else {
         footValHtml = fmtSignedMoney(subtotalAll);
@@ -2176,7 +2201,7 @@ function renderTransactionsTable(rows) {
 
       const detailParts = [];
       if (ingSub > 0) detailParts.push(`Ing: ${fmtMoney(ingSub)}`);
-      if (gasSignedSub !== 0) detailParts.push(`Gas neto: ${fmtMoney(gasSignedSub)} · Reint: ${fmtSignedMoney(reintSub)}`);
+      if (gasMagSub > 0) detailParts.push(`Gas: ${fmtMoney(gasSignedSub)}`);
       if (patSub !== 0) detailParts.push(`Pat: ${fmtSignedMoney(patSub)}`);
       const detailText = hasMixedTypes && detailParts.length > 0 ? ` (${detailParts.join(" | ")})` : "";
 
@@ -2188,20 +2213,17 @@ function renderTransactionsTable(rows) {
   }
 
   document.getElementById("tbodyTx").innerHTML = slice.map(r => {
-    const isReint = isReintegro(r);
-    const badgeClass = r.tipo === "INGRESO" ? "tag-green" : (isReint ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber"));
-    const tipoLabel = isReint ? "GASTO (REINTEGRO)" : r.tipo;
-    const valClass = r.tipo === "INGRESO" ? "pos" : (isReint ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat"));
-    const formattedVal = (isPatrimonialType(r.tipo) || isReint) ? fmtSignedMoney(amt(r)) : fmtMoney(amt(r));
+    const badgeClass = r.tipo === "INGRESO" ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber");
+    const valClass = r.tipo === "INGRESO" ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat");
     return `<tr>
       <td>${r.fecha}</td>
-      <td><span class="${badgeClass}">${tipoLabel}</span></td>
+      <td><span class="${badgeClass}">${r.tipo}</span></td>
       <td>${r.cuenta}</td>
       <td>${r.macro}</td>
       <td>${r.cat}</td>
       <td>${r.tag}</td>
       <td style="max-width:340px; overflow:hidden; text-overflow:ellipsis;" title="${r.desc.replace(/"/g, "&quot;")}">${r.desc}</td>
-      <td class="num ${valClass}">${formattedVal}</td>
+      <td class="num ${valClass}">${isPatrimonialType(r.tipo) ? fmtSignedMoney(amt(r)) : fmtMoney(amt(r))}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay transacciones que coincidan con el filtro</td></tr>`;
 }
@@ -2235,24 +2257,6 @@ async function loadFromUrl(url) {
   }
 }
 
-function setupMultiDropdown(toggleId, menuId, clearId, closeId, wrapId, clearFn) {
-  const menu = document.getElementById(menuId);
-  const wrap = document.getElementById(wrapId);
-  document.getElementById(toggleId).addEventListener("click", (e) => {
-    e.stopPropagation();
-    document.querySelectorAll(".multi-menu.open").forEach(m => { if (m !== menu) m.classList.remove("open"); });
-    menu.classList.toggle("open");
-  });
-  document.getElementById(closeId).addEventListener("click", () => menu.classList.remove("open"));
-  document.getElementById(clearId).addEventListener("click", () => {
-    clearFn();
-    renderAll();
-  });
-  document.addEventListener("click", (e) => {
-    if (wrap && !wrap.contains(e.target)) menu.classList.remove("open");
-  });
-}
-
 document.addEventListener("DOMContentLoaded", () => {
   const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || "dark";
   document.documentElement.setAttribute("data-theme", savedTheme);
@@ -2269,7 +2273,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("panel-flow").classList.toggle("active", targetTab === "flow");
       document.getElementById("panel-patrimony").classList.toggle("active", targetTab === "patrimony");
       document.getElementById("activeTabHint").textContent = targetTab === "flow"
-        ? "Vista operativa: Ingresos y Gastos (reintegros incluidos)"
+        ? "Vista operativa: Ingresos y Gastos"
         : "Vista patrimonial: Activo · Inversión · Pasivo · Transferencia";
       renderAll();
     });
@@ -2337,39 +2341,33 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAll();
   });
 
-  setupMultiDropdown("excludeToggle", "excludeMenu", "btnExcludeClear", "btnExcludeClose", "excludeWrap", () => {
+  const menu = document.getElementById("excludeMenu");
+  document.getElementById("btnExcludeToggle").addEventListener("click", () => menu.classList.toggle("open"));
+  document.getElementById("btnExcludeClose").addEventListener("click", () => menu.classList.remove("open"));
+  document.getElementById("btnExcludeClear").addEventListener("click", () => {
     state.excludedAccounts.clear();
-    document.getElementById("excludeMenu").querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
+    menu.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
     updateExcludeLabel();
-  });
-
-  setupMultiDropdown("btnMultiMacroToggle", "multiMacroMenu", "btnMultiMacroClear", "btnMultiMacroClose", "multiMacroWrap", () => {
-    state.selectedMacros.clear();
-    state.selectedCats.clear();
-    state.selectedTags.clear();
-  });
-
-  setupMultiDropdown("btnMultiCatToggle", "multiCatMenu", "btnMultiCatClear", "btnMultiCatClose", "multiCatWrap", () => {
-    state.selectedCats.clear();
-    state.selectedTags.clear();
-  });
-
-  setupMultiDropdown("btnMultiTagToggle", "multiTagMenu", "btnMultiTagClear", "btnMultiTagClose", "multiTagWrap", () => {
-    state.selectedTags.clear();
-  });
-
-  document.getElementById("selHierType").addEventListener("change", e => {
-    state.hierType = e.target.value;
-    state.selectedMacros.clear();
-    state.selectedCats.clear();
-    state.selectedTags.clear();
     renderAll();
+  });
+  document.addEventListener("click", e => {
+    if (!document.getElementById("excludeWrap").contains(e.target)) menu.classList.remove("open");
+  });
+
+  document.getElementById("selMacro").addEventListener("change", e => {
+    state.macro = e.target.value; state.cat = ""; state.tag = ""; renderAll();
+  });
+  document.getElementById("selCat").addEventListener("change", e => {
+    state.cat = e.target.value; state.tag = ""; renderAll();
+  });
+  document.getElementById("selTag").addEventListener("change", e => {
+    state.tag = e.target.value; renderAll();
+  });
+  document.getElementById("selHierType").addEventListener("change", e => {
+    state.hierType = e.target.value; state.macro = ""; state.cat = ""; state.tag = ""; renderAll();
   });
   document.getElementById("btnResetHier").addEventListener("click", () => {
-    state.selectedMacros.clear();
-    state.selectedCats.clear();
-    state.selectedTags.clear();
-    renderAll();
+    state.macro = ""; state.cat = ""; state.tag = ""; renderAll();
   });
 
   document.getElementById("btnResetFilters").addEventListener("click", () => {
@@ -2378,14 +2376,21 @@ document.addEventListener("DOMContentLoaded", () => {
     state.excludedAccounts.clear();
     state.scope = "ALL";
     state.patTypeFilter = "ALL";
-    state.selectedMacros.clear();
-    state.selectedCats.clear();
-    state.selectedTags.clear();
+    state.macro = "";
+    state.cat = "";
+    state.tag = "";
     state.search = "";
     state.patSearch = "";
+    state.multiYearDesc = "";
+    state.multiYearGroup = "CAT";
+    state.multiYearPeriod = "FULL";
     document.getElementById("selScope").value = "ALL";
     document.getElementById("txtSearch").value = "";
     document.getElementById("txtPatSearch").value = "";
+    const descInp = document.getElementById("txtMultiYearDesc");
+    if (descInp) descInp.value = "";
+    document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.toggle("active", b.dataset.ymode === "CAT"));
+    document.querySelectorAll("#multiYearPeriodMode button").forEach(b => b.classList.toggle("active", b.dataset.pmode === "FULL"));
     document.querySelectorAll("#patTypeFilter button").forEach(b => b.classList.toggle("active", b.dataset.ptype === "ALL"));
     populateGlobalSelectors();
     renderAll();
@@ -2415,6 +2420,31 @@ document.addEventListener("DOMContentLoaded", () => {
     state.search = e.target.value;
     renderTransactionsTable(getBaseFilteredRows(false, true));
   });
+
+
+  document.querySelectorAll("#multiYearGroupMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.multiYearGroup = btn.dataset.ymode;
+      document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.toggle("active", b === btn));
+      renderMultiYearComparator();
+    });
+  });
+
+  document.querySelectorAll("#multiYearPeriodMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.multiYearPeriod = btn.dataset.pmode;
+      document.querySelectorAll("#multiYearPeriodMode button").forEach(b => b.classList.toggle("active", b === btn));
+      renderMultiYearComparator();
+    });
+  });
+
+  const txtMyDesc = document.getElementById("txtMultiYearDesc");
+  if (txtMyDesc) {
+    txtMyDesc.addEventListener("input", e => {
+      state.multiYearDesc = e.target.value;
+      renderMultiYearComparator();
+    });
+  }
 
   const modal = document.getElementById("csvModal");
   const savedUrl = localStorage.getItem(STORAGE_URL_KEY);
