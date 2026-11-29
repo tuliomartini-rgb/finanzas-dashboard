@@ -194,6 +194,46 @@
     .clickable { cursor: pointer; }
     .clickable:hover { color: var(--primary); text-decoration: underline; }
 
+    /* Priority 3M vs 6M Reconciliation Matrix Highlighting */
+    th.col-3m-prio, td.col-3m-prio {
+      background: rgba(59, 130, 246, 0.11);
+      border-left: 1px solid rgba(59, 130, 246, 0.35);
+      border-right: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    th.col-3m-prio {
+      color: var(--text);
+      border-top: 3px solid var(--primary);
+    }
+    th.col-6m-hist, td.col-6m-hist {
+      opacity: 0.92;
+    }
+    th.col-3m-prio:first-of-type { border-left: 2px solid var(--primary); }
+    th.col-3m-prio:last-of-type { border-right: 2px solid var(--primary); }
+    .prio-chip {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .hist-chip {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
     /* Hierarchy Explorer */
     .hier-controls {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
@@ -368,6 +408,9 @@
     <div class="tabs-list" role="tablist">
       <button type="button" class="tab-btn active" data-tab="flow" role="tab" aria-selected="true">
         Flujo Operativo, Ahorro y Gastos
+      </button>
+      <button type="button" class="tab-btn" data-tab="reconciliation" role="tab" aria-selected="false">
+        Reconciliación de Cuentas (3M / 6M)
       </button>
       <button type="button" class="tab-btn" data-tab="patrimony" role="tab" aria-selected="false">
         Patrimonio y Cash (Secundario)
@@ -598,7 +641,102 @@
     </section>
   </div>
 
-  <!-- ==================== TAB 2: BALANCE PATRIMONIAL Y CASH ==================== -->
+  <!-- ==================== TAB 2: RECONCILIACIÓN DE CUENTAS (3M / 6M) ==================== -->
+  <div class="tab-panel" id="panel-reconciliation" role="tabpanel">
+    <section class="card">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Control y Reconciliación de Cuentas — Ventana Cerrada 6M (Prioridad Últimos 3M)</div>
+          <div class="sec-sub">Lógica bancaria integral: incluye <strong>todos los movimientos</strong> (Ingresos, Gastos, Activo, Inversión, Pasivo y Transferencia). Solo períodos cerrados (anteriores al mes en curso).</div>
+          <div class="sec-meta" id="metaReconcil">Mes en curso: -- • Períodos cerrados: --</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <div class="segmented" id="recStatusFilter">
+            <button type="button" data-rfilter="ALL" class="active">Todas</button>
+            <button type="button" data-rfilter="ACTIVE_3M">Con mov. últimos 3M</button>
+            <button type="button" data-rfilter="STALE">Sin info en últimos 3M</button>
+          </div>
+          <input type="text" id="txtRecSearch" placeholder="Filtrar cuenta o tipo..." style="min-width:210px;" />
+        </div>
+      </div>
+
+      <!-- KPIs RECONCILIACIÓN -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-top"><span>SALDO TOTAL ACUMULADO</span><span class="tag-blue">TODOS LOS MOV.</span></div>
+          <div class="kpi-val" id="kpiRecTotalSaldo">--</div>
+          <div class="kpi-sub"><span id="kpiRecAccountsCount">0 cuentas</span> • <span id="kpiRecClosedCutoff">Al cierre de --</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-top"><span>VARIACIÓN NETA ÚLTIMOS 3M CERRADOS</span><span class="badge">PRIORIDAD 3M</span></div>
+          <div class="kpi-val" id="kpiRecNet3M">--</div>
+          <div class="kpi-sub" id="kpiRecWindow3M">Ventana 3M: --</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-top"><span>VARIACIÓN NETA ÚLTIMOS 6M CERRADOS</span><span class="pill-muted">VENTANA 6M</span></div>
+          <div class="kpi-val" id="kpiRecNet6M">--</div>
+          <div class="kpi-sub" id="kpiRecWindow6M">Ventana 6M: --</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-top"><span>CUENTAS SIN MOV. EN ÚLTIMOS 3M</span><span class="tag-amber">REVISAR INFO</span></div>
+          <div class="kpi-val pat" id="kpiRecStaleCount">0</div>
+          <div class="kpi-sub" id="kpiRecStaleHint">Cuentas sin movimientos en los 3 meses cerrados</div>
+        </div>
+      </div>
+
+      <!-- MATRIZ MENSUAL DESTACADA (6M CERRADOS CON PRIORIDAD VISUAL EN ÚLTIMOS 3M) -->
+      <div style="margin-top:16px;">
+        <div class="sec-head" style="margin-bottom:6px;">
+          <div>
+            <div class="sec-title" style="font-size:14.5px;">Matriz Mensual de Saldos Acumulados al Cierre (Últimos 6 Meses Cerrados)</div>
+            <div class="sec-sub">Las últimas 3 columnas cerradas tienen prioridad visual destacada; las 3 anteriores completan la vista semestral. Cada celda muestra el <strong>Saldo Total Acumulado</strong> al fin de ese mes y el neto del mes entre paréntesis.</div>
+          </div>
+          <span class="pill-muted" id="recMatrixLegend">Prioridad: Últimos 3 meses cerrados</span>
+        </div>
+
+        <div class="table-wrap" style="max-height:520px; overflow:auto;">
+          <table>
+            <thead>
+              <tr id="theadRecMatrix"></tr>
+            </thead>
+            <tbody id="tbodyRecMatrix"></tbody>
+            <tfoot id="tfootRecMatrix"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETALLE POR CUENTA Y ÚLTIMA FECHA DE INFORMACIÓN -->
+    <section class="card">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Resumen de Reconciliación por Cuenta (Última Fecha y Saldo Total Acumulado)</div>
+          <div class="sec-sub">Incluye todos los movimientos sin filtrar por tipo de flujo (ingresos, gastos y patrimoniales/transferencias)</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cuenta</th>
+              <th>Tipo Cuenta</th>
+              <th class="num">Ops Totales</th>
+              <th>Últ. Fecha Info</th>
+              <th>Últ. Mes Cerrado c/ Mov.</th>
+              <th class="num">Neto 6M Cerrados</th>
+              <th class="num">Neto 3M Cerrados</th>
+              <th class="num">Saldo Total Acumulado</th>
+              <th>Estado Ventana 3M</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyRecSummary"></tbody>
+          <tfoot id="tfootRecSummary"></tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== TAB 3: BALANCE PATRIMONIAL Y CASH ==================== -->
   <div class="tab-panel" id="panel-patrimony" role="tabpanel">
     <section class="card">
       <div class="sec-head">
@@ -831,6 +969,8 @@ let state = {
   activeTab: "flow",
   patTypeFilter: "ALL",
   patSearch: "",
+  recFilter: "ALL",
+  recSearch: "",
   currency: "USD",
   year: "ALL",
   month: "ALL",
@@ -989,7 +1129,6 @@ function mapCsvRows(matrix) {
 
     if (moneda === "USD") {
       usd = usdCol !== 0 ? usdCol : rawImporte;
-      // Respetar monto_ars del CSV si viene informado; solo calcular con TC si falta
       if (arsCol !== 0) {
         ars = arsCol;
       } else if (tcRaw > 0) {
@@ -998,7 +1137,6 @@ function mapCsvRows(matrix) {
         ars = 0;
       }
     } else if (moneda === "ARS") {
-      // Respetar monto_ars del CSV sin recalcular
       ars = arsCol !== 0 ? arsCol : rawImporte;
       if (usdCol !== 0) {
         usd = usdCol;
@@ -1070,18 +1208,42 @@ function fmtSignedMoney(val, curr = state.currency) {
   return fmtMoney(n, curr);
 }
 
-// Importe real de la fila (con signo de origen: gastos negativos, reintegros positivos)
 function amt(r) {
   return state.currency === "USD" ? r.usd : r.ars;
 }
 
-// Magnitud de gasto para KPIs, gráficos, jerarquía y balance (gasto -100 -> +100; reintegro +20 -> -20)
 function expenseMag(r) {
   return -amt(r);
 }
 
 function isPatrimonialType(tipo) {
   return PATRIMONIAL_TYPES.has(tipo);
+}
+
+function getCurrentYm() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getClosedMonths6M(allRows) {
+  const currentYm = getCurrentYm();
+  const closedYms = [...new Set(allRows.map(r => r.ym).filter(ym => ym < currentYm))].sort();
+
+  let anchorYm = closedYms[closedYms.length - 1];
+  if (!anchorYm) {
+    const [cy, cm] = currentYm.split("-").map(Number);
+    const prev = new Date(cy, cm - 2, 1);
+    anchorYm = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  const [ay, am] = anchorYm.split("-").map(Number);
+  const months6 = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(ay, am - 1 - i, 1);
+    months6.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  const priority3 = new Set(months6.slice(-3));
+  return { currentYm, anchorYm, months6, priority3 };
 }
 
 function renderChronologicalMonthSelect(selMonth, yearLabel, selectedValue) {
@@ -1183,6 +1345,15 @@ function getPatrimonialFilteredRows(ignorePeriod = false) {
   });
 }
 
+// Reconciliación bancaria integral: incluye TODOS los movimientos (ingresos, gastos, activo, inversión, pasivo, transferencia)
+function getReconciliationAllRows() {
+  return state.rows.filter(r => {
+    if (state.account !== "ALL" && r.cuenta !== state.account) return false;
+    if (state.excludedAccounts.has(r.cuenta)) return false;
+    return true;
+  });
+}
+
 function getPeriodAndAccountSummary() {
   let periodStr = "";
   if (state.year === "ALL" && state.month === "ALL") periodStr = "Todos los períodos";
@@ -1228,7 +1399,6 @@ function syncHierarchySelectors(rows) {
     tags.map(t => `<option value="${t}">${t}</option>`).join("");
   selTag.value = state.tag;
 }
-
 
 function compute3PMA(seriesValues) {
   return seriesValues.map((_, idx) => {
@@ -1308,7 +1478,245 @@ function renderAll() {
   renderBalanceTable(rowsWithPat);
   renderMultiYearComparator();
   renderTransactionsTable(rowsWithPat);
+  renderReconciliationTab();
   renderPatrimonialTab(patRows);
+}
+
+// ==================== RECONCILIACIÓN DE CUENTAS (3M / 6M) ====================
+function renderReconciliationTab() {
+  const allRecRows = getReconciliationAllRows();
+  const { currentYm, anchorYm, months6, priority3 } = getClosedMonths6M(allRecRows);
+  const months3 = months6.slice(-3);
+
+  const metaEl = document.getElementById("metaReconcil");
+  if (metaEl) {
+    metaEl.textContent = `Mes en curso: ${currentYm} (excluido) • Último cierre: ${anchorYm} • Prioridad 3M: ${months3.join(", ")} • Vista 6M: ${months6[0]} a ${months6[5]}`;
+  }
+
+  // Agrupar por cuenta (todos los movimientos: ingresos, gastos y patrimoniales/transferencias)
+  const accMap = new Map();
+  allRecRows.forEach(r => {
+    const val = amt(r);
+    if (!accMap.has(r.cuenta)) {
+      accMap.set(r.cuenta, {
+        cuenta: r.cuenta,
+        tipoCuenta: r.tipoCuenta || "—",
+        ops: 0,
+        lastFecha: "",
+        lastClosedYmWithMov: "",
+        totalAllTime: 0,
+        netByYm: {}
+      });
+    }
+    const entry = accMap.get(r.cuenta);
+    if (r.tipoCuenta && r.tipoCuenta !== "—") entry.tipoCuenta = r.tipoCuenta;
+    entry.ops += 1;
+    entry.totalAllTime += val;
+    if (!entry.lastFecha || r.fecha > entry.lastFecha) entry.lastFecha = r.fecha;
+    if (r.ym < currentYm && (!entry.lastClosedYmWithMov || r.ym > entry.lastClosedYmWithMov)) {
+      entry.lastClosedYmWithMov = r.ym;
+    }
+    entry.netByYm[r.ym] = (entry.netByYm[r.ym] || 0) + val;
+  });
+
+  // Calcular saldo acumulado al cierre de cada uno de los 6 meses cerrados
+  const allClosedYmsSorted = [...new Set(allRecRows.map(r => r.ym).filter(ym => ym < currentYm))].sort();
+  const rowsList = [...accMap.values()].map(acc => {
+    // Acumulado previo a months6[0]
+    let runningCum = 0;
+    allClosedYmsSorted.forEach(ym => {
+      if (ym < months6[0]) runningCum += (acc.netByYm[ym] || 0);
+    });
+
+    const monthCells = {};
+    let net6M = 0;
+    let net3M = 0;
+    let opsIn3M = 0;
+
+    months6.forEach(ym => {
+      const mNet = acc.netByYm[ym] || 0;
+      runningCum += mNet;
+      monthCells[ym] = {
+        net: mNet,
+        cumAtClose: runningCum,
+        hasMov: Object.prototype.hasOwnProperty.call(acc.netByYm, ym)
+      };
+      net6M += mNet;
+      if (priority3.has(ym)) {
+        net3M += mNet;
+        if (monthCells[ym].hasMov) opsIn3M += 1;
+      }
+    });
+
+    // Saldo acumulado al cierre del último mes cerrado (anchorYm)
+    let cumAtAnchor = 0;
+    allClosedYmsSorted.forEach(ym => {
+      if (ym <= anchorYm) cumAtAnchor += (acc.netByYm[ym] || 0);
+    });
+
+    const active3M = opsIn3M > 0;
+    return {
+      ...acc,
+      monthCells,
+      net6M,
+      net3M,
+      cumAtAnchor,
+      active3M
+    };
+  });
+
+  // KPIs globales sobre las cuentas visibles
+  const totSaldoAll = rowsList.reduce((s, a) => s + a.cumAtAnchor, 0);
+  const totNet3M = rowsList.reduce((s, a) => s + a.net3M, 0);
+  const totNet6M = rowsList.reduce((s, a) => s + a.net6M, 0);
+  const staleCount = rowsList.filter(a => !a.active3M).length;
+
+  document.getElementById("kpiRecTotalSaldo").textContent = fmtSignedMoney(totSaldoAll);
+  document.getElementById("kpiRecTotalSaldo").className = "kpi-val " + (totSaldoAll >= 0 ? "pos" : "neg");
+  document.getElementById("kpiRecAccountsCount").textContent = `${rowsList.length} cuentas`;
+  document.getElementById("kpiRecClosedCutoff").textContent = `Cierre ${anchorYm}`;
+
+  const elNet3 = document.getElementById("kpiRecNet3M");
+  elNet3.textContent = fmtSignedMoney(totNet3M);
+  elNet3.className = "kpi-val " + (totNet3M >= 0 ? "pos" : "neg");
+  document.getElementById("kpiRecWindow3M").textContent = `${months3[0]} a ${months3[2]}`;
+
+  const elNet6 = document.getElementById("kpiRecNet6M");
+  elNet6.textContent = fmtSignedMoney(totNet6M);
+  elNet6.className = "kpi-val " + (totNet6M >= 0 ? "pos" : "neg");
+  document.getElementById("kpiRecWindow6M").textContent = `${months6[0]} a ${months6[5]}`;
+
+  document.getElementById("kpiRecStaleCount").textContent = String(staleCount);
+  document.getElementById("kpiRecStaleHint").textContent = staleCount === 0
+    ? "Todas las cuentas tienen actividad en los últimos 3M"
+    : `${staleCount} ${staleCount === 1 ? "cuenta sin actividad" : "cuentas sin actividad"} en ${months3[0]}–${months3[2]}`;
+
+  // Filtrar matriz y tabla por búsqueda y filtro de estado
+  const q = (state.recSearch || "").trim().toLowerCase();
+  const filteredAccounts = rowsList
+    .filter(a => {
+      if (state.recFilter === "ACTIVE_3M" && !a.active3M) return false;
+      if (state.recFilter === "STALE" && a.active3M) return false;
+      if (q) {
+        const blob = `${a.cuenta} ${a.tipoCuenta} ${a.lastFecha}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => Math.abs(b.cumAtAnchor) - Math.abs(a.cumAtAnchor));
+
+  // Render Header Matriz 6M (últimos 3 meses cerrados con prioridad visual)
+  const theadRec = document.getElementById("theadRecMatrix");
+  const monthHeadersHtml = months6.map(ym => {
+    const [y, m] = ym.split("-").map(Number);
+    const label = `${MONTH_SHORT[m - 1]} ${String(y).slice(-2)}`;
+    if (priority3.has(ym)) {
+      return `<th class="num col-3m-prio" title="Período cerrado de prioridad (últimos 3 meses)">${label} <span class="prio-chip">3M</span></th>`;
+    }
+    return `<th class="num col-6m-hist" title="Período cerrado de ventana 6M">${label} <span class="hist-chip">6M</span></th>`;
+  }).join("");
+
+  theadRec.innerHTML = `
+    <th>Cuenta</th>
+    <th>Últ. Fecha Info</th>
+    ${monthHeadersHtml}
+    <th class="num col-3m-prio">Saldo Total Acum.</th>
+  `;
+
+  const tbodyRec = document.getElementById("tbodyRecMatrix");
+  const tfootRec = document.getElementById("tfootRecMatrix");
+
+  if (filteredAccounts.length === 0) {
+    tbodyRec.innerHTML = `<tr><td colspan="${months6.length + 3}" style="text-align:center; color:var(--text-muted);">No hay cuentas para los filtros seleccionados</td></tr>`;
+    tfootRec.innerHTML = "";
+  } else {
+    const colTotalsCum = {};
+    const colTotalsNet = {};
+    months6.forEach(ym => { colTotalsCum[ym] = 0; colTotalsNet[ym] = 0; });
+    let totCumFinal = 0;
+
+    tbodyRec.innerHTML = filteredAccounts.map(acc => {
+      totCumFinal += acc.cumAtAnchor;
+      const cellsHtml = months6.map(ym => {
+        const mc = acc.monthCells[ym];
+        colTotalsCum[ym] += mc.cumAtClose;
+        colTotalsNet[ym] += mc.net;
+        const prioClass = priority3.has(ym) ? "col-3m-prio" : "col-6m-hist";
+        const valClass = mc.cumAtClose >= 0 ? "pos" : "neg";
+        const deltaStr = mc.net !== 0 ? ` (${fmtSignedMoney(mc.net)})` : "";
+        return `<td class="num ${prioClass}" title="Saldo acumulado al cierre ${ym}: ${fmtSignedMoney(mc.cumAtClose)} | Neto del mes: ${fmtSignedMoney(mc.net)}">
+          <span class="${valClass}">${fmtMoney(mc.cumAtClose)}</span>
+          <div style="font-size:10.5px; color:var(--text-muted);">${deltaStr || "sin mov."}</div>
+        </td>`;
+      }).join("");
+
+      const statusBadge = acc.active3M
+        ? `<span class="tag-green" style="margin-left:6px; font-size:10px;">3M OK</span>`
+        : `<span class="tag-amber" style="margin-left:6px; font-size:10px;">Sin mov. 3M</span>`;
+
+      return `<tr>
+        <td><strong>${acc.cuenta}</strong>${statusBadge}</td>
+        <td>${acc.lastFecha || "—"}</td>
+        ${cellsHtml}
+        <td class="num col-3m-prio ${acc.cumAtAnchor >= 0 ? "pos" : "neg"}" style="font-size:13px;">${fmtSignedMoney(acc.cumAtAnchor)}</td>
+      </tr>`;
+    }).join("");
+
+    const footCellsHtml = months6.map(ym => {
+      const prioClass = priority3.has(ym) ? "col-3m-prio" : "col-6m-hist";
+      return `<td class="num ${prioClass}">
+        <span>${fmtMoney(colTotalsCum[ym])}</span>
+        <div style="font-size:10.5px; color:var(--text-muted);">Neto: ${fmtSignedMoney(colTotalsNet[ym])}</div>
+      </td>`;
+    }).join("");
+
+    tfootRec.innerHTML = `<tr>
+      <td>TOTAL CUENTAS (${filteredAccounts.length})</td>
+      <td>Al cierre ${anchorYm}</td>
+      ${footCellsHtml}
+      <td class="num col-3m-prio ${totCumFinal >= 0 ? "pos" : "neg"}">${fmtSignedMoney(totCumFinal)}</td>
+    </tr>`;
+  }
+
+  // Render Tabla Resumen por Cuenta
+  const tbodySum = document.getElementById("tbodyRecSummary");
+  const tfootSum = document.getElementById("tfootRecSummary");
+  if (filteredAccounts.length === 0) {
+    tbodySum.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Sin cuentas para mostrar</td></tr>`;
+    tfootSum.innerHTML = "";
+  } else {
+    let tOps = 0, t6 = 0, t3 = 0, tCum = 0;
+    tbodySum.innerHTML = filteredAccounts.map(acc => {
+      tOps += acc.ops;
+      t6 += acc.net6M;
+      t3 += acc.net3M;
+      tCum += acc.cumAtAnchor;
+      const stBadge = acc.active3M
+        ? `<span class="tag-green">Activo en 3M</span>`
+        : `<span class="tag-amber">Sin mov. en 3M</span>`;
+      return `<tr>
+        <td><strong>${acc.cuenta}</strong></td>
+        <td>${acc.tipoCuenta}</td>
+        <td class="num">${acc.ops.toLocaleString("es-AR")}</td>
+        <td><strong>${acc.lastFecha || "—"}</strong></td>
+        <td>${acc.lastClosedYmWithMov || "—"}</td>
+        <td class="num ${acc.net6M >= 0 ? "pos" : "neg"}">${fmtSignedMoney(acc.net6M)}</td>
+        <td class="num col-3m-prio ${acc.net3M >= 0 ? "pos" : "neg"}">${fmtSignedMoney(acc.net3M)}</td>
+        <td class="num col-3m-prio ${acc.cumAtAnchor >= 0 ? "pos" : "neg"}">${fmtSignedMoney(acc.cumAtAnchor)}</td>
+        <td>${stBadge}</td>
+      </tr>`;
+    }).join("");
+
+    tfootSum.innerHTML = `<tr>
+      <td colspan="2">TOTAL</td>
+      <td class="num">${tOps.toLocaleString("es-AR")}</td>
+      <td colspan="2">Cierre: ${anchorYm}</td>
+      <td class="num ${t6 >= 0 ? "pos" : "neg"}">${fmtSignedMoney(t6)}</td>
+      <td class="num col-3m-prio ${t3 >= 0 ? "pos" : "neg"}">${fmtSignedMoney(t3)}</td>
+      <td class="num col-3m-prio ${tCum >= 0 ? "pos" : "neg"}">${fmtSignedMoney(tCum)}</td>
+      <td>—</td>
+    </tr>`;
+  }
 }
 
 function renderPatrimonialTab(patRows) {
@@ -2117,7 +2525,6 @@ function renderBalanceTable(rows) {
   tbody.innerHTML = rowsHtml + totalRowHtml;
 }
 
-
 function formatCompAmount(val) {
   return fmtMoney(val, state.currency);
 }
@@ -2446,12 +2853,29 @@ document.addEventListener("DOMContentLoaded", () => {
         b.setAttribute("aria-selected", isAct ? "true" : "false");
       });
       document.getElementById("panel-flow").classList.toggle("active", targetTab === "flow");
+      document.getElementById("panel-reconciliation").classList.toggle("active", targetTab === "reconciliation");
       document.getElementById("panel-patrimony").classList.toggle("active", targetTab === "patrimony");
       document.getElementById("activeTabHint").textContent = targetTab === "flow"
         ? "Vista operativa: Ingresos y Gastos"
-        : "Vista patrimonial: Activo · Inversión · Pasivo · Transferencia";
+        : (targetTab === "reconciliation"
+            ? "Vista reconciliación: Últimos 6 meses cerrados (prioridad 3M) · Saldo total acumulado"
+            : "Vista patrimonial: Activo · Inversión · Pasivo · Transferencia");
       renderAll();
     });
+  });
+
+  document.querySelectorAll("#recStatusFilter button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.recFilter = btn.dataset.rfilter;
+      renderReconciliationTab();
+    });
+  });
+
+  document.getElementById("txtRecSearch").addEventListener("input", e => {
+    state.recSearch = e.target.value;
+    renderReconciliationTab();
   });
 
   document.querySelectorAll("#patTypeFilter button").forEach(btn => {
@@ -2551,22 +2975,26 @@ document.addEventListener("DOMContentLoaded", () => {
     state.excludedAccounts.clear();
     state.scope = "ALL";
     state.patTypeFilter = "ALL";
+    state.recFilter = "ALL";
     state.macro = "";
     state.cat = "";
     state.tag = "";
     state.search = "";
     state.patSearch = "";
+    state.recSearch = "";
     state.multiYearDesc = "";
     state.multiYearGroup = "CAT";
     state.multiYearPeriod = "FULL";
     document.getElementById("selScope").value = "ALL";
     document.getElementById("txtSearch").value = "";
     document.getElementById("txtPatSearch").value = "";
+    document.getElementById("txtRecSearch").value = "";
     const descInp = document.getElementById("txtMultiYearDesc");
     if (descInp) descInp.value = "";
     document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.toggle("active", b.dataset.ymode === "CAT"));
     document.querySelectorAll("#multiYearPeriodMode button").forEach(b => b.classList.toggle("active", b.dataset.pmode === "FULL"));
     document.querySelectorAll("#patTypeFilter button").forEach(b => b.classList.toggle("active", b.dataset.ptype === "ALL"));
+    document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.toggle("active", b.dataset.rfilter === "ALL"));
     populateGlobalSelectors();
     renderAll();
   });
@@ -2595,7 +3023,6 @@ document.addEventListener("DOMContentLoaded", () => {
     state.search = e.target.value;
     renderTransactionsTable(getBaseFilteredRows(false, true));
   });
-
 
   const sync3pmaButtons = () => {
     ["btnToggle3pmaEvo", "btnToggle3pmaHier"].forEach(id => {
