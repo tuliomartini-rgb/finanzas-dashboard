@@ -177,8 +177,14 @@
       background: var(--red-soft); color: var(--red); border: 1px solid rgba(244, 63, 94, 0.45);
       padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 11px; letter-spacing: 0.3px;
     }
+    .semaforo-pend {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 11px; letter-spacing: 0.3px;
+    }
     .semaforo-dot-ok { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
     .semaforo-dot-diff { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; }
+    .semaforo-dot-pend { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
 
     td.diff-cell-ok {
       background: rgba(16, 185, 129, 0.08);
@@ -187,11 +193,17 @@
       background: rgba(244, 63, 94, 0.14);
       border: 1px solid rgba(244, 63, 94, 0.45);
     }
+    td.diff-cell-pend {
+      background: rgba(245, 158, 11, 0.08);
+    }
     tr.rec-row-diff td:first-child {
       border-left: 3px solid var(--red);
     }
     tr.rec-row-ok td:first-child {
       border-left: 3px solid var(--green);
+    }
+    tr.rec-row-pend td:first-child {
+      border-left: 3px solid var(--amber);
     }
 
     /* Charts & Sections */
@@ -679,18 +691,20 @@
     <section class="card">
       <div class="sec-head">
         <div>
-          <div class="sec-title">Reconciliación de Cuentas — Semáforo y Diferencias (3M / 6M)</div>
-          <div class="sec-sub">Foco en <strong>diferencias de reconciliación</strong> en moneda original de cada cuenta (<strong>ARS $</strong> y <strong>USD US$</strong> separadas, sin mezclar ni convertir por TC). Matriz ordenada del mes más reciente al más antiguo.</div>
+          <div class="sec-title">Reconciliación de Cuentas — Control Saldos v2 (3M / 6M)</div>
+          <div class="sec-sub">Sincronizado automáticamente con la pestaña <strong>Control Saldos v2</strong>. Muestra diferencias en moneda original (<strong>ARS $</strong> y <strong>USD US$</strong> separadas, sin mezclar ni convertir por TC), diferenciando cierres conciliados, diferencias y extractos pendientes.</div>
           <div class="sec-meta" id="metaReconcil">Mes en curso: -- • Períodos cerrados: --</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <span class="pill-muted" id="recSheetSourcePill">Fuente: Cargando Control Saldos v2...</span>
           <div class="segmented" id="recStatusFilter">
             <button type="button" data-rfilter="ALL" class="active">Todas</button>
+            <button type="button" data-rfilter="DIFF_ONLY">Con Diferencia</button>
             <button type="button" data-rfilter="ACTIVE_3M">Con Mov. Últimos 3M</button>
             <button type="button" data-rfilter="STALE">Sin info en ultimos 3M</button>
           </div>
-          <button type="button" id="btnOpenRecDiffModal">⚖️ Cargar / Editar Diferencias</button>
-          <input type="text" id="txtRecSearch" placeholder="Filtrar cuenta o mes..." style="min-width:190px;" />
+          <button type="button" id="btnOpenRecDiffModal">⚖️ Ajuste Manual</button>
+          <input type="text" id="txtRecSearch" placeholder="Filtrar cuenta, observación o mes..." style="min-width:210px;" />
         </div>
       </div>
 
@@ -723,9 +737,9 @@
         <div class="sec-head" style="margin-bottom:6px;">
           <div>
             <div class="sec-title" style="font-size:14.5px;">Matriz Mensual de Diferencias de Reconciliación (Reciente → Antiguo · 6M Cerrados)</div>
-            <div class="sec-sub">Ordenada de izquierda a derecha desde el cierre más reciente al más antiguo. Las 3 columnas más recientes tienen prioridad <strong>3M</strong>. Cada celda muestra las diferencias en <strong>ARS</strong> y <strong>USD</strong> en moneda original; se marca en <strong style="color:var(--red);">rojo</strong> cuando existe diferencia distinta de cero y en <strong style="color:var(--green);">verde</strong> cuando reconcilia ($0 / US$0).</div>
+            <div class="sec-sub">Ordenada de izquierda a derecha desde el cierre más reciente al más antiguo. Las 3 columnas más recientes tienen prioridad <strong>3M</strong>. <strong style="color:var(--green);">Verde</strong> = extracto cargado y diferencia $0; <strong style="color:var(--red);">Rojo</strong> = diferencia distinta de cero; <strong style="color:var(--amber);">Ámbar</strong> = extracto pendiente de carga en Control Saldos v2.</div>
           </div>
-          <span class="pill-muted" id="recMatrixLegend">Semáforo: Verde = OK (0 diff) · Rojo = Diferencia</span>
+          <span class="pill-muted" id="recMatrixLegend">Verde: OK · Rojo: Diferencia · Ámbar: Pendiente Extracto</span>
         </div>
 
         <div class="table-wrap" style="max-height:520px; overflow:auto;">
@@ -740,12 +754,12 @@
       </div>
     </section>
 
-    <!-- DETALLE POR CUENTA: SEMÁFORO, MONEDAS ORIGINALES Y MESES CON DIFERENCIA -->
+    <!-- DETALLE POR CUENTA: SEMÁFORO, MONEDAS ORIGINALES, OBSERVACIONES Y MESES CON DIFERENCIA -->
     <section class="card">
       <div class="sec-head">
         <div>
-          <div class="sec-title">Detalle de Reconciliación por Cuenta (Semáforo, Monedas Originales y Meses con Diferencia)</div>
-          <div class="sec-sub">Separa <strong>ARS</strong> y <strong>USD</strong> en moneda original de cada cuenta e identifica explícitamente en qué meses se producen diferencias</div>
+          <div class="sec-title">Detalle de Reconciliación por Cuenta (Control Saldos v2 + Movimientos)</div>
+          <div class="sec-sub">Separa <strong>ARS</strong> y <strong>USD</strong> en moneda original de cada cuenta, muestra el estado y observaciones de <strong>Control Saldos v2</strong> e identifica explícitamente en qué meses se producen diferencias</div>
         </div>
       </div>
       <div class="table-wrap">
@@ -755,12 +769,13 @@
               <th>Semáforo</th>
               <th>Cuenta</th>
               <th>Monedas</th>
-              <th>Últ. Fecha Info</th>
+              <th>Estado Hoja</th>
+              <th>Últ. Fecha Mov.</th>
               <th>Meses con Diferencia</th>
               <th class="num col-3m-prio">Dif. 3M (ARS / USD)</th>
               <th class="num">Dif. 6M (ARS / USD)</th>
               <th class="num">Dif. Total (ARS / USD)</th>
-              <th>Estado 3M</th>
+              <th>Observaciones (Control Saldos v2)</th>
             </tr>
           </thead>
           <tbody id="tbodyRecSummary"></tbody>
@@ -951,14 +966,21 @@
 <div class="modal-backdrop" id="csvModal">
   <div class="modal">
     <h3>Conectar Google Sheets (CSV en vivo)</h3>
-    <p>Pegá el enlace CSV publicado de la pestaña <strong>Movimientos</strong> (<em>Archivo → Compartir → Publicar en la web → Movimientos → CSV</em>) o subí un archivo <code>.csv</code> local.</p>
-    <input type="text" id="inputCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
+    <p>Enlaces CSV publicados de tus pestañas <strong>Movimientos</strong> y <strong>Control Saldos v2</strong> (<em>Archivo → Compartir → Publicar en la web → CSV</em>).</p>
+    <div class="field">
+      <label for="inputCsvUrl">1. Pestaña Movimientos (CSV)</label>
+      <input type="text" id="inputCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=1&single=true&output=csv" />
+    </div>
+    <div class="field">
+      <label for="inputReconcilCsvUrl">2. Pestaña Control Saldos v2 (CSV)</label>
+      <input type="text" id="inputReconcilCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=1728947286&single=true&output=csv" />
+    </div>
     <div style="display:flex; align-items:center; gap:10px; font-size:12.5px;">
-      <span>O cargar archivo local:</span>
+      <span>O cargar archivo local de Movimientos:</span>
       <input type="file" id="inputCsvFile" accept=".csv,text/csv" />
     </div>
     <div class="modal-foot">
-      <button id="btnClearSavedUrl">Restaurar URL por defecto</button>
+      <button id="btnClearSavedUrl">Restaurar URLs por defecto</button>
       <button id="btnCloseModal">Cancelar</button>
       <button class="primary" id="btnSaveCsvUrl">Guardar y Sincronizar</button>
     </div>
@@ -968,8 +990,8 @@
 <!-- MODAL DE DIFERENCIAS DE RECONCILIACIÓN POR CUENTA / MES / MONEDA -->
 <div class="modal-backdrop" id="recDiffModal">
   <div class="modal">
-    <h3>Registrar / Editar Diferencia de Reconciliación</h3>
-    <p>Indicá la diferencia de reconciliación en la moneda original de la cuenta (<strong>ARS</strong> o <strong>USD</strong>) para un mes cerrado. Un valor distinto de cero marca la cuenta y el mes en <strong>Rojo (Diferencia)</strong>; <code>0</code> lo deja en <strong>Verde (OK)</strong>.</p>
+    <h3>Registrar / Editar Ajuste Manual de Reconciliación</h3>
+    <p>Las diferencias se leen automáticamente de <strong>Control Saldos v2</strong>. Si necesitás sobreescribir o simular un ajuste manual puntual para un mes cerrado, cargalo acá (<code>0</code> elimina el ajuste manual y vuelve al valor de la hoja).</p>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
       <div class="field">
         <label for="recModalAccount">Cuenta</label>
@@ -989,32 +1011,34 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" id="btnClearRecDiffs">Limpiar diferencias manuales</button>
+      <button type="button" id="btnClearRecDiffs">Limpiar ajustes manuales</button>
       <button type="button" id="btnCloseRecDiffModal">Cerrar</button>
-      <button type="button" class="primary" id="btnSaveRecDiff">Guardar Diferencia</button>
+      <button type="button" class="primary" id="btnSaveRecDiff">Guardar Ajuste</button>
     </div>
   </div>
 </div>
 
 <script>
 const MONTHS_CHRONOLOGICAL = [
-  { num: 1,  code: "01", name: "Enero",      short: "Ene" },
-  { num: 2,  code: "02", name: "Febrero",    short: "Feb" },
-  { num: 3,  code: "03", name: "Marzo",      short: "Mar" },
-  { num: 4,  code: "04", name: "Abril",      short: "Abr" },
-  { num: 5,  code: "05", name: "Mayo",       short: "May" },
-  { num: 6,  code: "06", name: "Junio",      short: "Jun" },
-  { num: 7,  code: "07", name: "Julio",      short: "Jul" },
-  { num: 8,  code: "08", name: "Agosto",     short: "Ago" },
-  { num: 9,  code: "09", name: "Septiembre", short: "Sep" },
-  { num: 10, code: "10", name: "Octubre",    short: "Oct" },
-  { num: 11, code: "11", name: "Noviembre",  short: "Nov" },
-  { num: 12, code: "12", name: "Diciembre",  short: "Dic" }
+  { num: 1, code: "01", name: "Enero", short: "Ene" },
+  { num: 2, code: "02", name: "Febrero", short: "Feb" },
+  { num: 3, code: "03", name: "Marzo", short: "Mar" },
+  { num: 4, code: "04", name: "Abril", short: "Abr" },
+  { num: 5, code: "05", name: "Mayo", short: "May" },
+  { num: 6, code: "06", name: "Junio", short: "Jun" },
+  { num: 7, code: "07", name: "Julio", short: "Jul" },
+  { num: 8, code: "08", name: "Agosto", short: "Ago" },
+  { num: 9, code: "09", name: "Septiembre", short: "Sep" },
+  { num: 10, code: "10", name: "Octubre", short: "Oct" },
+  { num: 11, code: "11", name: "Noviembre", short: "Nov" },
+  { num: 12, code: "12", name: "Diciembre", short: "Dic" }
 ];
 const MONTH_NAMES = MONTHS_CHRONOLOGICAL.map(m => m.name);
 const MONTH_SHORT = MONTHS_CHRONOLOGICAL.map(m => m.short);
 const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1&single=true&output=csv";
+const DEFAULT_RECONCIL_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1728947286&single=true&output=csv";
 const STORAGE_URL_KEY = "finanzas_movimientos_csv_url_v1";
+const STORAGE_RECONCIL_URL_KEY = "finanzas_reconcil_csv_url_v1";
 const STORAGE_THEME_KEY = "finanzas_dashboard_theme_v1";
 const STORAGE_REC_DIFFS_KEY = "finanzas_rec_manual_diffs_v1";
 
@@ -1046,6 +1070,7 @@ function saveManualDiffs(obj) {
 let state = {
   rows: [],
   tcErrors: [],
+  reconcilSheetData: { loaded: false, banner: "", byAccount: {}, allYms: [] },
   manualRecDiffs: loadSavedManualDiffs(),
   isLive: false,
   activeTab: "flow",
@@ -1102,21 +1127,40 @@ function normHeader(h) {
     .replace(/[^a-z0-9]+/g, "_");
 }
 
+function normAccountKey(name) {
+  return String(name || "").trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+function parseSheetNumber(raw) {
+  const s = String(raw ?? "").trim();
+  if (!s || s === "-" || s === "—" || s === "–") return 0;
+  let clean = s.replace(/[US$ARS\s]/gi, "");
+  let neg = false;
+  if (clean.startsWith("(") && clean.endsWith(")")) {
+    neg = true;
+    clean = clean.slice(1, -1);
+  }
+  if (clean.includes(",") && clean.includes(".")) {
+    if (clean.lastIndexOf(",") > clean.lastIndexOf(".")) {
+      clean = clean.replace(/\./g, "").replace(",", ".");
+    } else {
+      clean = clean.replace(/,/g, "");
+    }
+  } else if (clean.includes(",")) {
+    const parts = clean.split(",");
+    if (parts[1] && parts[1].length <= 2) clean = clean.replace(",", ".");
+    else clean = clean.replace(/,/g, "");
+  }
+  const n = parseFloat(clean);
+  if (!isFinite(n)) return 0;
+  return neg ? -Math.abs(n) : n;
+}
+
 function parseNum(val) {
   if (typeof val === "number") return isFinite(val) ? val : 0;
-  let s = String(val || "").trim();
-  if (!s) return 0;
-  s = s.replace(/[US$ARS\s]/gi, "");
-  if (s.includes(",") && s.includes(".")) {
-    if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
-    else s = s.replace(/,/g, "");
-  } else if (s.includes(",")) {
-    const parts = s.split(",");
-    if (parts[1] && parts[1].length <= 2) s = s.replace(",", ".");
-    else s = s.replace(/,/g, "");
-  }
-  const n = parseFloat(s);
-  return isFinite(n) ? n : 0;
+  return parseSheetNumber(val);
 }
 
 function parseDateISO(raw) {
@@ -1133,6 +1177,138 @@ function parseDateISO(raw) {
     if (y >= 2000 && mo >= 1 && mo <= 12) return { y, mo, d, iso: `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`, ym: `${y}-${String(mo).padStart(2,"0")}` };
   }
   return null;
+}
+
+function parseMonthHeaderToYm(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  // Formato fecha e.g. 11/30/2026 o 30/11/2026 o 2026-11-30
+  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m) return `${m[1]}-${String(Number(m[2])).padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) {
+    const p1 = Number(m[1]), p2 = Number(m[2]), y = Number(m[3]);
+    const mo = p1 > 12 ? p2 : p1;
+    if (mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, "0")}`;
+  }
+  // Formato "Nov 2026", "Aug 2026", "Ene 2026"
+  const monthMap = {
+    jan: 1, ene: 1, feb: 2, mar: 3, apr: 4, abr: 4, may: 5,
+    jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, oct: 10, nov: 11, dec: 12, dic: 12
+  };
+  m = s.toLowerCase().match(/^([a-z]{3,})\s+(\d{4})$/);
+  if (m) {
+    const key3 = m[1].slice(0, 3);
+    if (monthMap[key3]) return `${m[2]}-${String(monthMap[key3]).padStart(2, "0")}`;
+  }
+  return null;
+}
+
+function parseControlSaldosV2(matrix) {
+  const result = { loaded: false, banner: "", byAccount: {}, allYms: [] };
+  if (!matrix || matrix.length < 7) return result;
+
+  // Buscar fila de sub-encabezados ("Cuenta", "Tipo_Cuenta", "Moneda", ..., "Saldo Extracto", "Saldo Planilla", "Diferencia")
+  let subHeaderRowIdx = -1;
+  for (let r = 0; r < Math.min(12, matrix.length); r++) {
+    const rowNorm = matrix[r].map(c => normHeader(c));
+    if (rowNorm.includes("cuenta") && rowNorm.includes("moneda") && rowNorm.includes("diferencia")) {
+      subHeaderRowIdx = r;
+      break;
+    }
+  }
+  if (subHeaderRowIdx === -1) return result;
+
+  // Banner informativo (fila 3 suele tener "Período Noviembre 2026: ...")
+  for (let r = 0; r < subHeaderRowIdx; r++) {
+    const firstCell = String(matrix[r][0] || "").trim();
+    if (firstCell.toLowerCase().startsWith("período") || firstCell.toLowerCase().startsWith("periodo")) {
+      result.banner = firstCell;
+    }
+  }
+
+  const subHeaders = matrix[subHeaderRowIdx].map(c => normHeader(c));
+  const iCuenta = subHeaders.indexOf("cuenta");
+  const iTipoCuenta = subHeaders.indexOf("tipo_cuenta");
+  const iMoneda = subHeaders.indexOf("moneda");
+  const iEstadoHoy = subHeaders.indexOf("estado_hoy");
+  const iObs = subHeaders.indexOf("observaciones");
+
+  // Detectar bloques mensuales (cada bloque tiene Saldo Extracto | Saldo Planilla | Diferencia)
+  const monthBlocks = [];
+  const ymsFound = new Set();
+
+  for (let c = 0; c < subHeaders.length; c++) {
+    if (subHeaders[c] === "saldo_extracto") {
+      // Buscar el YM en filas superiores (ej. subHeaderRowIdx - 1 como "Nov 2026" o subHeaderRowIdx - 3 como "11/30/2026")
+      let ym = null;
+      for (let rr = subHeaderRowIdx - 1; rr >= 0; rr--) {
+        if (matrix[rr] && matrix[rr][c]) {
+          ym = parseMonthHeaderToYm(matrix[rr][c]);
+          if (ym) break;
+        }
+      }
+      if (ym) {
+        const cPlan = subHeaders[c + 1] === "saldo_planilla" ? c + 1 : -1;
+        const cDiff = subHeaders[c + 2] === "diferencia" ? c + 2 : -1;
+        monthBlocks.push({ ym, cExt: c, cPlan, cDiff });
+        ymsFound.add(ym);
+      }
+    }
+  }
+
+  for (let r = subHeaderRowIdx + 1; r < matrix.length; r++) {
+    const row = matrix[r];
+    if (!row || !row.length) continue;
+    const cuenta = String(row[iCuenta] || "").trim();
+    if (!cuenta) continue;
+    const moneda = String(row[iMoneda] || "ARS").trim().toUpperCase();
+    const tipoCuenta = iTipoCuenta !== -1 ? String(row[iTipoCuenta] || "").trim() : "";
+    const estadoHoy = iEstadoHoy !== -1 ? String(row[iEstadoHoy] || "").trim() : "";
+    const obs = iObs !== -1 ? String(row[iObs] || "").trim() : "";
+
+    const key = normAccountKey(cuenta);
+    if (!result.byAccount[key]) {
+      result.byAccount[key] = {
+        cuenta,
+        tipoCuenta: tipoCuenta || "—",
+        currencies: new Set(),
+        estadoByCurr: {},
+        obsByCurr: {},
+        months: {}
+      };
+    }
+    const accObj = result.byAccount[key];
+    if (tipoCuenta) accObj.tipoCuenta = tipoCuenta;
+    if (moneda === "ARS" || moneda === "USD") accObj.currencies.add(moneda);
+    if (estadoHoy) accObj.estadoByCurr[moneda] = estadoHoy;
+    if (obs) accObj.obsByCurr[moneda] = obs;
+
+    monthBlocks.forEach(blk => {
+      const rawExt = blk.cExt !== -1 ? String(row[blk.cExt] ?? "").trim() : "";
+      const rawPlan = blk.cPlan !== -1 ? String(row[blk.cPlan] ?? "").trim() : "";
+      const rawDiff = blk.cDiff !== -1 ? String(row[blk.cDiff] ?? "").trim() : "";
+
+      const hasExtracto = rawExt !== "";
+      const extVal = parseSheetNumber(rawExt);
+      const planVal = parseSheetNumber(rawPlan);
+      // Si el extracto está vacío y diferencia está vacía, la diferencia es 0 pero marcada como pendiente de extracto
+      const diffVal = rawDiff !== "" ? parseSheetNumber(rawDiff) : (hasExtracto ? (extVal - planVal) : 0);
+
+      if (!accObj.months[blk.ym]) accObj.months[blk.ym] = {};
+      accObj.months[blk.ym][moneda] = {
+        hasExtracto,
+        rawExt,
+        extVal,
+        planVal,
+        diffVal
+      };
+    });
+  }
+
+  result.allYms = [...ymsFound].sort();
+  result.loaded = Object.keys(result.byAccount).length > 0;
+  return result;
 }
 
 function normalizeTipo(rawTipo) {
@@ -1308,9 +1484,9 @@ function fmtMoney(val, curr = state.currency) {
   const sign = n < 0 ? "-" : "";
   const abs = Math.abs(n);
   if (curr === "USD") {
-    return `${sign}US$${abs.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    return `${sign}US$${abs.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   }
-  return `${sign}$${abs.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  return `${sign}$${abs.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
 function fmtSignedMoney(val, curr = state.currency) {
@@ -1319,17 +1495,21 @@ function fmtSignedMoney(val, curr = state.currency) {
   return fmtMoney(n, curr);
 }
 
-function fmtOrigDualDiff(diffArs, diffUsd, currenciesSet) {
+function fmtOrigDualDiff(diffArs, diffUsd, currenciesSet, cellInfoByCurr = null) {
   const hasArs = currenciesSet ? currenciesSet.has("ARS") : true;
   const hasUsd = currenciesSet ? currenciesSet.has("USD") : true;
   const parts = [];
   if (hasArs || Math.abs(diffArs) > 0.005) {
-    const cls = Math.abs(diffArs) > 0.005 ? "neg" : "pos";
-    parts.push(`<span class="curr-line-ars ${cls}">ARS: ${fmtSignedMoney(diffArs, "ARS")}</span>`);
+    const pendArs = cellInfoByCurr && cellInfoByCurr.ARS && !cellInfoByCurr.ARS.hasExtracto && Math.abs(diffArs) <= 0.005;
+    const cls = Math.abs(diffArs) > 0.005 ? "neg" : (pendArs ? "pat" : "pos");
+    const txt = pendArs ? "Pendiente" : fmtSignedMoney(diffArs, "ARS");
+    parts.push(`<span class="curr-line-ars ${cls}">ARS: ${txt}</span>`);
   }
   if (hasUsd || Math.abs(diffUsd) > 0.005) {
-    const cls = Math.abs(diffUsd) > 0.005 ? "neg" : "pos";
-    parts.push(`<span class="curr-line-usd ${cls}">USD: ${fmtSignedMoney(diffUsd, "USD")}</span>`);
+    const pendUsd = cellInfoByCurr && cellInfoByCurr.USD && !cellInfoByCurr.USD.hasExtracto && Math.abs(diffUsd) <= 0.005;
+    const cls = Math.abs(diffUsd) > 0.005 ? "neg" : (pendUsd ? "pat" : "pos");
+    const txt = pendUsd ? "Pendiente" : fmtSignedMoney(diffUsd, "USD");
+    parts.push(`<span class="curr-line-usd ${cls}">USD: ${txt}</span>`);
   }
   if (parts.length === 0) {
     parts.push(`<span class="curr-line-ars pos">ARS: $0</span>`);
@@ -1356,9 +1536,10 @@ function getCurrentYm() {
 
 function getClosedMonths6M(allRows) {
   const currentYm = getCurrentYm();
-  const closedYms = [...new Set(allRows.map(r => r.ym).filter(ym => ym < currentYm))].sort();
+  const sheetYms = (state.reconcilSheetData && state.reconcilSheetData.allYms) || [];
+  const combinedYms = [...new Set([...allRows.map(r => r.ym), ...sheetYms])].filter(ym => ym < currentYm).sort();
 
-  let anchorYm = closedYms[closedYms.length - 1];
+  let anchorYm = combinedYms[combinedYms.length - 1];
   if (!anchorYm) {
     const [cy, cm] = currentYm.split("-").map(Number);
     const prev = new Date(cy, cm - 2, 1);
@@ -1372,7 +1553,6 @@ function getClosedMonths6M(allRows) {
     months6Chrono.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
   }
   const priority3 = new Set(months6Chrono.slice(-3));
-  // Más reciente a más antiguo
   const months6Desc = [...months6Chrono].reverse();
   const months3Desc = months6Desc.slice(0, 3);
   return { currentYm, anchorYm, months6Chrono, months6Desc, months3Desc, priority3 };
@@ -1613,7 +1793,7 @@ function renderAll() {
   renderPatrimonialTab(patRows);
 }
 
-// ==================== RECONCILIACIÓN DE CUENTAS (3M / 6M) ====================
+// ==================== RECONCILIACIÓN DE CUENTAS (CONTROL SALDOS v2 + MOVIMIENTOS) ====================
 function getDiffForAccountMonth(cuenta, ym, csvDiffArs, csvDiffUsd) {
   const key = `${cuenta}||${ym}`;
   const manual = state.manualRecDiffs && state.manualRecDiffs[key];
@@ -1621,13 +1801,32 @@ function getDiffForAccountMonth(cuenta, ym, csvDiffArs, csvDiffUsd) {
     return {
       diffArs: Number(manual.ars) || 0,
       diffUsd: Number(manual.usd) || 0,
-      source: "manual"
+      source: "manual",
+      byCurr: null
     };
   }
+
+  const sheetAcc = state.reconcilSheetData && state.reconcilSheetData.byAccount
+    ? state.reconcilSheetData.byAccount[normAccountKey(cuenta)]
+    : null;
+
+  if (sheetAcc && sheetAcc.months && sheetAcc.months[ym]) {
+    const mData = sheetAcc.months[ym];
+    const diffArs = mData.ARS ? (Number(mData.ARS.diffVal) || 0) : 0;
+    const diffUsd = mData.USD ? (Number(mData.USD.diffVal) || 0) : 0;
+    return {
+      diffArs,
+      diffUsd,
+      source: "sheet",
+      byCurr: mData
+    };
+  }
+
   return {
     diffArs: Number(csvDiffArs) || 0,
     diffUsd: Number(csvDiffUsd) || 0,
-    source: (Math.abs(csvDiffArs) > 0.005 || Math.abs(csvDiffUsd) > 0.005) ? "csv" : "none"
+    source: (Math.abs(csvDiffArs) > 0.005 || Math.abs(csvDiffUsd) > 0.005) ? "csv" : "none",
+    byCurr: null
   };
 }
 
@@ -1635,7 +1834,19 @@ function renderReconciliationTab() {
   const allRecRows = getReconciliationAllRows();
   const { currentYm, anchorYm, months6Desc, months3Desc, priority3 } = getClosedMonths6M(allRecRows);
   const months3Chrono = [...months3Desc].reverse();
-  const months6Chrono = [...months6Desc].reverse();
+
+  const srcPill = document.getElementById("recSheetSourcePill");
+  if (srcPill) {
+    if (state.reconcilSheetData && state.reconcilSheetData.loaded) {
+      const sheetAccCount = Object.keys(state.reconcilSheetData.byAccount).length;
+      srcPill.textContent = `Control Saldos v2: En vivo (${sheetAccCount} cuentas)`;
+      srcPill.style.color = "var(--green)";
+      srcPill.style.borderColor = "rgba(16, 185, 129, 0.4)";
+    } else {
+      srcPill.textContent = "Control Saldos v2: Sin datos cargados";
+      srcPill.style.color = "var(--amber)";
+    }
+  }
 
   const metaEl = document.getElementById("metaReconcil");
   if (metaEl) {
@@ -1643,21 +1854,56 @@ function renderReconciliationTab() {
   }
 
   const accMap = new Map();
+
+  // 1. Sembrar cuentas desde Control Saldos v2 (respetando filtro global de cuenta)
+  if (state.reconcilSheetData && state.reconcilSheetData.loaded) {
+    Object.entries(state.reconcilSheetData.byAccount).forEach(([normKey, sAcc]) => {
+      if (state.account !== "ALL" && normAccountKey(state.account) !== normKey) return;
+      if ([...state.excludedAccounts].some(ex => normAccountKey(ex) === normKey)) return;
+
+      const estados = Object.entries(sAcc.estadoByCurr || {}).map(([c, st]) =>
+        sAcc.currencies.size > 1 ? `${c}: ${st}` : st
+      );
+      const obsList = Object.entries(sAcc.obsByCurr || {}).map(([c, txt]) =>
+        sAcc.currencies.size > 1 ? `[${c}] ${txt}` : txt
+      );
+
+      accMap.set(normKey, {
+        cuenta: sAcc.cuenta,
+        tipoCuenta: sAcc.tipoCuenta || "—",
+        ops: 0,
+        lastFecha: "",
+        lastClosedYmWithMov: "",
+        currencies: new Set(sAcc.currencies),
+        sheetEstado: estados.join(" · ") || "—",
+        sheetObs: obsList.join(" | ") || "—",
+        inControlSheet: true,
+        csvDiffByYm: {},
+        origNetByYmCurr: {}
+      });
+    });
+  }
+
+  // 2. Cruzar con movimientos de Movimientos
   allRecRows.forEach(r => {
-    if (!accMap.has(r.cuenta)) {
-      accMap.set(r.cuenta, {
+    const normKey = normAccountKey(r.cuenta);
+    if (!accMap.has(normKey)) {
+      accMap.set(normKey, {
         cuenta: r.cuenta,
         tipoCuenta: r.tipoCuenta || "—",
         ops: 0,
         lastFecha: "",
         lastClosedYmWithMov: "",
         currencies: new Set(),
+        sheetEstado: "No en hoja",
+        sheetObs: "Cuenta presente en Movimientos (no listada en Control Saldos v2)",
+        inControlSheet: false,
         csvDiffByYm: {},
         origNetByYmCurr: {}
       });
     }
-    const entry = accMap.get(r.cuenta);
-    if (r.tipoCuenta && r.tipoCuenta !== "—") entry.tipoCuenta = r.tipoCuenta;
+    const entry = accMap.get(normKey);
+    if (r.tipoCuenta && r.tipoCuenta !== "—" && entry.tipoCuenta === "—") entry.tipoCuenta = r.tipoCuenta;
     entry.ops += 1;
     if (r.monedaOrig === "USD" || r.monedaOrig === "ARS") {
       entry.currencies.add(r.monedaOrig);
@@ -1676,7 +1922,12 @@ function renderReconciliationTab() {
     else entry.origNetByYmCurr[r.ym].ARS += (Number(r.origAmt) || 0);
   });
 
-  const allClosedYmsSorted = [...new Set(allRecRows.map(r => r.ym).filter(ym => ym < currentYm))].sort();
+  const sheetAllYms = (state.reconcilSheetData && state.reconcilSheetData.allYms) || [];
+  const allClosedYmsSorted = [...new Set([
+    ...allRecRows.map(r => r.ym),
+    ...sheetAllYms
+  ].filter(ym => ym < currentYm))].sort();
+
   const months3Set = new Set(months3Desc);
   const months6Set = new Set(months6Desc);
 
@@ -1686,10 +1937,10 @@ function renderReconciliationTab() {
     let diffArs6M = 0, diffUsd6M = 0;
     let diffArsAll = 0, diffUsdAll = 0;
     let opsIn3M = 0;
+    let hasPendingExtracto3M = false;
     const diffMonthsAll = [];
     const diffMonths3M = [];
 
-    // Calcular diferencias en todos los meses cerrados conocidos o en la ventana 6M
     const evalYms = [...new Set([...allClosedYmsSorted, ...months6Desc])].sort();
     evalYms.forEach(ym => {
       const csvD = acc.csvDiffByYm[ym] || { ars: 0, usd: 0 };
@@ -1697,11 +1948,21 @@ function renderReconciliationTab() {
       const hasDiff = Math.abs(dObj.diffArs) > 0.005 || Math.abs(dObj.diffUsd) > 0.005;
       const mInfo = acc.origNetByYmCurr[ym] || { ARS: 0, USD: 0, hasMov: false };
 
+      // Verificar si en Control Saldos v2 falta cargar algún extracto en ese mes
+      let isExtractoPending = false;
+      if (dObj.byCurr) {
+        const currs = [...acc.currencies];
+        const relevantCurrs = currs.length > 0 ? currs : Object.keys(dObj.byCurr);
+        isExtractoPending = relevantCurrs.some(c => dObj.byCurr[c] && !dObj.byCurr[c].hasExtracto);
+      }
+
       if (months6Set.has(ym)) {
         monthCells[ym] = {
           diffArs: dObj.diffArs,
           diffUsd: dObj.diffUsd,
           hasDiff,
+          isExtractoPending,
+          byCurr: dObj.byCurr,
           hasMov: mInfo.hasMov,
           origArs: mInfo.ARS,
           origUsd: mInfo.USD
@@ -1713,6 +1974,7 @@ function renderReconciliationTab() {
           diffUsd3M += dObj.diffUsd;
           if (mInfo.hasMov) opsIn3M += 1;
           if (hasDiff) diffMonths3M.push(ym);
+          if (isExtractoPending && !hasDiff) hasPendingExtracto3M = true;
         }
       }
 
@@ -1736,6 +1998,7 @@ function renderReconciliationTab() {
       diffMonthsAll,
       diffMonths3M,
       hasReconcilDiff,
+      hasPendingExtracto3M,
       active3M
     };
   });
@@ -1752,7 +2015,7 @@ function renderReconciliationTab() {
   document.getElementById("kpiRecSemaphoreSummary").innerHTML =
     `<span class="pos">${okCount} OK</span> / <span class="${diffAccCount > 0 ? "neg" : ""}">${diffAccCount} DIFF</span>`;
   document.getElementById("kpiRecSemaphoreDetail").textContent =
-    `${rowsList.length} cuentas evaluadas (${diffAccCount} con diferencia)`;
+    `${rowsList.length} cuentas evaluadas (${diffAccCount} con diferencia histórica/actual)`;
 
   const elArs3 = document.getElementById("kpiRecDiffArs3M");
   elArs3.textContent = fmtSignedMoney(totDiffArs3M, "ARS");
@@ -1767,24 +2030,25 @@ function renderReconciliationTab() {
   document.getElementById("kpiRecStaleCount").textContent = String(staleCount);
   document.getElementById("kpiRecStaleHint").textContent = staleCount === 0
     ? "Todas las cuentas tienen info en los últimos 3M"
-    : `${staleCount} ${staleCount === 1 ? "cuenta sin info" : "cuentas sin info"} en ${months3Chrono.join(", ")}`;
+    : `${staleCount} ${staleCount === 1 ? "cuenta sin mov." : "cuentas sin mov."} en ${months3Chrono.join(", ")}`;
 
   const q = (state.recSearch || "").trim().toLowerCase();
   const filteredAccounts = rowsList
     .filter(a => {
+      if (state.recFilter === "DIFF_ONLY" && !a.hasReconcilDiff) return false;
       if (state.recFilter === "ACTIVE_3M" && !a.active3M) return false;
       if (state.recFilter === "STALE" && a.active3M) return false;
       if (q) {
         const diffMonthsStr = a.diffMonthsAll.join(" ");
-        const blob = `${a.cuenta} ${a.tipoCuenta} ${a.lastFecha} ${diffMonthsStr} ${a.hasReconcilDiff ? "diferencia diff rojo" : "ok verde"}`.toLowerCase();
+        const blob = `${a.cuenta} ${a.tipoCuenta} ${a.sheetEstado} ${a.sheetObs} ${a.lastFecha} ${diffMonthsStr} ${a.hasReconcilDiff ? "diferencia diff rojo" : "ok verde"}`.toLowerCase();
         if (!blob.includes(q)) return false;
       }
       return true;
     })
     .sort((a, b) => {
       if (a.hasReconcilDiff !== b.hasReconcilDiff) return a.hasReconcilDiff ? -1 : 1;
-      const magA = Math.abs(a.diffArs3M) + Math.abs(a.diffUsd3M) * 1000;
-      const magB = Math.abs(b.diffArs3M) + Math.abs(b.diffUsd3M) * 1000;
+      const magA = Math.abs(a.diffArs6M) + Math.abs(a.diffUsd6M) * 1000 + Math.abs(a.diffArsAll) * 0.01 + Math.abs(a.diffUsdAll) * 10;
+      const magB = Math.abs(b.diffArs6M) + Math.abs(b.diffUsd6M) * 1000 + Math.abs(b.diffArsAll) * 0.01 + Math.abs(b.diffUsdAll) * 10;
       return magB - magA || a.cuenta.localeCompare(b.cuenta, "es");
     });
 
@@ -1804,6 +2068,7 @@ function renderReconciliationTab() {
     <th>Cuenta</th>
     ${monthHeadersHtml}
     <th class="num col-3m-prio">Dif. 3M (ARS / USD)</th>
+    <th class="num">Dif. 6M (ARS / USD)</th>
     <th>Meses c/ Diferencia</th>
   `;
 
@@ -1811,45 +2076,66 @@ function renderReconciliationTab() {
   const tfootRec = document.getElementById("tfootRecMatrix");
 
   if (filteredAccounts.length === 0) {
-    tbodyRec.innerHTML = `<tr><td colspan="${months6Desc.length + 4}" style="text-align:center; color:var(--text-muted);">No hay cuentas para los filtros seleccionados</td></tr>`;
+    tbodyRec.innerHTML = `<tr><td colspan="${months6Desc.length + 5}" style="text-align:center; color:var(--text-muted);">No hay cuentas para los filtros seleccionados</td></tr>`;
     tfootRec.innerHTML = "";
   } else {
     const colDiffArs = {};
     const colDiffUsd = {};
     months6Desc.forEach(ym => { colDiffArs[ym] = 0; colDiffUsd[ym] = 0; });
     let footDiffArs3M = 0, footDiffUsd3M = 0;
+    let footDiffArs6M = 0, footDiffUsd6M = 0;
 
     tbodyRec.innerHTML = filteredAccounts.map(acc => {
       footDiffArs3M += acc.diffArs3M;
       footDiffUsd3M += acc.diffUsd3M;
+      footDiffArs6M += acc.diffArs6M;
+      footDiffUsd6M += acc.diffUsd6M;
 
       const semHtml = acc.hasReconcilDiff
         ? `<span class="semaforo-diff"><span class="semaforo-dot-diff"></span>DIFERENCIA</span>`
-        : `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`;
+        : (acc.hasPendingExtracto3M
+            ? `<span class="semaforo-pend"><span class="semaforo-dot-pend"></span>PENDIENTE</span>`
+            : `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`);
 
       const cellsHtml = months6Desc.map(ym => {
         const mc = acc.monthCells[ym];
         colDiffArs[ym] += mc.diffArs;
         colDiffUsd[ym] += mc.diffUsd;
         const prioClass = priority3.has(ym) ? "col-3m-prio" : "col-6m-hist";
-        const stateClass = mc.hasDiff ? "diff-cell-err" : "diff-cell-ok";
-        const movHint = mc.hasMov ? "c/ mov." : "sin mov.";
-        return `<td class="num ${prioClass} ${stateClass}" title="${acc.cuenta} · ${ym} | Dif ARS: ${fmtSignedMoney(mc.diffArs, "ARS")} | Dif USD: ${fmtSignedMoney(mc.diffUsd, "USD")}">
-          ${fmtOrigDualDiff(mc.diffArs, mc.diffUsd, acc.currencies)}
-          <div class="curr-sub">${mc.hasDiff ? "⚠️ Diferencia" : `✓ Reconciliado (${movHint})`}</div>
+        const stateClass = mc.hasDiff ? "diff-cell-err" : (mc.isExtractoPending ? "diff-cell-pend" : "diff-cell-ok");
+        const statusText = mc.hasDiff
+          ? "⚠️ Diferencia"
+          : (mc.isExtractoPending ? "⏳ Falta extracto" : "✓ Conciliado");
+
+        let tooltipExtra = "";
+        if (mc.byCurr) {
+          const det = Object.entries(mc.byCurr).map(([c, info]) =>
+            `${c}: Ext=${info.hasExtracto ? fmtMoney(info.extVal, c) : "Pend."} | Plan=${fmtMoney(info.planVal, c)} | Dif=${fmtSignedMoney(info.diffVal, c)}`
+          ).join(" · ");
+          tooltipExtra = ` | ${det}`;
+        }
+
+        return `<td class="num ${prioClass} ${stateClass}" title="${acc.cuenta} · ${ym}${tooltipExtra}">
+          ${fmtOrigDualDiff(mc.diffArs, mc.diffUsd, acc.currencies, mc.byCurr)}
+          <div class="curr-sub">${statusText}</div>
         </td>`;
       }).join("");
 
       const monthsListText = acc.diffMonthsAll.length > 0
-        ? `<span class="neg" style="font-size:11.5px;">${acc.diffMonthsAll.join(", ")}</span>`
+        ? `<span class="neg" style="font-size:11.5px;">${[...acc.diffMonthsAll].sort().reverse().join(", ")}</span>`
         : `<span class="pos" style="font-size:11.5px;">Ninguno (OK)</span>`;
 
-      return `<tr class="${acc.hasReconcilDiff ? "rec-row-diff" : "rec-row-ok"}">
+      const rowClass = acc.hasReconcilDiff ? "rec-row-diff" : (acc.hasPendingExtracto3M ? "rec-row-pend" : "rec-row-ok");
+
+      return `<tr class="${rowClass}">
         <td>${semHtml}</td>
         <td><strong>${acc.cuenta}</strong><div class="curr-sub">${acc.tipoCuenta}</div></td>
         ${cellsHtml}
         <td class="num col-3m-prio ${Math.abs(acc.diffArs3M) > 0.005 || Math.abs(acc.diffUsd3M) > 0.005 ? "diff-cell-err" : "diff-cell-ok"}">
           ${fmtOrigDualDiff(acc.diffArs3M, acc.diffUsd3M, acc.currencies)}
+        </td>
+        <td class="num ${Math.abs(acc.diffArs6M) > 0.005 || Math.abs(acc.diffUsd6M) > 0.005 ? "diff-cell-err" : "diff-cell-ok"}">
+          ${fmtOrigDualDiff(acc.diffArs6M, acc.diffUsd6M, acc.currencies)}
         </td>
         <td>${monthsListText}</td>
       </tr>`;
@@ -1872,6 +2158,7 @@ function renderReconciliationTab() {
       <td>${filteredAccounts.length} cuentas</td>
       ${footCellsHtml}
       <td class="num col-3m-prio">${fmtOrigDualDiff(footDiffArs3M, footDiffUsd3M, new Set(["ARS", "USD"]))}</td>
+      <td class="num">${fmtOrigDualDiff(footDiffArs6M, footDiffUsd6M, new Set(["ARS", "USD"]))}</td>
       <td>${sortedAllDiffMonths.length > 0 ? `<span class="neg">${sortedAllDiffMonths.join(", ")}</span>` : `<span class="pos">Sin diferencias</span>`}</td>
     </tr>`;
   }
@@ -1880,7 +2167,7 @@ function renderReconciliationTab() {
   const tbodySum = document.getElementById("tbodyRecSummary");
   const tfootSum = document.getElementById("tfootRecSummary");
   if (filteredAccounts.length === 0) {
-    tbodySum.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Sin cuentas para mostrar</td></tr>`;
+    tbodySum.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">Sin cuentas para mostrar</td></tr>`;
     tfootSum.innerHTML = "";
   } else {
     let tArs3 = 0, tUsd3 = 0, tArs6 = 0, tUsd6 = 0, tArsAll = 0, tUsdAll = 0;
@@ -1894,30 +2181,38 @@ function renderReconciliationTab() {
 
       const semHtml = acc.hasReconcilDiff
         ? `<span class="semaforo-diff"><span class="semaforo-dot-diff"></span>DIFERENCIA</span>`
-        : `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`;
-      const stBadge = acc.active3M
-        ? `<span class="tag-green">Con Mov. Últimos 3M</span>`
-        : `<span class="tag-amber">Sin info en ultimos 3M</span>`;
+        : (acc.hasPendingExtracto3M
+            ? `<span class="semaforo-pend"><span class="semaforo-dot-pend"></span>PENDIENTE</span>`
+            : `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`);
+
+      const estadoHojaCls = acc.sheetEstado.includes("OK") && !acc.sheetEstado.includes("PENDIENTE")
+        ? "tag-green"
+        : (acc.sheetEstado.includes("PENDIENTE") ? "tag-amber" : "pill-muted");
+      const stHojaBadge = `<span class="${estadoHojaCls}">${acc.sheetEstado}</span>`;
+
       const currList = acc.currencies.size > 0 ? [...acc.currencies].join(" + ") : "ARS";
       const monthsDiffBadge = acc.diffMonthsAll.length > 0
-        ? acc.diffMonthsAll.map(m => `<span class="tag-red" style="margin-right:4px;">${m}</span>`).join("")
+        ? [...acc.diffMonthsAll].sort().reverse().map(m => `<span class="tag-red" style="margin-right:4px;">${m}</span>`).join("")
         : `<span class="tag-green">Sin diferencias</span>`;
 
-      return `<tr class="${acc.hasReconcilDiff ? "rec-row-diff" : "rec-row-ok"}">
+      const rowClass = acc.hasReconcilDiff ? "rec-row-diff" : (acc.hasPendingExtracto3M ? "rec-row-pend" : "rec-row-ok");
+
+      return `<tr class="${rowClass}">
         <td>${semHtml}</td>
-        <td><strong>${acc.cuenta}</strong></td>
+        <td><strong>${acc.cuenta}</strong><div class="curr-sub">${acc.tipoCuenta}</div></td>
         <td><span class="pill-muted">${currList}</span></td>
+        <td>${stHojaBadge}</td>
         <td><strong>${acc.lastFecha || "—"}</strong></td>
         <td>${monthsDiffBadge}</td>
         <td class="num col-3m-prio">${fmtOrigDualDiff(acc.diffArs3M, acc.diffUsd3M, acc.currencies)}</td>
         <td class="num">${fmtOrigDualDiff(acc.diffArs6M, acc.diffUsd6M, acc.currencies)}</td>
         <td class="num">${fmtOrigDualDiff(acc.diffArsAll, acc.diffUsdAll, acc.currencies)}</td>
-        <td>${stBadge}</td>
+        <td style="max-width:340px; white-space:normal; font-size:11.5px; color:var(--text-muted);">${acc.sheetObs}</td>
       </tr>`;
     }).join("");
 
     tfootSum.innerHTML = `<tr>
-      <td colspan="5">TOTAL DIFERENCIAS (${filteredAccounts.length} cuentas)</td>
+      <td colspan="6">TOTAL DIFERENCIAS (${filteredAccounts.length} cuentas)</td>
       <td class="num col-3m-prio">${fmtOrigDualDiff(tArs3, tUsd3, new Set(["ARS", "USD"]))}</td>
       <td class="num">${fmtOrigDualDiff(tArs6, tUsd6, new Set(["ARS", "USD"]))}</td>
       <td class="num">${fmtOrigDualDiff(tArsAll, tUsdAll, new Set(["ARS", "USD"]))}</td>
@@ -1928,7 +2223,10 @@ function renderReconciliationTab() {
 
 function openRecDiffModal() {
   const allRecRows = getReconciliationAllRows();
-  const accounts = [...new Set(allRecRows.map(r => r.cuenta))].sort((a, b) => a.localeCompare(b, "es"));
+  const sheetAccounts = (state.reconcilSheetData && state.reconcilSheetData.loaded)
+    ? Object.values(state.reconcilSheetData.byAccount).map(a => a.cuenta)
+    : [];
+  const accounts = [...new Set([...sheetAccounts, ...allRecRows.map(r => r.cuenta)])].sort((a, b) => a.localeCompare(b, "es"));
   const { months6Desc } = getClosedMonths6M(allRecRows);
 
   const selAcc = document.getElementById("recModalAccount");
@@ -1938,9 +2236,15 @@ function openRecDiffModal() {
 
   const syncModalInputs = () => {
     const k = `${selAcc.value}||${selYm.value}`;
-    const cur = (state.manualRecDiffs && state.manualRecDiffs[k]) || { ars: 0, usd: 0 };
-    document.getElementById("recModalDiffArs").value = cur.ars ?? 0;
-    document.getElementById("recModalDiffUsd").value = cur.usd ?? 0;
+    const manual = state.manualRecDiffs && state.manualRecDiffs[k];
+    if (manual) {
+      document.getElementById("recModalDiffArs").value = manual.ars ?? 0;
+      document.getElementById("recModalDiffUsd").value = manual.usd ?? 0;
+    } else {
+      const dObj = getDiffForAccountMonth(selAcc.value, selYm.value, 0, 0);
+      document.getElementById("recModalDiffArs").value = dObj.diffArs ?? 0;
+      document.getElementById("recModalDiffUsd").value = dObj.diffUsd ?? 0;
+    }
   };
 
   selAcc.onchange = syncModalInputs;
@@ -3029,24 +3333,45 @@ function renderTransactionsTable(rows) {
   }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay transacciones que coincidan con el filtro</td></tr>`;
 }
 
-async function loadFromUrl(url) {
-  const statusText = document.getElementById("statusText");
-  const statusDot = document.getElementById("statusDot");
-  statusText.textContent = "Sincronizando con Google Sheets...";
+async function fetchReconcilSheet(reconcilUrl) {
+  if (!reconcilUrl) return { loaded: false, banner: "", byAccount: {}, allYms: [] };
   try {
-    const sep = url.includes("?") ? "&" : "?";
-    const res = await fetch(`${url}${sep}_ts=${Date.now()}`, { cache: "no-store" });
+    const sep = reconcilUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${reconcilUrl}${sep}_ts=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
+    return parseControlSaldosV2(parseCSV(text));
+  } catch (err) {
+    console.warn("No se pudo cargar Control Saldos v2:", err);
+    return { loaded: false, banner: "", byAccount: {}, allYms: [] };
+  }
+}
+
+async function loadFromUrl(url, reconcilUrl) {
+  const statusText = document.getElementById("statusText");
+  const statusDot = document.getElementById("statusDot");
+  statusText.textContent = "Sincronizando con Google Sheets (Movimientos + Control Saldos v2)...";
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const [resMov, recSheetData] = await Promise.all([
+      fetch(`${url}${sep}_ts=${Date.now()}`, { cache: "no-store" }),
+      fetchReconcilSheet(reconcilUrl)
+    ]);
+    if (!resMov.ok) throw new Error(`HTTP ${resMov.status}`);
+    const text = await resMov.text();
     const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(text));
-    if (parsed.length === 0) throw new Error("El CSV no contiene filas válidas.");
+    if (parsed.length === 0) throw new Error("El CSV de Movimientos no contiene filas válidas.");
+
     state.rows = parsed;
     state.tcErrors = tcErrors;
+    state.reconcilSheetData = recSheetData;
     state.isLive = true;
+
     statusDot.classList.add("live");
     const lastDate = parsed.map(r => r.fecha).sort().pop();
     const errSuffix = tcErrors.length > 0 ? ` • ⚠️ ${tcErrors.length} sin TC` : "";
-    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} movimientos (Último: ${lastDate})${errSuffix}`;
+    const recSuffix = recSheetData.loaded ? " • Saldos v2 OK" : " • Saldos v2 s/conectar";
+    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} mov. (Último: ${lastDate})${recSuffix}${errSuffix}`;
     renderTcErrorBanner();
     populateGlobalSelectors();
     renderAll();
@@ -3089,7 +3414,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("activeTabHint").textContent = targetTab === "flow"
         ? "Vista operativa: Ingresos y Gastos"
         : (targetTab === "reconciliation"
-            ? "Vista reconciliación: Semáforo y diferencias (3M / 6M) en moneda original (ARS / USD)"
+            ? "Vista reconciliación: Control Saldos v2 (3M / 6M) en moneda original (ARS / USD)"
             : "Vista patrimonial: Activo · Inversión · Pasivo · Transferencia");
       renderAll();
     });
@@ -3332,37 +3657,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const modal = document.getElementById("csvModal");
   const savedUrl = localStorage.getItem(STORAGE_URL_KEY);
+  const savedRecUrl = localStorage.getItem(STORAGE_RECONCIL_URL_KEY);
   const activeUrl = savedUrl || DEFAULT_CSV_URL;
+  const activeRecUrl = savedRecUrl || DEFAULT_RECONCIL_CSV_URL;
   document.getElementById("inputCsvUrl").value = activeUrl;
+  document.getElementById("inputReconcilCsvUrl").value = activeRecUrl;
 
   document.getElementById("btnOpenCsv").addEventListener("click", () => modal.classList.add("open"));
   document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
   document.getElementById("btnSaveCsvUrl").addEventListener("click", () => {
     const url = document.getElementById("inputCsvUrl").value.trim();
+    const recUrl = document.getElementById("inputReconcilCsvUrl").value.trim();
     if (url) {
       localStorage.setItem(STORAGE_URL_KEY, url);
+      if (recUrl) localStorage.setItem(STORAGE_RECONCIL_URL_KEY, recUrl);
       modal.classList.remove("open");
-      loadFromUrl(url);
+      loadFromUrl(url, recUrl || DEFAULT_RECONCIL_CSV_URL);
     }
   });
   document.getElementById("btnClearSavedUrl").addEventListener("click", () => {
     localStorage.removeItem(STORAGE_URL_KEY);
+    localStorage.removeItem(STORAGE_RECONCIL_URL_KEY);
     document.getElementById("inputCsvUrl").value = DEFAULT_CSV_URL;
+    document.getElementById("inputReconcilCsvUrl").value = DEFAULT_RECONCIL_CSV_URL;
     modal.classList.remove("open");
-    loadFromUrl(DEFAULT_CSV_URL);
+    loadFromUrl(DEFAULT_CSV_URL, DEFAULT_RECONCIL_CSV_URL);
   });
   document.getElementById("btnSync").addEventListener("click", () => {
     const url = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_CSV_URL;
-    loadFromUrl(url);
+    const recUrl = localStorage.getItem(STORAGE_RECONCIL_URL_KEY) || DEFAULT_RECONCIL_CSV_URL;
+    loadFromUrl(url, recUrl);
   });
 
   document.getElementById("inputCsvFile").addEventListener("change", e => {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = async ev => {
       const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(ev.target.result));
       if (parsed.length > 0) {
+        const recUrl = localStorage.getItem(STORAGE_RECONCIL_URL_KEY) || DEFAULT_RECONCIL_CSV_URL;
+        state.reconcilSheetData = await fetchReconcilSheet(recUrl);
         state.rows = parsed;
         state.tcErrors = tcErrors;
         state.isLive = true;
@@ -3379,7 +3714,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (activeUrl) {
-    loadFromUrl(activeUrl);
+    loadFromUrl(activeUrl, activeRecUrl);
   } else {
     state.rows = DEMO_ROWS;
     state.tcErrors = [];
