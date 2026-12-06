@@ -186,16 +186,30 @@
     .semaforo-dot-diff { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; }
     .semaforo-dot-pend { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
 
-    td.diff-cell-ok { background: rgba(16, 185, 129, 0.08); }
-    td.diff-cell-err { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45); }
-    td.diff-cell-pend { background: rgba(245, 158, 11, 0.08); }
-    tr.rec-row-diff td:first-child { border-left: 3px solid var(--red); }
-    tr.rec-row-ok td:first-child { border-left: 3px solid var(--green); }
-    tr.rec-row-pend td:first-child { border-left: 3px solid var(--amber); }
+    td.diff-cell-ok {
+      background: rgba(16, 185, 129, 0.08);
+    }
+    td.diff-cell-err {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+    }
+    td.diff-cell-pend {
+      background: rgba(245, 158, 11, 0.08);
+    }
+    tr.rec-row-diff td:first-child {
+      border-left: 3px solid var(--red);
+    }
+    tr.rec-row-ok td:first-child {
+      border-left: 3px solid var(--green);
+    }
+    tr.rec-row-pend td:first-child {
+      border-left: 3px solid var(--amber);
+    }
 
     /* Charts & Sections */
     .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
-    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 1024px) { .grid-2, .grid-2-eq { grid-template-columns: 1fr; } }
 
     .sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
     .sec-title { font-size: 16px; font-weight: 700; }
@@ -214,6 +228,7 @@
     th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { background: var(--bg-card-2); color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700; }
     tr:hover td { background: var(--bg-card-2); }
+    tr.row-selected td { background: var(--primary-soft); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .pos { color: var(--green); font-weight: 700; }
     .neg { color: var(--red); font-weight: 700; }
@@ -273,6 +288,43 @@
     }
     .crumb.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+    /* Extracto Bar List */
+    .ext-bar-row {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .ext-bar-row:hover {
+      background: var(--bg-card-2);
+    }
+    .ext-bar-row.selected {
+      background: var(--primary-soft);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+    .ext-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .ext-bar-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-card-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .ext-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 100;
@@ -326,31 +378,6 @@
     .curr-line-ars { font-size: 12px; font-weight: 700; }
     .curr-line-usd { font-size: 11.5px; font-weight: 700; opacity: 0.92; }
     .curr-sub { font-size: 10.5px; color: var(--text-muted); }
-
-    /* Extracto Mensual Specific Styles */
-    .extracto-controls {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
-      background: var(--bg-card-2); padding: 14px; border-radius: 12px; border: 1px solid var(--border);
-    }
-    .extracto-reconcil-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 12px 16px; border-radius: 12px;
-      background: var(--bg-card-2); border: 1px solid var(--border); margin-top: 12px;
-    }
-    .extracto-reconcil-metrics {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 18px; font-size: 13px;
-    }
-    .extracto-metric-item { display: flex; flex-direction: column; gap: 2px; }
-    .extracto-metric-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); font-weight: 700; }
-    .extracto-metric-val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .quick-periods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
-    .period-chip {
-      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
-      background: var(--bg-card-2); border: 1px solid var(--border); color: var(--text-muted);
-      cursor: pointer; transition: 0.15s;
-    }
-    .period-chip:hover { border-color: var(--primary); color: var(--text); }
-    .period-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -467,7 +494,7 @@
         Flujo Operativo, Ahorro y Gastos
       </button>
       <button type="button" class="tab-btn" data-tab="statement" role="tab" aria-selected="false">
-        Análisis de Extracto Mensual
+        Extracto Mensual (Período / Cuenta)
       </button>
       <button type="button" class="tab-btn" data-tab="reconciliation" role="tab" aria-selected="false">
         Reconciliación de Cuentas (3M / 6M)
@@ -701,219 +728,139 @@
     </section>
   </div>
 
-  <!-- ==================== TAB 2: ANÁLISIS DE EXTRACTO MENSUAL ==================== -->
+  <!-- ==================== TAB: EXTRACTO MENSUAL (PERÍODO / CUENTA) ==================== -->
   <div class="tab-panel" id="panel-statement" role="tabpanel">
     <section class="card">
       <div class="sec-head">
         <div>
-          <div class="sec-title">Análisis Detallado de Extracto Mensual (Columna M: Período)</div>
-          <div class="sec-sub">Audita todos los consumos, débitos, acreditaciones y pagos imputados al <strong>Período de Extracto (Columna M)</strong> por medio de pago, en moneda original (<strong>ARS</strong> y <strong>USD</strong>) o consolidados.</div>
-          <div class="sec-meta" id="metaStatement">Período Extracto (Col. M): -- • Medio de Pago: --</div>
+          <div class="sec-title">Explorador de Extracto Mensual (Columna M: Período · Cuenta)</div>
+          <div class="sec-sub">Analizá rápidamente un resumen o extracto puntual por <strong>Período (Columna M)</strong> y <strong>Cuenta</strong>, desglosado por concepto, moneda original y variación vs. el período anterior.</div>
+          <div class="sec-meta" id="metaStatement">Período (Col M): -- • Cuenta: --</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-          <button type="button" id="btnResetStmt" style="font-size:12px;">↺ Resetear Extracto</button>
+          <span class="pill-muted" id="stmtSourcePill">Columna M: Período</span>
+          <button type="button" id="btnResetStmtFilters" style="font-size:12px; padding:5px 10px;">↺ Limpiar filtros del extracto</button>
         </div>
       </div>
 
-      <div class="extracto-controls">
+      <div class="hier-controls" style="margin-bottom:0;">
         <div class="field">
-          <label for="selStmtPeriod">Período de Extracto (Columna M)</label>
-          <select id="selStmtPeriod"></select>
+          <label for="selStmtPeriodo">1. Período (Columna M)</label>
+          <select id="selStmtPeriodo"></select>
         </div>
 
         <div class="field">
-          <label for="selStmtAccount">Medio de Pago / Cuenta</label>
-          <select id="selStmtAccount"></select>
+          <label for="selStmtCuenta">2. Cuenta / Medio de Pago</label>
+          <select id="selStmtCuenta"></select>
         </div>
 
         <div class="field">
-          <label for="selStmtType">Tipo de Movimiento</label>
-          <select id="selStmtType">
-            <option value="GASTO">Solo Gastos / Consumos</option>
-            <option value="ALL">Todos los movimientos del extracto</option>
-            <option value="OPERATIVO">Operativo (Gastos + Ingresos)</option>
-            <option value="INGRESO">Solo Ingresos / Acreditaciones</option>
-            <option value="TRANSFERENCIA">Solo Pagos / Transferencias</option>
-            <option value="PATRIMONIAL">Patrimonial (Act / Inv / Pas / Trf)</option>
+          <label>3. Moneda del Extracto</label>
+          <div class="segmented" id="stmtCurrencyToggle" style="width:100%; justify-content:space-between;">
+            <button type="button" data-scurr="ARS" class="active" style="flex:1; justify-content:center;">ARS ($)</button>
+            <button type="button" data-scurr="USD" style="flex:1; justify-content:center;">USD (US$)</button>
+            <button type="button" data-scurr="USD_CONSOLIDADO" style="flex:1; justify-content:center;" title="Suma ARS convertidos por TC + USD en Monto_USD">Total USD (TC)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="selStmtTipo">4. Alcance del Extracto</label>
+          <select id="selStmtTipo">
+            <option value="GASTO">Solo Gastos (Consumos del resumen)</option>
+            <option value="ALL_NO_TRF">Todos los movimientos (sin Transferencias)</option>
+            <option value="ALL">Todos los movimientos del extracto (incl. pagos/trf)</option>
           </select>
         </div>
-
-        <div class="field">
-          <label for="selStmtOrigCurr">Moneda Original del Consumo</label>
-          <select id="selStmtOrigCurr">
-            <option value="ALL">Todas las monedas (ARS + USD)</option>
-            <option value="ARS">Solo consumos en ARS ($)</option>
-            <option value="USD">Solo consumos en USD (US$)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="selStmtMacro">Macro-Categoría</label>
-          <select id="selStmtMacro"><option value="">Todas las Macro-Categorías</option></select>
-        </div>
-
-        <div class="field">
-          <label for="selStmtCat">Categoría</label>
-          <select id="selStmtCat"><option value="">Todas las Categorías</option></select>
-        </div>
-      </div>
-
-      <div class="quick-periods" id="stmtQuickPeriods"></div>
-
-      <!-- Barra de cruce con Control Saldos v2 para el Medio de Pago + Período seleccionado -->
-      <div class="extracto-reconcil-bar" id="stmtReconcilBar">
-        <div class="extracto-reconcil-metrics">
-          <div class="extracto-metric-item">
-            <span class="extracto-metric-lbl">Cruce Control Saldos v2</span>
-            <span id="stmtRecAccountBadge" class="pill-muted">Seleccioná un medio de pago específico</span>
-          </div>
-          <div class="extracto-metric-item">
-            <span class="extracto-metric-lbl">Saldo Extracto (Hoja)</span>
-            <span class="extracto-metric-val" id="stmtRecSaldoExt">--</span>
-          </div>
-          <div class="extracto-metric-item">
-            <span class="extracto-metric-lbl">Saldo Planilla (Hoja)</span>
-            <span class="extracto-metric-val" id="stmtRecSaldoPlan">--</span>
-          </div>
-          <div class="extracto-metric-item">
-            <span class="extracto-metric-lbl">Diferencia Reconciliación</span>
-            <span class="extracto-metric-val" id="stmtRecDiff">--</span>
-          </div>
-        </div>
-        <div id="stmtRecStatusChip"></div>
       </div>
     </section>
 
     <!-- KPIs DEL EXTRACTO -->
     <section class="kpi-grid">
       <div class="kpi">
-        <div class="kpi-top"><span>CONSUMOS EN PESOS (MONEDA ORIG. ARS)</span><span class="tag-blue">ARS $</span></div>
-        <div class="kpi-val neg" id="kpiStmtArs">--</div>
-        <div class="kpi-sub"><span id="kpiStmtArsOps">0 ops</span> • <span id="kpiStmtArsAvg">Ticket prom.: --</span></div>
+        <div class="kpi-top"><span>TOTAL DEL EXTRACTO</span><span class="tag-red" id="stmtCurrBadge">ARS</span></div>
+        <div class="kpi-val neg" id="kpiStmtTotal">--</div>
+        <div class="kpi-sub"><span id="kpiStmtVar">--</span></div>
       </div>
       <div class="kpi">
-        <div class="kpi-top"><span>CONSUMOS EN DÓLARES (MONEDA ORIG. USD)</span><span class="tag-purple">USD US$</span></div>
-        <div class="kpi-val neg" id="kpiStmtUsd">--</div>
-        <div class="kpi-sub"><span id="kpiStmtUsdOps">0 ops</span> • <span id="kpiStmtUsdAvg">Ticket prom.: --</span></div>
+        <div class="kpi-top"><span>CANTIDAD DE MOVIMIENTOS</span><span class="tag-blue">OPS</span></div>
+        <div class="kpi-val" id="kpiStmtOps">0</div>
+        <div class="kpi-sub"><span id="kpiStmtCurrsSplit">Detalle por moneda</span></div>
       </div>
       <div class="kpi">
-        <div class="kpi-top"><span id="kpiStmtConsolidatedTitle">TOTAL CONSOLIDADO DEL EXTRACTO</span><span class="badge" id="kpiStmtCurrBadge">USD</span></div>
-        <div class="kpi-val" id="kpiStmtTotalCons">--</div>
-        <div class="kpi-sub"><span id="kpiStmtTotalOps">0 ops</span> • <span id="kpiStmtShareMonth">% del total del período: --</span></div>
+        <div class="kpi-top"><span>TICKET PROMEDIO</span><span class="badge">PROMEDIO</span></div>
+        <div class="kpi-val" id="kpiStmtAvg">--</div>
+        <div class="kpi-sub">Promedio por operación filtrada</div>
       </div>
       <div class="kpi">
-        <div class="kpi-top"><span>VARIACIÓN VS. PERÍODO ANTERIOR</span><span class="tag-amber" id="kpiStmtPrevPeriodTag">vs. --</span></div>
-        <div class="kpi-val" id="kpiStmtMoM">--</div>
-        <div class="kpi-sub"><span id="kpiStmtPrevVal">Período anterior: --</span></div>
+        <div class="kpi-top"><span>MAYOR CONSUMO DEL EXTRACTO</span><span class="tag-amber">TOP 1</span></div>
+        <div class="kpi-val" id="kpiStmtMaxVal">--</div>
+        <div class="kpi-sub"><span id="kpiStmtMaxDesc" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px;">--</span></div>
       </div>
     </section>
 
-    <!-- GRÁFICOS DEL EXTRACTO -->
-    <section class="grid-2">
+    <!-- COMPOSICIÓN POR CATEGORÍA Y ETIQUETA / SUBCONCEPTO -->
+    <section class="grid-2-eq">
       <div class="card">
         <div class="sec-head">
           <div>
-            <div class="sec-title" id="stmtCatChartTitle">Composición del Extracto por Categoría</div>
-            <div class="sec-sub">Hacé clic en una barra para filtrar el detalle de movimientos abajo</div>
+            <div class="sec-title">Composición por Categoría (clic para filtrar)</div>
+            <div class="sec-sub">Distribución de los consumos del extracto por concepto principal</div>
           </div>
-          <span class="badge" id="stmtCatChartBadge">GASTOS</span>
+          <button type="button" id="btnClearStmtCat" style="display:none; font-size:11.5px; padding:4px 9px;">✕ Quitar filtro categoría</button>
         </div>
-        <div class="chart-box"><canvas id="chartStmtCat"></canvas></div>
+        <div id="stmtCatList" style="display:flex; flex-direction:column; gap:6px; max-height:340px; overflow-y:auto;"></div>
       </div>
 
       <div class="card">
         <div class="sec-head">
           <div>
-            <div class="sec-title" id="stmtEvoChartTitle">Historial de Extractos del Medio de Pago (Últimos 12 Períodos)</div>
-            <div class="sec-sub">Evolución por Período de Extracto (Columna M) • Hacé clic en un mes para cambiar el extracto</div>
+            <div class="sec-title">Desglose por Etiqueta / Subconcepto (clic para filtrar)</div>
+            <div class="sec-sub">Subrubros y conceptos agrupados dentro de este período y cuenta</div>
           </div>
-          <span class="pill-muted" id="stmtEvoAccPill">Todas las cuentas</span>
+          <button type="button" id="btnClearStmtTag" style="display:none; font-size:11.5px; padding:4px 9px;">✕ Quitar filtro etiqueta</button>
         </div>
-        <div class="chart-box"><canvas id="chartStmtEvo"></canvas></div>
-      </div>
-    </section>
-
-    <!-- RESUMEN POR MEDIO DE PAGO Y POR CATEGORÍA / ETIQUETA -->
-    <section class="grid-2">
-      <div class="card">
-        <div class="sec-head">
-          <div>
-            <div class="sec-title">Desglose por Medio de Pago en el Período (Col. M)</div>
-            <div class="sec-sub">Comparativa entre tarjetas y cuentas para el período seleccionado (clic para filtrar)</div>
-          </div>
-        </div>
-        <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+        <div class="table-wrap" style="max-height:340px; overflow-y:auto; margin-top:0;">
           <table>
             <thead>
               <tr>
-                <th>Medio de Pago / Cuenta</th>
-                <th class="num">Ops</th>
-                <th class="num">Orig. ARS ($)</th>
-                <th class="num">Orig. USD (US$)</th>
-                <th class="num">Consolidado (<span id="thStmtAccCurr">USD</span>)</th>
-                <th class="num">%</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyStmtByAccount"></tbody>
-            <tfoot id="tfootStmtByAccount"></tfoot>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="sec-head">
-          <div>
-            <div class="sec-title">Desglose por Categoría y Etiqueta del Extracto</div>
-            <div class="sec-sub">Agrupación por rubro dentro del extracto seleccionado (clic para filtrar listado)</div>
-          </div>
-        </div>
-        <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Macro-Categoría</th>
+                <th>Etiqueta / Subrubro</th>
                 <th>Categoría</th>
-                <th>Etiqueta</th>
                 <th class="num">Ops</th>
-                <th class="num">Consolidado (<span id="thStmtCatCurr">USD</span>)</th>
+                <th class="num">Total</th>
                 <th class="num">%</th>
               </tr>
             </thead>
-            <tbody id="tbodyStmtByCat"></tbody>
-            <tfoot id="tfootStmtByCat"></tfoot>
+            <tbody id="tbodyStmtTags"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- LISTADO DETALLADO DE MOVIMIENTOS DEL EXTRACTO -->
+    <!-- TABLA ANALÍTICA DEL EXTRACTO -->
     <section class="card">
       <div class="sec-head">
         <div>
-          <div class="sec-title">Detalle Completo de Movimientos del Extracto</div>
-          <div class="sec-sub">Cada línea imputada al <strong>Período (Columna M)</strong> y medio de pago seleccionado, con importe en moneda original, TC aplicado y equivalente consolidado</div>
-          <div class="sec-meta" id="metaStmtTx">Período Extracto: -- • Medio: --</div>
+          <div class="sec-title">Detalle de Movimientos del Extracto</div>
+          <div class="sec-sub">Listado completo del extracto filtrado por Período (Columna M), Cuenta, Moneda y Concepto</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-          <span class="pill-muted" id="stmtTxSubtotalPill">Subtotal extracto: --</span>
-          <input type="text" id="txtStmtSearch" placeholder="Buscar comercio, cuota, categoría o fecha..." style="min-width:270px;" />
+          <span class="pill-muted" id="stmtSubtotalPill">Subtotal: --</span>
+          <input type="text" id="txtStmtSearch" placeholder="Buscar comercio, descripción, etiqueta..." style="min-width:260px;" />
         </div>
       </div>
-      <div class="table-wrap" style="max-height:520px; overflow-y:auto;">
+      <div class="table-wrap" style="max-height:480px; overflow-y:auto;">
         <table>
           <thead>
             <tr>
-              <th class="sortable" id="thStmtSortDate" title="Ordenar por Fecha de operación">Fecha Op. <span id="stmtSortDateIcon">↓</span></th>
-              <th>Período (Col. M)</th>
-              <th>Medio de Pago</th>
+              <th class="sortable" id="thStmtSortDate">Fecha <span id="stmtSortDateIcon">↓</span></th>
+              <th>Período (M)</th>
               <th>Tipo</th>
+              <th>Macro-Categoría</th>
               <th>Categoría</th>
               <th>Etiqueta</th>
-              <th>Descripción / Comercio</th>
+              <th>Descripción</th>
               <th>Moneda</th>
-              <th class="num sortable" id="thStmtSortOrig" title="Ordenar por Importe Original">Importe Orig. <span id="stmtSortOrigIcon">↕</span></th>
-              <th class="num">TC</th>
-              <th class="num sortable" id="thStmtSortCons" title="Ordenar por Consolidado">Consolidado (<span id="thStmtConsCurr">USD</span>) <span id="stmtSortConsIcon">↕</span></th>
+              <th class="num sortable" id="thStmtSortAmt">Importe <span id="stmtSortAmtIcon">↕</span></th>
             </tr>
           </thead>
           <tbody id="tbodyStmtTx"></tbody>
@@ -923,7 +870,7 @@
     </section>
   </div>
 
-  <!-- ==================== TAB 3: RECONCILIACIÓN DE CUENTAS (3M / 6M) ==================== -->
+  <!-- ==================== TAB 2: RECONCILIACIÓN DE CUENTAS (3M / 6M) ==================== -->
   <div class="tab-panel" id="panel-reconciliation" role="tabpanel">
     <section class="card">
       <div class="sec-head">
@@ -1022,7 +969,7 @@
     </section>
   </div>
 
-  <!-- ==================== TAB 4: BALANCE PATRIMONIAL Y CASH ==================== -->
+  <!-- ==================== TAB 3: BALANCE PATRIMONIAL Y CASH ==================== -->
   <div class="tab-panel" id="panel-patrimony" role="tabpanel">
     <section class="card">
       <div class="sec-head">
@@ -1284,8 +1231,6 @@ const PATRIMONIAL_TYPES = new Set(["ACTIVO", "INVERSION", "PASIVO", "TRANSFERENC
 const DEMO_ROWS = [
   { fecha: "2026-09-10", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "INGRESO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Ingresos Laborales", cat: "Honorarios", tag: "Consultoría", desc: "Honorarios septiembre", monedaOrig: "ARS", origAmt: 22894800, diffArsCsv: 0, diffUsdCsv: 0, usd: 19079, ars: 22894800, tc: 1200, hasTcError: false },
   { fecha: "2026-09-15", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "GASTO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Expensas y consumos", monedaOrig: "ARS", origAmt: -10650000, diffArsCsv: 0, diffUsdCsv: 0, usd: -8875, ars: -10650000, tc: 1200, hasTcError: false },
-  { fecha: "2026-09-28", year: 2026, month: 9, ym: "2026-09", periodo: "2026-10", tipo: "GASTO", cuenta: "Visa Santander", tipoCuenta: "Tarjeta de Crédito", macro: "Alimentación", cat: "COMIDA", tag: "RESTAURANTES", desc: "Consumo cierre tarjeta", monedaOrig: "ARS", origAmt: -85000, diffArsCsv: 0, diffUsdCsv: 0, usd: -70.83, ars: -85000, tc: 1200, hasTcError: false },
-  { fecha: "2026-10-05", year: 2026, month: 10, ym: "2026-10", periodo: "2026-10", tipo: "GASTO", cuenta: "Visa Santander", tipoCuenta: "Tarjeta de Crédito", macro: "Servicios", cat: "SUSCRIPCIONES", tag: "STREAMING", desc: "Suscripción USD", monedaOrig: "USD", origAmt: -25, diffArsCsv: 0, diffUsdCsv: 0, usd: -25, ars: -30000, tc: 1200, hasTcError: false },
   { fecha: "2026-09-16", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "ACTIVO", cuenta: "Cuenta USD Exterior", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "ACTIVO", tag: "AUTOMOVIL", desc: "Pago unidad vehículo", monedaOrig: "USD", origAmt: -12000, diffArsCsv: 0, diffUsdCsv: 0, usd: -12000, ars: -18000000, tc: 1500, hasTcError: false },
   { fecha: "2026-09-18", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "INVERSION", cuenta: "Galicia Inversiones", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "INVERSIONES", tag: "FCI", desc: "Suscripción FCI renta", monedaOrig: "USD", origAmt: -2500, diffArsCsv: 0, diffUsdCsv: 0, usd: -2500, ars: -3750000, tc: 1500, hasTcError: false },
   { fecha: "2026-09-19", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "TRANSFERENCIA", cuenta: "MercadoPago", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "TRANSFER", tag: "TRANSFER", desc: "Pase interno entre cuentas", monedaOrig: "ARS", origAmt: 2250000, diffArsCsv: 0, diffUsdCsv: 0, usd: 1500, ars: 2250000, tc: 1500, hasTcError: false }
@@ -1335,19 +1280,19 @@ let state = {
   search: "",
   txSortField: "fecha",
   txSortDir: "desc",
-  // Estado dedicado de la pestaña Análisis de Extracto Mensual
-  stmtPeriod: "",
-  stmtAccount: "ALL",
-  stmtType: "GASTO",
-  stmtOrigCurr: "ALL",
-  stmtMacro: "",
+  // Estado de la pestaña Extracto Mensual (Columna M: Período + Cuenta)
+  stmtPeriodo: "",
+  stmtCuenta: "",
+  stmtCurrency: "ARS",
+  stmtTipo: "GASTO",
   stmtCat: "",
+  stmtTag: "",
   stmtSearch: "",
   stmtSortField: "fecha",
   stmtSortDir: "desc"
 };
 
-let charts = { evo: null, macro: null, hier: null, hierEvo: null, patEvo: null, patCat: null, stmtCat: null, stmtEvo: null };
+let charts = { evo: null, macro: null, hier: null, hierEvo: null, patEvo: null, patCat: null };
 
 function parseCSV(text) {
   const rows = [];
@@ -1361,10 +1306,8 @@ function parseCSV(text) {
     } else {
       if (ch === '"') { inQuotes = true; }
       else if (ch === ',') { row.push(cell); cell = ""; }
-      else if (ch === '' && next === '
-') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
-      else if (ch === '
-' || ch === '') { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
+      else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ""; }
       else { cell += ch; }
     }
   }
@@ -1374,13 +1317,13 @@ function parseCSV(text) {
 
 function normHeader(h) {
   return String(h || "").trim().toLowerCase()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "_");
 }
 
 function normAccountKey(name) {
   return String(name || "").trim().toLowerCase()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, " ");
 }
 
@@ -1430,28 +1373,23 @@ function parseDateISO(raw) {
   return null;
 }
 
-function normalizePeriodColM(raw, fallbackYm) {
-  const s = String(raw || "").trim();
+function normalizePeriodoColM(rawVal, fallbackYm) {
+  const s = String(rawVal ?? "").trim();
   if (!s) return fallbackYm;
   // Formato YYYY-MM o YYYY/MM
   let m = s.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/]\d{1,2})?$/);
-  if (m) {
-    const y = Number(m[1]), mo = Number(m[2]);
-    if (y >= 2000 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, "0")}`;
-  }
+  if (m) return `${m[1]}-${String(Number(m[2])).padStart(2, "0")}`;
   // Formato MM/YYYY o MM-YYYY
   m = s.match(/^(\d{1,2})[-\/](\d{4})$/);
-  if (m) {
-    const mo = Number(m[1]), y = Number(m[2]);
-    if (y >= 2000 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, "0")}`;
-  }
-  // Formato DD/MM/YYYY
+  if (m) return `${m[2]}-${String(Number(m[1])).padStart(2, "0")}`;
+  // Formato DD/MM/YYYY o MM/DD/YYYY (si Sheets exporta fecha como período)
   m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
   if (m) {
-    const mo = Number(m[2]), y = Number(m[3]);
-    if (y >= 2000 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, "0")}`;
+    const p1 = Number(m[1]), p2 = Number(m[2]), y = Number(m[3]);
+    const mo = p1 > 12 ? p2 : (p2 > 12 ? p1 : p2);
+    if (mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, "0")}`;
   }
-  return s || fallbackYm;
+  return s;
 }
 
 function parseMonthHeaderToYm(raw) {
@@ -1581,7 +1519,7 @@ function parseControlSaldosV2(matrix) {
 
 function normalizeTipo(rawTipo) {
   const t = String(rawTipo || "").trim().toUpperCase()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "");
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (!t) return "";
   if (t.includes("TRANSFER")) return "TRANSFERENCIA";
   if (t.includes("INVERSION")) return "INVERSION";
@@ -1617,11 +1555,10 @@ function mapCsvRows(matrix) {
   const iTc = idx(["tc_aplicado", "tc", "tipo_cambio"]);
   const iUsd = idx(["monto_usd", "usd", "importe_usd"]);
   const iArs = idx(["monto_ars", "ars", "importe_ars"]);
-  // Columna M (índice 12 en Movimientos: A=0..L=11, M=12 "Período")
-  let iPeriodo = idx(["periodo", "periodo_extracto", "extracto"]);
-  if (iPeriodo === -1 && matrix[0].length > 12) {
-    iPeriodo = 12;
-  }
+  // Columna M (index 12) = Período en Movimientos
+  let iPeriodo = idx(["periodo", "period"]);
+  if (iPeriodo === -1 && matrix[0].length > 12) iPeriodo = 12;
+
   const iDiff = idx(["diferencia", "diff", "diferencia_reconciliacion", "dif_reconciliacion"]);
   const iDiffArs = idx(["diferencia_ars", "dif_ars", "diff_ars"]);
   const iDiffUsd = idx(["diferencia_usd", "dif_usd", "diff_usd"]);
@@ -1643,6 +1580,7 @@ function mapCsvRows(matrix) {
     const tcRaw = iTc !== -1 ? parseNum(row[iTc]) : 0;
     const usdCol = iUsd !== -1 ? parseNum(row[iUsd]) : 0;
     const arsCol = iArs !== -1 ? parseNum(row[iArs]) : 0;
+    const periodoColM = iPeriodo !== -1 ? normalizePeriodoColM(row[iPeriodo], d.ym) : d.ym;
 
     if (usdCol === 0 && arsCol === 0 && rawImporte === 0) continue;
 
@@ -1706,15 +1644,12 @@ function mapCsvRows(matrix) {
       else diffArsCsv = genDiff;
     }
 
-    const rawPeriodo = iPeriodo !== -1 ? row[iPeriodo] : "";
-    const periodo = normalizePeriodColM(rawPeriodo, d.ym);
-
     out.push({
       fecha: d.iso,
       year: d.y,
       month: d.mo,
       ym: d.ym,
-      periodo,
+      periodo: periodoColM,
       tipo,
       cuenta: String(row[iCuenta] || "Sin cuenta").trim() || "Sin cuenta",
       tipoCuenta: iTipoCuenta !== -1 ? (String(row[iTipoCuenta] || "").trim() || "—") : "—",
@@ -1770,16 +1705,6 @@ function fmtSignedMoney(val, curr = state.currency) {
   const n = Number(val) || 0;
   if (n > 0) return `+${fmtMoney(n, curr)}`;
   return fmtMoney(n, curr);
-}
-
-function formatPeriodLabel(p) {
-  if (!p || p === "ALL") return "Todos los períodos";
-  const m = String(p).match(/^(\d{4})-(\d{2})$/);
-  if (m) {
-    const moIdx = Number(m[2]) - 1;
-    if (moIdx >= 0 && moIdx < 12) return `${p} (${MONTH_SHORT[moIdx]} ${m[1]})`;
-  }
-  return p;
 }
 
 function fmtOrigDualDiff(diffArs, diffUsd, currenciesSet, cellInfoByCurr = null) {
@@ -1906,6 +1831,33 @@ function populateGlobalSelectors() {
     });
   });
   updateExcludeLabel();
+
+  populateStatementSelectors();
+}
+
+function populateStatementSelectors() {
+  const periodos = [...new Set(state.rows.map(r => r.periodo).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+  const cuentas = [...new Set(state.rows.map(r => r.cuenta).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+
+  const selP = document.getElementById("selStmtPeriodo");
+  const selC = document.getElementById("selStmtCuenta");
+  if (!selP || !selC) return;
+
+  selP.innerHTML = periodos.map(p => `<option value="${p}">${p}</option>`).join("");
+  if (!state.stmtPeriodo || !periodos.includes(state.stmtPeriodo)) {
+    state.stmtPeriodo = periodos[0] || "";
+  }
+  selP.value = state.stmtPeriodo;
+
+  selC.innerHTML = `<option value="ALL">Todas las cuentas (Período completo)</option>` +
+    cuentas.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+
+  if (state.account !== "ALL" && cuentas.includes(state.account) && !state.stmtCuenta) {
+    state.stmtCuenta = state.account;
+  } else if (!state.stmtCuenta || (state.stmtCuenta !== "ALL" && !cuentas.includes(state.stmtCuenta))) {
+    state.stmtCuenta = cuentas[0] || "ALL";
+  }
+  selC.value = state.stmtCuenta;
 }
 
 function updateExcludeLabel() {
@@ -2081,617 +2033,295 @@ function renderAll() {
   renderPatrimonialTab(patRows);
 }
 
-// ==================== ANÁLISIS DE EXTRACTO MENSUAL (COLUMNA M: PERÍODO) ====================
-function syncStatementSelectors() {
-  const periods = [...new Set(state.rows.map(r => r.periodo).filter(Boolean))].sort((a, b) => b.localeCompare(a));
-  const selPer = document.getElementById("selStmtPeriod");
-  if (!selPer) return;
-
-  if (!state.stmtPeriod || (!periods.includes(state.stmtPeriod) && state.stmtPeriod !== "ALL")) {
-    // Elegir por defecto el último período con movimientos de tarjeta o el más reciente disponible
-    const cardPeriods = [...new Set(state.rows.filter(r =>
-      r.tipoCuenta.toLowerCase().includes("tarjeta") ||
-      /visa|master|amex|tdc/i.test(r.cuenta)
-    ).map(r => r.periodo).filter(Boolean))].sort((a, b) => b.localeCompare(a));
-    state.stmtPeriod = cardPeriods[0] || periods[0] || "ALL";
-  }
-
-  selPer.innerHTML = `<option value="ALL">Todos los períodos (Col. M)</option>` +
-    periods.map(p => `<option value="${p}">${formatPeriodLabel(p)}</option>`).join("");
-  selPer.value = state.stmtPeriod;
-
-  // Chips rápidos de los últimos 8 períodos
-  const quickEl = document.getElementById("stmtQuickPeriods");
-  if (quickEl) {
-    const topPeriods = periods.slice(0, 8);
-    quickEl.innerHTML = `<span style="font-size:11px; color:var(--text-muted); font-weight:700; margin-right:4px;">Acceso rápido Período (Col. M):</span>` +
-      topPeriods.map(p => `<button type="button" class="period-chip ${state.stmtPeriod === p ? "active" : ""}" data-speriod="${p}">${p}</button>`).join("");
-    quickEl.querySelectorAll(".period-chip").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.stmtPeriod = btn.dataset.speriod;
-        renderStatementTab();
-      });
-    });
-  }
-
-  // Selector de Medio de Pago / Cuenta (priorizando tarjetas y mostrando todas las cuentas)
-  const periodScopedRows = state.stmtPeriod === "ALL"
-    ? state.rows
-    : state.rows.filter(r => r.periodo === state.stmtPeriod);
-
-  const allAccounts = [...new Set(state.rows.map(r => r.cuenta))].sort((a, b) => {
-    const aCard = /visa|master|amex|tdc/i.test(a) ? 0 : 1;
-    const bCard = /visa|master|amex|tdc/i.test(b) ? 0 : 1;
-    if (aCard !== bCard) return aCard - bCard;
-    return a.localeCompare(b, "es");
-  });
-
-  const selAcc = document.getElementById("selStmtAccount");
-  selAcc.innerHTML = `<option value="ALL">Todos los medios de pago (${allAccounts.length})</option>` +
-    allAccounts.map(acc => {
-      const cnt = periodScopedRows.filter(r => r.cuenta === acc).length;
-      return `<option value="${acc.replace(/"/g, "&quot;")}">${acc}${cnt > 0 ? ` (${cnt} mov.)` : ""}</option>`;
-    }).join("");
-  if (state.stmtAccount !== "ALL" && !allAccounts.includes(state.stmtAccount)) {
-    state.stmtAccount = "ALL";
-  }
-  selAcc.value = state.stmtAccount;
-
-  document.getElementById("selStmtType").value = state.stmtType;
-  document.getElementById("selStmtOrigCurr").value = state.stmtOrigCurr;
-
-  // Macro y Categoría dinámicas según el extracto filtrado
-  const baseForHier = state.rows.filter(r => {
-    if (state.stmtPeriod !== "ALL" && r.periodo !== state.stmtPeriod) return false;
-    if (state.stmtAccount !== "ALL" && r.cuenta !== state.stmtAccount) return false;
-    if (!matchesStmtType(r.tipo, state.stmtType)) return false;
-    return true;
-  });
-
-  const macros = [...new Set(baseForHier.map(r => r.macro))].sort((a, b) => a.localeCompare(b, "es"));
-  if (state.stmtMacro && !macros.includes(state.stmtMacro)) { state.stmtMacro = ""; state.stmtCat = ""; }
-  const selMacro = document.getElementById("selStmtMacro");
-  selMacro.innerHTML = `<option value="">Todas las Macro-Categorías</option>` +
-    macros.map(m => `<option value="${m.replace(/"/g, "&quot;")}">${m}</option>`).join("");
-  selMacro.value = state.stmtMacro;
-
-  const macroScoped = state.stmtMacro ? baseForHier.filter(r => r.macro === state.stmtMacro) : baseForHier;
-  const cats = [...new Set(macroScoped.map(r => r.cat))].sort((a, b) => a.localeCompare(b, "es"));
-  if (state.stmtCat && !cats.includes(state.stmtCat)) { state.stmtCat = ""; }
-  const selCat = document.getElementById("selStmtCat");
-  selCat.innerHTML = `<option value="">Todas las Categorías</option>` +
-    cats.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
-  selCat.value = state.stmtCat;
+// ==================== TAB: EXTRACTO MENSUAL (COLUMNA M: PERÍODO + CUENTA) ====================
+function getPrevPeriodoStr(periodo) {
+  const m = String(periodo || "").match(/^(\d{4})-(\d{2})$/);
+  if (!m) return "";
+  const y = Number(m[1]), mo = Number(m[2]);
+  const prev = new Date(y, mo - 2, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function matchesStmtType(tipo, filterType) {
-  if (filterType === "ALL") return true;
-  if (filterType === "OPERATIVO") return tipo === "GASTO" || tipo === "INGRESO";
-  if (filterType === "PATRIMONIAL") return isPatrimonialType(tipo);
-  return tipo === filterType;
+function getStmtRowValue(r, currMode) {
+  if (currMode === "USD_CONSOLIDADO") return Number(r.usd) || 0;
+  return Number(r.origAmt) || 0;
 }
 
-function getStatementFilteredRows(options = {}) {
-  const { ignoreAccount = false, ignorePeriod = false, ignoreMacroCat = false } = options;
-  return state.rows.filter(r => {
-    if (!ignorePeriod && state.stmtPeriod !== "ALL" && r.periodo !== state.stmtPeriod) return false;
-    if (!ignoreAccount && state.stmtAccount !== "ALL" && r.cuenta !== state.stmtAccount) return false;
-    if (!matchesStmtType(r.tipo, state.stmtType)) return false;
-    if (state.stmtOrigCurr !== "ALL" && r.monedaOrig !== state.stmtOrigCurr) return false;
-    if (!ignoreMacroCat) {
-      if (state.stmtMacro && r.macro !== state.stmtMacro) return false;
-      if (state.stmtCat && r.cat !== state.stmtCat) return false;
-    }
-    return true;
-  });
-}
-
-function getStmtRowValue(r) {
-  // Si el filtro es solo GASTO, mostramos magnitud positiva de gasto para lectura clara; si es mixto, con signo
-  if (state.stmtType === "GASTO") return expenseMag(r);
-  return amt(r);
-}
-
-function getStmtRowOrigValue(r) {
-  if (state.stmtType === "GASTO") return -Number(r.origAmt || 0);
-  return Number(r.origAmt || 0);
-}
-
-function renderStatementReconcilBar() {
-  const badgeEl = document.getElementById("stmtRecAccountBadge");
-  const extEl = document.getElementById("stmtRecSaldoExt");
-  const planEl = document.getElementById("stmtRecSaldoPlan");
-  const diffEl = document.getElementById("stmtRecDiff");
-  const chipEl = document.getElementById("stmtRecStatusChip");
-  if (!badgeEl) return;
-
-  if (state.stmtAccount === "ALL" || state.stmtPeriod === "ALL") {
-    badgeEl.textContent = "Seleccioná un Medio de Pago y un Período específico para ver su saldo de cierre en Control Saldos v2";
-    extEl.textContent = "—";
-    planEl.textContent = "—";
-    diffEl.textContent = "—";
-    chipEl.innerHTML = `<span class="pill-muted">Vista agregada</span>`;
-    return;
-  }
-
-  badgeEl.textContent = `${state.stmtAccount} · Período ${state.stmtPeriod}`;
-  const sheetAcc = state.reconcilSheetData && state.reconcilSheetData.byAccount
-    ? state.reconcilSheetData.byAccount[normAccountKey(state.stmtAccount)]
-    : null;
-
-  if (!sheetAcc || !sheetAcc.months || !sheetAcc.months[state.stmtPeriod]) {
-    extEl.textContent = "Sin dato en hoja";
-    planEl.textContent = "Sin dato en hoja";
-    diffEl.textContent = "—";
-    chipEl.innerHTML = `<span class="pill-muted">No listado en Control Saldos v2 para ${state.stmtPeriod}</span>`;
-    return;
-  }
-
-  const mData = sheetAcc.months[state.stmtPeriod];
-  const currs = Object.keys(mData);
-  const extParts = [], planParts = [], diffParts = [];
-  let anyDiff = false;
-  let anyPending = false;
-
-  currs.forEach(c => {
-    const info = mData[c];
-    extParts.push(`${c}: ${info.hasExtracto ? fmtMoney(info.extVal, c) : "Pendiente"}`);
-    planParts.push(`${c}: ${fmtMoney(info.planVal, c)}`);
-    diffParts.push(`${c}: ${fmtSignedMoney(info.diffVal, c)}`);
-    if (Math.abs(info.diffVal) > 0.005) anyDiff = true;
-    else if (!info.hasExtracto) anyPending = true;
-  });
-
-  extEl.innerHTML = extParts.join(" · ");
-  planEl.innerHTML = planParts.join(" · ");
-  diffEl.innerHTML = diffParts.join(" · ");
-  diffEl.className = "extracto-metric-val " + (anyDiff ? "neg" : "pos");
-
-  if (anyDiff) {
-    chipEl.innerHTML = `<span class="semaforo-diff"><span class="semaforo-dot-diff"></span>DIFERENCIA EN CIERRE</span>`;
-  } else if (anyPending) {
-    chipEl.innerHTML = `<span class="semaforo-pend"><span class="semaforo-dot-pend"></span>EXTRACTO PENDIENTE EN HOJA</span>`;
-  } else {
-    chipEl.innerHTML = `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>EXTRACTO CONCILIADO ($0)</span>`;
-  }
+function getStmtDisplayMag(r, currMode) {
+  const v = getStmtRowValue(r, currMode);
+  return state.stmtTipo === "GASTO" ? Math.abs(v) : v;
 }
 
 function renderStatementTab() {
-  syncStatementSelectors();
+  const periodo = state.stmtPeriodo;
+  const cuenta = state.stmtCuenta;
+  const currMode = state.stmtCurrency;
+  const fmtCurr = currMode === "ARS" ? "ARS" : "USD";
 
-  const rows = getStatementFilteredRows();
-  const rowsAllAccounts = getStatementFilteredRows({ ignoreAccount: true });
-  const rowsAllPeriods = getStatementFilteredRows({ ignorePeriod: true });
+  const metaEl = document.getElementById("metaStatement");
+  if (metaEl) {
+    const cLabel = cuenta === "ALL" ? "Todas las cuentas" : cuenta;
+    const mLabel = currMode === "USD_CONSOLIDADO" ? "Consolidado USD (TC)" : currMode;
+    metaEl.textContent = `Período (Col M): ${periodo || "—"} • Cuenta: ${cLabel} • Vista: ${mLabel}`;
+  }
 
-  const periodLabel = formatPeriodLabel(state.stmtPeriod);
-  const accLabel = state.stmtAccount === "ALL" ? "Todos los medios de pago" : state.stmtAccount;
-  const metaStr = `Período Extracto (Col. M): ${periodLabel} • Medio de Pago: ${accLabel}`;
-  document.getElementById("metaStatement").textContent = metaStr;
-  document.getElementById("metaStmtTx").textContent = metaStr;
-  document.getElementById("thStmtAccCurr").textContent = state.currency;
-  document.getElementById("thStmtCatCurr").textContent = state.currency;
-  document.getElementById("thStmtConsCurr").textContent = state.currency;
-  document.getElementById("kpiStmtCurrBadge").textContent = state.currency;
+  const badgeEl = document.getElementById("stmtCurrBadge");
+  if (badgeEl) {
+    badgeEl.textContent = currMode === "USD_CONSOLIDADO" ? "USD (TC)" : currMode;
+  }
 
-  renderStatementReconcilBar();
-
-  // KPIs en moneda original (ARS y USD separados) + Consolidado + MoM
-  let arsSum = 0, arsOps = 0;
-  let usdSum = 0, usdOps = 0;
-  let consTotal = 0;
-
-  rows.forEach(r => {
-    const origV = getStmtRowOrigValue(r);
-    if (r.monedaOrig === "ARS") {
-      arsSum += origV;
-      arsOps++;
-    } else if (r.monedaOrig === "USD") {
-      usdSum += origV;
-      usdOps++;
-    }
-    consTotal += getStmtRowValue(r);
+  // Filtrado base por Período (Columna M) y Cuenta
+  const periodAccountRows = state.rows.filter(r => {
+    if (periodo && r.periodo !== periodo) return false;
+    if (cuenta && cuenta !== "ALL" && r.cuenta !== cuenta) return false;
+    return true;
   });
 
-  const isExpenseOnly = state.stmtType === "GASTO";
-  const fmtStmtKpi = (v, c) => isExpenseOnly ? fmtMoney(v, c) : fmtSignedMoney(v, c);
-
-  const elArs = document.getElementById("kpiStmtArs");
-  elArs.textContent = fmtStmtKpi(arsSum, "ARS");
-  elArs.className = "kpi-val " + (isExpenseOnly ? "neg" : (arsSum >= 0 ? "pos" : "neg"));
-  document.getElementById("kpiStmtArsOps").textContent = `${arsOps.toLocaleString("es-AR")} ops`;
-  document.getElementById("kpiStmtArsAvg").textContent = arsOps > 0
-    ? `Ticket prom.: ${fmtMoney(Math.abs(arsSum / arsOps), "ARS")}`
-    : "Sin consumos en ARS";
-
-  const elUsd = document.getElementById("kpiStmtUsd");
-  elUsd.textContent = fmtStmtKpi(usdSum, "USD");
-  elUsd.className = "kpi-val " + (isExpenseOnly ? "neg" : (usdSum >= 0 ? "pos" : "neg"));
-  document.getElementById("kpiStmtUsdOps").textContent = `${usdOps.toLocaleString("es-AR")} ops`;
-  document.getElementById("kpiStmtUsdAvg").textContent = usdOps > 0
-    ? `Ticket prom.: ${fmtMoney(Math.abs(usdSum / usdOps), "USD")}`
-    : "Sin consumos en USD";
-
-  document.getElementById("kpiStmtConsolidatedTitle").textContent = isExpenseOnly
-    ? `TOTAL GASTADO CONSOLIDADO (${state.currency})`
-    : `FLUJO NETO DEL EXTRACTO (${state.currency})`;
-  const elCons = document.getElementById("kpiStmtTotalCons");
-  elCons.textContent = fmtStmtKpi(consTotal, state.currency);
-  elCons.className = "kpi-val " + (isExpenseOnly ? "neg" : (consTotal >= 0 ? "pos" : "neg"));
-  document.getElementById("kpiStmtTotalOps").textContent = `${rows.length.toLocaleString("es-AR")} ops`;
-
-  const allAccTotal = rowsAllAccounts.reduce((s, r) => s + getStmtRowValue(r), 0);
-  const sharePct = Math.abs(allAccTotal) > 0.005 ? ((Math.abs(consTotal) / Math.abs(allAccTotal)) * 100).toFixed(1) : "0.0";
-  document.getElementById("kpiStmtShareMonth").textContent = state.stmtAccount === "ALL"
-    ? "100% de los medios del período"
-    : `${sharePct}% del total del período (${fmtMoney(allAccTotal)})`;
-
-  // Variación vs Período Anterior (Col. M)
-  const allPeriodsAsc = [...new Set(state.rows.map(r => r.periodo).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const curIdx = allPeriodsAsc.indexOf(state.stmtPeriod);
-  const prevPeriod = curIdx > 0 ? allPeriodsAsc[curIdx - 1] : null;
-  document.getElementById("kpiStmtPrevPeriodTag").textContent = prevPeriod ? `vs. ${prevPeriod}` : "vs. anterior";
-
-  const elMom = document.getElementById("kpiStmtMoM");
-  const elPrevSub = document.getElementById("kpiStmtPrevVal");
-  if (!prevPeriod || state.stmtPeriod === "ALL") {
-    elMom.textContent = "—";
-    elMom.className = "kpi-val";
-    elPrevSub.textContent = "Seleccioná un período específico para comparar";
-  } else {
-    const prevRows = rowsAllPeriods.filter(r => r.periodo === prevPeriod);
-    const prevTotal = prevRows.reduce((s, r) => s + getStmtRowValue(r), 0);
-    elPrevSub.textContent = `Período ${prevPeriod}: ${fmtStmtKpi(prevTotal, state.currency)} (${prevRows.length} ops)`;
-    if (Math.abs(prevTotal) > 0.005) {
-      const diff = consTotal - prevTotal;
-      const pct = (diff / Math.abs(prevTotal)) * 100;
-      const sign = pct > 0 ? "+" : "";
-      elMom.textContent = `${sign}${pct.toFixed(1)}% (${fmtSignedMoney(diff)})`;
-      const isBad = isExpenseOnly ? diff > 0 : diff < 0;
-      elMom.className = "kpi-val " + (Math.abs(diff) < 0.01 ? "" : (isBad ? "neg" : "pos"));
+  // Resumen de monedas presentes en este extracto (ARS vs USD)
+  let sumArsOrig = 0, opsArs = 0;
+  let sumUsdOrig = 0, opsUsd = 0;
+  periodAccountRows.forEach(r => {
+    if (state.stmtTipo === "GASTO" && r.tipo !== "GASTO") return;
+    if (state.stmtTipo === "ALL_NO_TRF" && r.tipo === "TRANSFERENCIA") return;
+    if (r.monedaOrig === "USD") {
+      sumUsdOrig += state.stmtTipo === "GASTO" ? Math.abs(r.origAmt) : r.origAmt;
+      opsUsd++;
     } else {
-      elMom.textContent = consTotal !== 0 ? "Nuevo en período" : "$0";
-      elMom.className = "kpi-val";
+      sumArsOrig += state.stmtTipo === "GASTO" ? Math.abs(r.origAmt) : r.origAmt;
+      opsArs++;
+    }
+  });
+
+  // Auto-seleccionar moneda si la moneda activa tiene 0 ops y la otra sí tiene movimientos
+  const splitEl = document.getElementById("kpiStmtCurrsSplit");
+  if (splitEl) {
+    splitEl.textContent = `ARS: ${opsArs} ops (${fmtMoney(sumArsOrig, "ARS")}) · USD: ${opsUsd} ops (${fmtMoney(sumUsdOrig, "USD")})`;
+  }
+
+  // Filtrado por Alcance y Moneda seleccionada
+  const scopedRows = periodAccountRows.filter(r => {
+    if (state.stmtTipo === "GASTO" && r.tipo !== "GASTO") return false;
+    if (state.stmtTipo === "ALL_NO_TRF" && r.tipo === "TRANSFERENCIA") return false;
+    if (currMode !== "USD_CONSOLIDADO" && r.monedaOrig !== currMode) return false;
+    return true;
+  });
+
+  // Período anterior para comparación
+  const prevPeriodo = getPrevPeriodoStr(periodo);
+  const prevRows = prevPeriodo ? state.rows.filter(r => {
+    if (r.periodo !== prevPeriodo) return false;
+    if (cuenta && cuenta !== "ALL" && r.cuenta !== cuenta) return false;
+    if (state.stmtTipo === "GASTO" && r.tipo !== "GASTO") return false;
+    if (state.stmtTipo === "ALL_NO_TRF" && r.tipo === "TRANSFERENCIA") return false;
+    if (currMode !== "USD_CONSOLIDADO" && r.monedaOrig !== currMode) return false;
+    return true;
+  }) : [];
+
+  const totalCurr = scopedRows.reduce((s, r) => s + getStmtDisplayMag(r, currMode), 0);
+  const totalPrev = prevRows.reduce((s, r) => s + getStmtDisplayMag(r, currMode), 0);
+  const opsCount = scopedRows.length;
+  const avgVal = opsCount > 0 ? totalCurr / opsCount : 0;
+
+  let maxRow = null;
+  let maxMag = -1;
+  scopedRows.forEach(r => {
+    const mag = Math.abs(getStmtRowValue(r, currMode));
+    if (mag > maxMag) {
+      maxMag = mag;
+      maxRow = r;
+    }
+  });
+
+  const elTot = document.getElementById("kpiStmtTotal");
+  if (elTot) {
+    elTot.textContent = state.stmtTipo === "GASTO" ? fmtMoney(totalCurr, fmtCurr) : fmtSignedMoney(totalCurr, fmtCurr);
+    elTot.className = "kpi-val " + (state.stmtTipo === "GASTO" ? "neg" : (totalCurr >= 0 ? "pos" : "neg"));
+  }
+
+  const elVar = document.getElementById("kpiStmtVar");
+  if (elVar) {
+    if (prevPeriodo && Math.abs(totalPrev) > 0.005) {
+      const pct = ((totalCurr - totalPrev) / Math.abs(totalPrev)) * 100;
+      const sign = pct > 0 ? "+" : "";
+      const cls = state.stmtTipo === "GASTO" ? (pct > 0 ? "neg" : "pos") : (pct >= 0 ? "pos" : "neg");
+      elVar.innerHTML = `<span class="${cls}">${sign}${pct.toFixed(1)}%</span> vs ${prevPeriodo} (${fmtMoney(totalPrev, fmtCurr)})`;
+    } else if (prevPeriodo) {
+      elVar.textContent = `Sin movimientos en ${prevPeriodo}`;
+    } else {
+      elVar.textContent = "Período puntual seleccionado";
     }
   }
 
-  renderStatementCharts(rows, rowsAllPeriods);
-  renderStatementBreakdownTables(rows, rowsAllAccounts, allAccTotal, consTotal);
-  renderStatementTransactionsTable(rows);
-}
+  document.getElementById("kpiStmtOps").textContent = opsCount.toLocaleString("es-AR");
+  document.getElementById("kpiStmtAvg").textContent = fmtMoney(avgVal, fmtCurr);
+  document.getElementById("kpiStmtMaxVal").textContent = maxRow ? fmtMoney(Math.abs(getStmtRowValue(maxRow, currMode)), fmtCurr) : "—";
+  document.getElementById("kpiStmtMaxDesc").textContent = maxRow ? `${maxRow.desc || maxRow.cat} (${maxRow.fecha})` : "Sin movimientos";
 
-function renderStatementCharts(rows, rowsAllPeriods) {
-  const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
-  const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--border").trim();
-  const isExpenseOnly = state.stmtType === "GASTO";
-
-  // 1. Gráfico horizontal por Categoría del extracto
-  document.getElementById("stmtCatChartTitle").textContent = state.stmtCat
-    ? `Etiquetas dentro de ${state.stmtCat}`
-    : "Composición del Extracto por Categoría";
-  document.getElementById("stmtCatChartBadge").textContent = state.stmtType;
-
-  const aggCat = {};
-  rows.forEach(r => {
-    const key = state.stmtCat ? (r.tag || "Sin Etiqueta") : (r.cat || "Sin Categoría");
-    aggCat[key] = (aggCat[key] || 0) + getStmtRowValue(r);
+  // Agrupación por Categoría
+  const catMap = {};
+  let totalAbsScope = 0;
+  scopedRows.forEach(r => {
+    const c = r.cat || "Sin Categoría";
+    const mag = Math.abs(getStmtRowValue(r, currMode));
+    if (!catMap[c]) catMap[c] = { cat: c, sum: 0, ops: 0 };
+    catMap[c].sum += mag;
+    catMap[c].ops += 1;
+    totalAbsScope += mag;
   });
-  const topCats = Object.entries(aggCat)
-    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-    .slice(0, 12);
+  const catList = Object.values(catMap).sort((a, b) => b.sum - a.sum);
 
-  if (charts.stmtCat) charts.stmtCat.destroy();
-  charts.stmtCat = new Chart(document.getElementById("chartStmtCat"), {
-    type: "bar",
-    data: {
-      labels: topCats.map(x => x[0]),
-      datasets: [{
-        label: `Monto (${state.currency})`,
-        data: topCats.map(x => x[1]),
-        backgroundColor: topCats.map(x => isExpenseOnly ? "rgba(59, 130, 246, 0.82)" : (x[1] >= 0 ? "rgba(16, 185, 129, 0.82)" : "rgba(244, 63, 94, 0.82)")),
-        borderRadius: 5
-      }]
-    },
-    options: {
-      indexAxis: "y",
-      responsive: true, maintainAspectRatio: false,
-      onClick: (_, els) => {
-        if (!els || els.length === 0) return;
-        const clickedLabel = topCats[els[0].index][0];
-        if (!state.stmtCat) {
-          state.stmtCat = state.stmtCat === clickedLabel ? "" : clickedLabel;
-          renderStatementTab();
-        }
-      },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtMoney(ctx.parsed.x)}` } }
-      },
-      scales: {
-        x: { ticks: { color: textColor, callback: v => fmtMoney(v) }, grid: { color: gridColor } },
-        y: { ticks: { color: textColor }, grid: { display: false } }
-      }
-    }
-  });
+  const btnClearCat = document.getElementById("btnClearStmtCat");
+  if (btnClearCat) btnClearCat.style.display = state.stmtCat ? "inline-flex" : "none";
 
-  // 2. Gráfico evolución últimos 12 períodos de extracto (Columna M) para el medio de pago seleccionado
-  document.getElementById("stmtEvoAccPill").textContent = state.stmtAccount === "ALL" ? "Todos los medios" : state.stmtAccount;
-  const allPeriodsAsc = [...new Set(state.rows.map(r => r.periodo).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const anchorIdx = state.stmtPeriod !== "ALL" && allPeriodsAsc.includes(state.stmtPeriod)
-    ? allPeriodsAsc.indexOf(state.stmtPeriod)
-    : allPeriodsAsc.length - 1;
-  const startIdx = Math.max(0, anchorIdx - 11);
-  const targetPeriods = allPeriodsAsc.slice(startIdx, anchorIdx + 1);
-
-  const byPer = {};
-  targetPeriods.forEach(p => { byPer[p] = 0; });
-  rowsAllPeriods.forEach(r => {
-    if (Object.prototype.hasOwnProperty.call(byPer, r.periodo)) {
-      byPer[r.periodo] += getStmtRowValue(r);
-    }
-  });
-
-  const evoData = targetPeriods.map(p => byPer[p]);
-  const evo3pma = compute3PMA(evoData);
-
-  if (charts.stmtEvo) charts.stmtEvo.destroy();
-  charts.stmtEvo = new Chart(document.getElementById("chartStmtEvo"), {
-    data: {
-      labels: targetPeriods,
-      datasets: [
-        {
-          type: "bar",
-          label: `Extracto (${state.currency})`,
-          data: evoData,
-          backgroundColor: targetPeriods.map(p => p === state.stmtPeriod ? "#3b82f6" : "rgba(59, 130, 246, 0.42)"),
-          borderColor: targetPeriods.map(p => p === state.stmtPeriod ? "#60a5fa" : "transparent"),
-          borderWidth: 1.5,
-          borderRadius: 5,
-          order: 2
-        },
-        {
-          type: "line",
-          label: "Promedio Móvil 3 Extractos",
-          data: evo3pma,
-          borderColor: "#f59e0b",
-          backgroundColor: "#f59e0b",
-          borderDash: [5, 4],
-          tension: 0.3,
-          borderWidth: 2.2,
-          pointRadius: 2.5,
-          order: 1
-        }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      onClick: (_, els, chart) => {
-        let idx = -1;
-        if (els && els.length > 0) idx = els[0].index;
-        else {
-          const pts = chart.getElementsAtEventForMode(_, "index", { intersect: false }, true);
-          if (pts && pts.length > 0) idx = pts[0].index;
-        }
-        if (idx >= 0 && targetPeriods[idx]) {
-          state.stmtPeriod = targetPeriods[idx];
-          renderStatementTab();
-        }
-      },
-      plugins: {
-        legend: { labels: { color: textColor } },
-        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
-      },
-      scales: {
-        x: { ticks: { color: textColor }, grid: { display: false } },
-        y: { ticks: { color: textColor, callback: v => fmtMoney(v) }, grid: { color: gridColor } }
-      }
-    }
-  });
-}
-
-function renderStatementBreakdownTables(rows, rowsAllAccounts, allAccTotal, consTotal) {
-  const isExpenseOnly = state.stmtType === "GASTO";
-  const fmtCell = (v, c) => isExpenseOnly ? fmtMoney(v, c) : fmtSignedMoney(v, c);
-
-  // Tabla 1: Por Medio de Pago en el Período (Col. M)
-  const accAgg = {};
-  rowsAllAccounts.forEach(r => {
-    if (!accAgg[r.cuenta]) {
-      accAgg[r.cuenta] = { cuenta: r.cuenta, tipoCuenta: r.tipoCuenta, ops: 0, ars: 0, usd: 0, cons: 0 };
-    }
-    const item = accAgg[r.cuenta];
-    item.ops += 1;
-    const origV = getStmtRowOrigValue(r);
-    if (r.monedaOrig === "ARS") item.ars += origV;
-    else if (r.monedaOrig === "USD") item.usd += origV;
-    item.cons += getStmtRowValue(r);
-  });
-
-  const accList = Object.values(accAgg).sort((a, b) => Math.abs(b.cons) - Math.abs(a.cons));
-  const tbodyAcc = document.getElementById("tbodyStmtByAccount");
-  const tfootAcc = document.getElementById("tfootStmtByAccount");
-
-  if (accList.length === 0) {
-    tbodyAcc.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin movimientos en el período seleccionado</td></tr>`;
-    tfootAcc.innerHTML = "";
-  } else {
-    let tOps = 0, tArs = 0, tUsd = 0, tCons = 0;
-    tbodyAcc.innerHTML = accList.map(a => {
-      tOps += a.ops; tArs += a.ars; tUsd += a.usd; tCons += a.cons;
-      const pct = Math.abs(allAccTotal) > 0.005 ? ((Math.abs(a.cons) / Math.abs(allAccTotal)) * 100).toFixed(1) : "0.0";
-      const isSelected = state.stmtAccount === a.cuenta;
-      return `<tr style="${isSelected ? "background:var(--primary-soft);" : ""}">
-        <td class="clickable" data-sacc="${a.cuenta.replace(/"/g, "&quot;")}">
-          <strong>${a.cuenta}</strong>${isSelected ? ` <span class="badge">ACTIVO</span>` : ""}
-          <div class="curr-sub">${a.tipoCuenta}</div>
-        </td>
-        <td class="num">${a.ops.toLocaleString("es-AR")}</td>
-        <td class="num">${a.ars !== 0 ? fmtCell(a.ars, "ARS") : "—"}</td>
-        <td class="num">${a.usd !== 0 ? fmtCell(a.usd, "USD") : "—"}</td>
-        <td class="num ${isExpenseOnly ? "neg" : (a.cons >= 0 ? "pos" : "neg")}">${fmtCell(a.cons, state.currency)}</td>
-        <td class="num">${pct}%</td>
-      </tr>`;
-    }).join("");
-
-    tbodyAcc.querySelectorAll("td.clickable").forEach(td => {
-      td.addEventListener("click", () => {
-        const clickedAcc = td.dataset.sacc;
-        state.stmtAccount = state.stmtAccount === clickedAcc ? "ALL" : clickedAcc;
-        renderStatementTab();
-      });
-    });
-
-    tfootAcc.innerHTML = `<tr>
-      <td>TOTAL PERÍODO (${accList.length} medios)</td>
-      <td class="num">${tOps.toLocaleString("es-AR")}</td>
-      <td class="num">${fmtCell(tArs, "ARS")}</td>
-      <td class="num">${fmtCell(tUsd, "USD")}</td>
-      <td class="num">${fmtCell(tCons, state.currency)}</td>
-      <td class="num">100.0%</td>
-    </tr>`;
-  }
-
-  // Tabla 2: Por Categoría / Etiqueta dentro del extracto seleccionado
-  const catAgg = {};
-  rows.forEach(r => {
-    const key = `${r.macro}||${r.cat}||${r.tag}`;
-    if (!catAgg[key]) {
-      catAgg[key] = { macro: r.macro, cat: r.cat, tag: r.tag, ops: 0, cons: 0 };
-    }
-    catAgg[key].ops += 1;
-    catAgg[key].cons += getStmtRowValue(r);
-  });
-
-  const catList = Object.values(catAgg).sort((a, b) => Math.abs(b.cons) - Math.abs(a.cons));
-  const tbodyCat = document.getElementById("tbodyStmtByCat");
-  const tfootCat = document.getElementById("tfootStmtByCat");
-
+  const catContainer = document.getElementById("stmtCatList");
   if (catList.length === 0) {
-    tbodyCat.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin conceptos para los filtros actuales</td></tr>`;
-    tfootCat.innerHTML = "";
+    catContainer.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:24px 8px; font-size:13px;">No hay movimientos para este Período, Cuenta y Moneda.</div>`;
   } else {
-    let cOps = 0, cCons = 0;
-    tbodyCat.innerHTML = catList.map(c => {
-      cOps += c.ops; cCons += c.cons;
-      const pct = Math.abs(consTotal) > 0.005 ? ((Math.abs(c.cons) / Math.abs(consTotal)) * 100).toFixed(1) : "0.0";
-      return `<tr>
-        <td>${c.macro}</td>
-        <td class="clickable" data-scat="${c.cat.replace(/"/g, "&quot;")}"><strong>${c.cat}</strong></td>
-        <td>${c.tag}</td>
-        <td class="num">${c.ops.toLocaleString("es-AR")}</td>
-        <td class="num ${isExpenseOnly ? "neg" : (c.cons >= 0 ? "pos" : "neg")}">${fmtCell(c.cons, state.currency)}</td>
-        <td class="num">${pct}%</td>
-      </tr>`;
+    catContainer.innerHTML = catList.map(item => {
+      const pct = totalAbsScope > 0 ? (item.sum / totalAbsScope) * 100 : 0;
+      const isSel = state.stmtCat === item.cat;
+      return `<div class="ext-bar-row ${isSel ? "selected" : ""}" data-scat="${item.cat.replace(/"/g, "&quot;")}">
+        <div class="ext-bar-top">
+          <span>${item.cat} <span style="color:var(--text-muted); font-weight:400;">(${item.ops})</span></span>
+          <span>${fmtMoney(item.sum, fmtCurr)} <span style="color:var(--text-muted); font-size:11.5px;">(${pct.toFixed(1)}%)</span></span>
+        </div>
+        <div class="ext-bar-track">
+          <div class="ext-bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%;"></div>
+        </div>
+      </div>`;
     }).join("");
 
-    tbodyCat.querySelectorAll("td.clickable").forEach(td => {
-      td.addEventListener("click", () => {
-        const clickedCat = td.dataset.scat;
-        state.stmtCat = state.stmtCat === clickedCat ? "" : clickedCat;
+    catContainer.querySelectorAll(".ext-bar-row").forEach(el => {
+      el.addEventListener("click", () => {
+        const clicked = el.dataset.scat;
+        state.stmtCat = (state.stmtCat === clicked) ? "" : clicked;
+        state.stmtTag = "";
         renderStatementTab();
       });
     });
-
-    tfootCat.innerHTML = `<tr>
-      <td colspan="3">TOTAL EXTRACTO FILTRADO</td>
-      <td class="num">${cOps.toLocaleString("es-AR")}</td>
-      <td class="num">${fmtCell(cCons, state.currency)}</td>
-      <td class="num">100.0%</td>
-    </tr>`;
   }
-}
 
-function renderStatementTransactionsTable(rows) {
+  // Agrupación por Etiqueta / Subrubro (filtrada por Categoría si hay una seleccionada)
+  const tagBaseRows = state.stmtCat ? scopedRows.filter(r => r.cat === state.stmtCat) : scopedRows;
+  const tagMap = {};
+  let totalAbsTags = 0;
+  tagBaseRows.forEach(r => {
+    const t = r.tag || "Sin Etiqueta";
+    const key = `${t}||${r.cat}`;
+    const mag = Math.abs(getStmtRowValue(r, currMode));
+    if (!tagMap[key]) tagMap[key] = { tag: t, cat: r.cat, sum: 0, ops: 0 };
+    tagMap[key].sum += mag;
+    tagMap[key].ops += 1;
+    totalAbsTags += mag;
+  });
+  const tagList = Object.values(tagMap).sort((a, b) => b.sum - a.sum);
+
+  const btnClearTag = document.getElementById("btnClearStmtTag");
+  if (btnClearTag) btnClearTag.style.display = state.stmtTag ? "inline-flex" : "none";
+
+  const tbodyTags = document.getElementById("tbodyStmtTags");
+  if (tagList.length === 0) {
+    tbodyTags.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sin etiquetas para mostrar</td></tr>`;
+  } else {
+    tbodyTags.innerHTML = tagList.map(item => {
+      const pct = totalAbsTags > 0 ? (item.sum / totalAbsTags) * 100 : 0;
+      const isSel = state.stmtTag === item.tag;
+      return `<tr class="clickable ${isSel ? "row-selected" : ""}" data-stag="${item.tag.replace(/"/g, "&quot;")}">
+        <td><strong>${item.tag}</strong></td>
+        <td style="color:var(--text-muted); font-size:11.5px;">${item.cat}</td>
+        <td class="num">${item.ops}</td>
+        <td class="num">${fmtMoney(item.sum, fmtCurr)}</td>
+        <td class="num">${pct.toFixed(1)}%</td>
+      </tr>`;
+    }).join("");
+
+    tbodyTags.querySelectorAll("tr[data-stag]").forEach(tr => {
+      tr.addEventListener("click", () => {
+        const clicked = tr.dataset.stag;
+        state.stmtTag = (state.stmtTag === clicked) ? "" : clicked;
+        renderStatementTab();
+      });
+    });
+  }
+
+  // Tabla detallada del Extracto
   const q = (state.stmtSearch || "").trim().toLowerCase();
-  const list = rows.filter(r => {
-    if (!q) return true;
-    const blob = `${r.fecha} ${r.periodo} ${r.cuenta} ${r.tipo} ${r.macro} ${r.cat} ${r.tag} ${r.desc} ${r.monedaOrig}`.toLowerCase();
-    return blob.includes(q);
+  const detailRows = scopedRows.filter(r => {
+    if (state.stmtCat && r.cat !== state.stmtCat) return false;
+    if (state.stmtTag && r.tag !== state.stmtTag) return false;
+    if (q) {
+      const blob = `${r.fecha} ${r.periodo} ${r.tipo} ${r.macro} ${r.cat} ${r.tag} ${r.desc} ${r.cuenta}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
   });
 
   const dirMult = state.stmtSortDir === "asc" ? 1 : -1;
-  list.sort((a, b) => {
-    if (state.stmtSortField === "orig") {
-      const va = Math.abs(a.origAmt || 0);
-      const vb = Math.abs(b.origAmt || 0);
-      if (va !== vb) return (va - vb) * dirMult;
-      return b.fecha.localeCompare(a.fecha);
-    }
-    if (state.stmtSortField === "cons") {
-      const va = Math.abs(amt(a));
-      const vb = Math.abs(amt(b));
+  detailRows.sort((a, b) => {
+    if (state.stmtSortField === "monto") {
+      const va = Math.abs(getStmtRowValue(a, currMode));
+      const vb = Math.abs(getStmtRowValue(b, currMode));
       if (va !== vb) return (va - vb) * dirMult;
       return b.fecha.localeCompare(a.fecha);
     }
     const cmp = a.fecha.localeCompare(b.fecha);
     if (cmp !== 0) return cmp * dirMult;
-    return Math.abs(amt(b)) - Math.abs(amt(a));
+    return Math.abs(getStmtRowValue(b, currMode)) - Math.abs(getStmtRowValue(a, currMode));
   });
 
-  const dIcon = document.getElementById("stmtSortDateIcon");
-  const oIcon = document.getElementById("stmtSortOrigIcon");
-  const cIcon = document.getElementById("stmtSortConsIcon");
-  if (dIcon && oIcon && cIcon) {
-    dIcon.textContent = state.stmtSortField === "fecha" ? (state.stmtSortDir === "desc" ? "↓" : "↑") : "↕";
-    oIcon.textContent = state.stmtSortField === "orig" ? (state.stmtSortDir === "desc" ? "↓" : "↑") : "↕";
-    cIcon.textContent = state.stmtSortField === "cons" ? (state.stmtSortDir === "desc" ? "↓" : "↑") : "↕";
+  const sDateIcon = document.getElementById("stmtSortDateIcon");
+  const sAmtIcon = document.getElementById("stmtSortAmtIcon");
+  if (sDateIcon && sAmtIcon) {
+    if (state.stmtSortField === "monto") {
+      sDateIcon.textContent = "↕";
+      sAmtIcon.textContent = state.stmtSortDir === "desc" ? "↓" : "↑";
+    } else {
+      sDateIcon.textContent = state.stmtSortDir === "desc" ? "↓" : "↑";
+      sAmtIcon.textContent = "↕";
+    }
   }
 
-  let subArs = 0, subUsd = 0, subCons = 0;
-  list.forEach(r => {
-    const origV = getStmtRowOrigValue(r);
-    if (r.monedaOrig === "ARS") subArs += origV;
-    else if (r.monedaOrig === "USD") subUsd += origV;
-    subCons += getStmtRowValue(r);
-  });
-
-  const isExpenseOnly = state.stmtType === "GASTO";
-  const fmtVal = (v, c) => isExpenseOnly ? fmtMoney(v, c) : fmtSignedMoney(v, c);
-
-  const subPill = document.getElementById("stmtTxSubtotalPill");
+  const subSum = detailRows.reduce((s, r) => s + getStmtDisplayMag(r, currMode), 0);
+  const subPill = document.getElementById("stmtSubtotalPill");
   if (subPill) {
-    subPill.textContent = `${list.length.toLocaleString("es-AR")} ops · Orig ARS: ${fmtVal(subArs, "ARS")} · Orig USD: ${fmtVal(subUsd, "USD")} · Cons.: ${fmtVal(subCons, state.currency)}`;
+    const valStr = state.stmtTipo === "GASTO" ? fmtMoney(subSum, fmtCurr) : fmtSignedMoney(subSum, fmtCurr);
+    subPill.textContent = `Subtotal (${detailRows.length} ops): ${valStr}`;
   }
 
-  const tbody = document.getElementById("tbodyStmtTx");
-  const tfoot = document.getElementById("tfootStmtTx");
+  const tbodyStmt = document.getElementById("tbodyStmtTx");
+  const tfootStmt = document.getElementById("tfootStmtTx");
+  if (detailRows.length === 0) {
+    tbodyStmt.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">No hay movimientos en este extracto para los filtros seleccionados</td></tr>`;
+    tfootStmt.innerHTML = "";
+  } else {
+    tbodyStmt.innerHTML = detailRows.map(r => {
+      const badgeClass = r.tipo === "INGRESO" ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber");
+      const valRaw = getStmtRowValue(r, currMode);
+      const valShown = state.stmtTipo === "GASTO" ? fmtMoney(Math.abs(valRaw), fmtCurr) : fmtSignedMoney(valRaw, fmtCurr);
+      const valCls = r.tipo === "INGRESO" ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat");
+      const currTag = currMode === "USD_CONSOLIDADO" && r.monedaOrig === "ARS"
+        ? `${r.monedaOrig} → USD`
+        : r.monedaOrig;
 
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--text-muted);">No hay movimientos en el extracto que coincidan con los filtros</td></tr>`;
-    tfoot.innerHTML = "";
-    return;
-  }
+      return `<tr>
+        <td>${r.fecha}</td>
+        <td><span class="pill-muted">${r.periodo}</span></td>
+        <td><span class="${badgeClass}">${r.tipo}</span></td>
+        <td>${r.macro}</td>
+        <td><strong>${r.cat}</strong></td>
+        <td>${r.tag}</td>
+        <td style="max-width:340px; overflow:hidden; text-overflow:ellipsis;" title="${r.desc.replace(/"/g, "&quot;")}">${r.desc}</td>
+        <td><span class="pill-muted">${currTag}</span></td>
+        <td class="num ${valCls}">${valShown}</td>
+      </tr>`;
+    }).join("");
 
-  tbody.innerHTML = list.map(r => {
-    const badgeClass = r.tipo === "INGRESO" ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber");
-    const valClass = r.tipo === "INGRESO" ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat");
-    const tcBadge = r.hasTcError ? `<span class="badge-tc-err" title="Falta TC válido en el CSV">SIN TC</span>` : "";
-    const origDisplay = fmtVal(getStmtRowOrigValue(r), r.monedaOrig);
-    const consDisplay = fmtVal(getStmtRowValue(r), state.currency);
-    const periodDiffTag = r.periodo !== r.ym
-      ? `<span class="tag-amber" title="Fecha de operación (${r.ym}) distinta al período de cierre del extracto (${r.periodo})">${r.periodo}</span>`
-      : `<span class="pill-muted">${r.periodo}</span>`;
-
-    return `<tr class="${r.hasTcError ? "row-tc-error" : ""}">
-      <td>${r.fecha}</td>
-      <td>${periodDiffTag}</td>
-      <td><strong>${r.cuenta}</strong></td>
-      <td><span class="${badgeClass}">${r.tipo}</span>${tcBadge}</td>
-      <td>${r.cat}</td>
-      <td>${r.tag}</td>
-      <td style="max-width:340px; overflow:hidden; text-overflow:ellipsis;" title="${r.desc.replace(/"/g, "&quot;")}">${r.desc}</td>
-      <td><span class="${r.monedaOrig === "USD" ? "tag-purple" : "tag-blue"}">${r.monedaOrig}</span></td>
-      <td class="num ${valClass}">${origDisplay}</td>
-      <td class="num" style="color:var(--text-muted);">${r.tc > 0 ? `$${r.tc.toLocaleString("es-AR", { maximumFractionDigits: 2 })}` : "—"}</td>
-      <td class="num ${valClass}"><strong>${consDisplay}</strong></td>
+    const footValStr = state.stmtTipo === "GASTO" ? fmtMoney(subSum, fmtCurr) : fmtSignedMoney(subSum, fmtCurr);
+    tfootStmt.innerHTML = `<tr>
+      <td colspan="8">TOTAL EXTRACTO FILTRADO (${detailRows.length} operaciones)</td>
+      <td class="num ${state.stmtTipo === "GASTO" ? "neg" : (subSum >= 0 ? "pos" : "neg")}">${footValStr}</td>
     </tr>`;
-  }).join("");
-
-  tfoot.innerHTML = `<tr>
-    <td colspan="8">TOTAL EXTRACTO (${list.length.toLocaleString("es-AR")} movimientos)</td>
-    <td class="num">ARS ${fmtVal(subArs, "ARS")} / USD ${fmtVal(subUsd, "USD")}</td>
-    <td class="num">—</td>
-    <td class="num ${isExpenseOnly ? "neg" : (subCons >= 0 ? "pos" : "neg")}">${fmtVal(subCons, state.currency)}</td>
-  </tr>`;
+  }
 }
 
 // ==================== RECONCILIACIÓN DE CUENTAS (CONTROL SALDOS v2 + MOVIMIENTOS) ====================
@@ -4311,7 +3941,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("activeTabHint").textContent = targetTab === "flow"
         ? "Vista operativa: Ingresos y Gastos"
         : (targetTab === "statement"
-          ? "Vista extracto mensual: Filtro por Período (Columna M) y Medio de Pago en ARS / USD"
+          ? "Vista extracto puntual: Período (Columna M) y Cuenta en moneda original"
           : (targetTab === "reconciliation"
             ? "Vista reconciliación: Control Saldos v2 (3M / 6M) en moneda original (ARS / USD)"
             : "Vista patrimonial: Activo · Inversión · Pasivo · Transferencia"));
@@ -4319,63 +3949,83 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Listeners pestaña Análisis de Extracto Mensual
-  document.getElementById("selStmtPeriod").addEventListener("change", e => {
-    state.stmtPeriod = e.target.value;
-    renderStatementTab();
-  });
-  document.getElementById("selStmtAccount").addEventListener("change", e => {
-    state.stmtAccount = e.target.value;
-    renderStatementTab();
-  });
-  document.getElementById("selStmtType").addEventListener("change", e => {
-    state.stmtType = e.target.value;
-    renderStatementTab();
-  });
-  document.getElementById("selStmtOrigCurr").addEventListener("change", e => {
-    state.stmtOrigCurr = e.target.value;
-    renderStatementTab();
-  });
-  document.getElementById("selStmtMacro").addEventListener("change", e => {
-    state.stmtMacro = e.target.value;
+  // Listeners pestaña Extracto Mensual (Columna M: Período / Cuenta)
+  document.getElementById("selStmtPeriodo").addEventListener("change", e => {
+    state.stmtPeriodo = e.target.value;
     state.stmtCat = "";
+    state.stmtTag = "";
     renderStatementTab();
   });
-  document.getElementById("selStmtCat").addEventListener("change", e => {
-    state.stmtCat = e.target.value;
+
+  document.getElementById("selStmtCuenta").addEventListener("change", e => {
+    state.stmtCuenta = e.target.value;
+    state.stmtCat = "";
+    state.stmtTag = "";
     renderStatementTab();
   });
+
+  document.querySelectorAll("#stmtCurrencyToggle button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#stmtCurrencyToggle button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.stmtCurrency = btn.dataset.scurr;
+      state.stmtCat = "";
+      state.stmtTag = "";
+      renderStatementTab();
+    });
+  });
+
+  document.getElementById("selStmtTipo").addEventListener("change", e => {
+    state.stmtTipo = e.target.value;
+    state.stmtCat = "";
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+
   document.getElementById("txtStmtSearch").addEventListener("input", e => {
     state.stmtSearch = e.target.value;
-    renderStatementTransactionsTable(getStatementFilteredRows());
+    renderStatementTab();
   });
-  document.getElementById("btnResetStmt").addEventListener("click", () => {
-    state.stmtPeriod = "";
-    state.stmtAccount = "ALL";
-    state.stmtType = "GASTO";
-    state.stmtOrigCurr = "ALL";
-    state.stmtMacro = "";
+
+  document.getElementById("btnClearStmtCat").addEventListener("click", () => {
     state.stmtCat = "";
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+
+  document.getElementById("btnClearStmtTag").addEventListener("click", () => {
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+
+  document.getElementById("btnResetStmtFilters").addEventListener("click", () => {
+    state.stmtCat = "";
+    state.stmtTag = "";
     state.stmtSearch = "";
-    state.stmtSortField = "fecha";
-    state.stmtSortDir = "desc";
+    state.stmtTipo = "GASTO";
+    document.getElementById("selStmtTipo").value = "GASTO";
     document.getElementById("txtStmtSearch").value = "";
     renderStatementTab();
   });
+
   document.getElementById("thStmtSortDate").addEventListener("click", () => {
-    if (state.stmtSortField === "fecha") state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
-    else { state.stmtSortField = "fecha"; state.stmtSortDir = "desc"; }
-    renderStatementTransactionsTable(getStatementFilteredRows());
+    if (state.stmtSortField === "fecha") {
+      state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
+    } else {
+      state.stmtSortField = "fecha";
+      state.stmtSortDir = "desc";
+    }
+    renderStatementTab();
   });
-  document.getElementById("thStmtSortOrig").addEventListener("click", () => {
-    if (state.stmtSortField === "orig") state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
-    else { state.stmtSortField = "orig"; state.stmtSortDir = "desc"; }
-    renderStatementTransactionsTable(getStatementFilteredRows());
-  });
-  document.getElementById("thStmtSortCons").addEventListener("click", () => {
-    if (state.stmtSortField === "cons") state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
-    else { state.stmtSortField = "cons"; state.stmtSortDir = "desc"; }
-    renderStatementTransactionsTable(getStatementFilteredRows());
+
+  document.getElementById("thStmtSortAmt").addEventListener("click", () => {
+    if (state.stmtSortField === "monto") {
+      state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
+    } else {
+      state.stmtSortField = "monto";
+      state.stmtSortDir = "desc";
+    }
+    renderStatementTab();
   });
 
   document.querySelectorAll("#recStatusFilter button").forEach(btn => {
@@ -4476,6 +4126,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("selAccount").addEventListener("change", e => {
     state.account = e.target.value;
+    if (e.target.value !== "ALL") {
+      state.stmtCuenta = e.target.value;
+      const selC = document.getElementById("selStmtCuenta");
+      if (selC) selC.value = e.target.value;
+    }
     renderAll();
   });
 
