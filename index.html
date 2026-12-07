@@ -175,7 +175,7 @@
     .cf-kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
     .cf-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
     .cf-box { background: var(--bg-card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow-x: auto; }
-    .cf-box-title { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin: 0 0 10px 0; color: var(--text); }
+    .cf-box-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin: 0 0 10px 0; color: var(--text); }
     .cf-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); }
     .cf-badge-ok { background: var(--green-soft); color: var(--green); border-color: rgba(16, 185, 129, 0.35); }
     .cf-badge-fx { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
@@ -754,10 +754,20 @@
       <div class="cf-box" style="margin-top: 14px;">
         <div class="cf-box-title">
           <span>Auditoría Cronológica de Transferencias (Detección de Espejos y Huérfanas)</span>
-          <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer; margin:0;">
-            <input type="checkbox" id="cfSoloHuerfanas" checked onchange="actualizarVistaCashFlow()">
-            Mostrar solo sin espejo / sospechosas
-          </label>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label for="selCfVentanaDias" style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Ventana:</label>
+              <select id="selCfVentanaDias" onchange="cambiarVentanaTransferenciasCF(this.value)" style="padding:4px 9px; font-size:12px;">
+                <option value="3">±3 días</option>
+                <option value="7" selected>±7 días (Default)</option>
+                <option value="14">±14 días</option>
+              </select>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer; margin:0;">
+              <input type="checkbox" id="cfSoloHuerfanas" checked onchange="actualizarVistaCashFlow()">
+              Mostrar solo sin espejo / sospechosas
+            </label>
+          </div>
         </div>
         <div id="cf-audit-summary" class="hint" style="margin-bottom: 8px;"></div>
         <div class="table-wrap" style="max-height: 320px; overflow-y: auto; margin-top: 0;">
@@ -1135,6 +1145,7 @@ let state = {
   isLive: false,
   activeTab: "flow",
   cfPeriodo: "GLOBAL",
+  cfVentanaDias: 7,
   recFilter: "ALL",
   recSearch: "",
   currency: "USD",
@@ -1706,7 +1717,6 @@ function populateGlobalSelectors() {
   populateCashFlowPeriodSelector();
 }
 
-// Cash Flow filtra estrictamente por fecha de transacción (m.ym), nunca por m.periodo (Columna M)
 function populateCashFlowPeriodSelector() {
   const txMonths = [...new Set(state.rows.map(r => r.ym).filter(Boolean))].sort((a, b) => b.localeCompare(a));
   const selCf = document.getElementById("selCfPeriodo");
@@ -1721,7 +1731,6 @@ function populateCashFlowPeriodSelector() {
   selCf.value = state.cfPeriodo;
 }
 
-// Extracto Mensual es el único reporte que usa r.periodo (Columna M)
 function populateStatementSelectors() {
   const periodos = [...new Set(state.rows.map(r => r.periodo).filter(Boolean))].sort((a, b) => b.localeCompare(a));
   const cuentas = [...new Set(state.rows.map(r => r.cuenta).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
@@ -1912,7 +1921,7 @@ function renderAll() {
   renderReconciliationTab();
 }
 
-// ==================== SECCIÓN 2: CASH FLOW (FILTRADO POR FECHA DE TRANSACCIÓN) ====================
+// ==================== SECCIÓN 2: CASH FLOW ====================
 let ultimoDatasetCashFlow = [];
 let ultimoYmFechaCashFlow = "";
 
@@ -1922,9 +1931,19 @@ function fmtMonedaCF(valor, moneda) {
   return pref + num.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function cambiarVentanaTransferenciasCF(dias) {
+  const parsed = Number(dias);
+  state.cfVentanaDias = [3, 7, 14].includes(parsed) ? parsed : 7;
+  const sel = document.getElementById("selCfVentanaDias");
+  if (sel) sel.value = String(state.cfVentanaDias);
+  actualizarVistaCashFlow();
+}
+
 function renderCashFlowSection(movimientos, ymFechaSeleccionado) {
   ultimoDatasetCashFlow = Array.isArray(movimientos) ? movimientos : [];
   ultimoYmFechaCashFlow = String(ymFechaSeleccionado || "").trim();
+  const selVent = document.getElementById("selCfVentanaDias");
+  if (selVent) selVent.value = String(state.cfVentanaDias || 7);
   actualizarVistaCashFlow();
 }
 
@@ -1933,7 +1952,6 @@ function actualizarVistaCashFlow() {
   const ymFecha = ultimoYmFechaCashFlow;
   const subEl = document.getElementById("cf-subtitulo");
 
-  // Filtra estrictamente por fecha de transacción (m.ym / m.year / m.month), nunca por m.periodo
   const filas = ultimoDatasetCashFlow.filter(m => {
     if (state.account !== "ALL" && m.cuenta !== state.account) return false;
     if (state.excludedAccounts.has(m.cuenta)) return false;
@@ -2018,8 +2036,8 @@ function actualizarVistaCashFlow() {
   renderAuditoriaTransferenciasCF_(filas);
 }
 
-// Auditoría cronológica basada estrictamente en fecha de transacción (m.fecha / m.ym)
 function auditarTransferenciasCF_(filas) {
+  const ventanaDias = Number(state.cfVentanaDias) || 7;
   const trs = filas
     .filter(m => {
       const t = String(m.tipo || "").trim().toUpperCase();
@@ -2034,7 +2052,7 @@ function auditarTransferenciasCF_(filas) {
       importe: Number(m.origAmt !== undefined ? m.origAmt : m.importe) || 0,
       desc: String(m.desc || m.descripcion || "").trim(),
       estado: "HUERFANA",
-      diagnostico: "Sin contraparte de signo opuesto en ±3 días"
+      diagnostico: `Sin contraparte de signo opuesto en ±${ventanaDias} días`
     }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || Math.abs(b.importe) - Math.abs(a.importe));
 
@@ -2062,7 +2080,7 @@ function auditarTransferenciasCF_(filas) {
       if (Math.abs(Math.abs(a.importe) - Math.abs(b.importe)) > tol) continue;
 
       const dd = diasDiff_(a.fecha, b.fecha);
-      if (dd <= 3 && dd < bestDiffDias) {
+      if (dd <= ventanaDias && dd < bestDiffDias) {
         bestDiffDias = dd;
         bestJ = j;
       }
@@ -2116,6 +2134,7 @@ function renderAuditoriaTransferenciasCF_(filas) {
   const sumEl = document.getElementById("cf-audit-summary");
   if (!tbody || !sumEl) return;
 
+  const ventanaDias = Number(state.cfVentanaDias) || 7;
   const soloHuerfanas = Boolean(document.getElementById("cfSoloHuerfanas")?.checked);
   const auditadas = auditarTransferenciasCF_(filas);
 
@@ -2123,7 +2142,7 @@ function renderAuditoriaTransferenciasCF_(filas) {
   const nFx = auditadas.filter(x => x.estado === "FX").length;
   const nHuerf = auditadas.filter(x => x.estado === "HUERFANA").length;
 
-  sumEl.textContent = `Total: ${auditadas.length} mov. · Con espejo: ${nEspejo} · Posible pase FX: ${nFx} · Huérfanas: ${nHuerf}`;
+  sumEl.textContent = `Ventana ±${ventanaDias}d · Total: ${auditadas.length} mov. · Con espejo: ${nEspejo} · Posible pase FX: ${nFx} · Huérfanas: ${nHuerf}`;
 
   const visibles = soloHuerfanas
     ? auditadas.filter(x => x.estado !== "ESPEJO")
@@ -3942,7 +3961,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Selector de mes según fecha de transacción en Sección 2. Cash Flow
   document.getElementById("selCfPeriodo").addEventListener("change", e => {
     state.cfPeriodo = e.target.value;
     const ymFechaActivo = state.cfPeriodo !== "GLOBAL"
@@ -3953,7 +3971,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCashFlowSection(state.rows, ymFechaActivo);
   });
 
-  // Listeners pestaña Extracto Mensual (único reporte por Columna M: Período)
   document.getElementById("selStmtPeriodo").addEventListener("change", e => {
     state.stmtPeriodo = e.target.value;
     state.stmtCat = "";
@@ -4162,6 +4179,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.excludedAccounts.clear();
     state.scope = "ALL";
     state.cfPeriodo = "GLOBAL";
+    state.cfVentanaDias = 7;
     state.recFilter = "ALL";
     state.macro = "";
     state.cat = "";
@@ -4172,6 +4190,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.multiYearGroup = "CAT";
     state.multiYearPeriod = "FULL";
     document.getElementById("selScope").value = "ALL";
+    document.getElementById("selCfVentanaDias").value = "7";
     document.getElementById("txtSearch").value = "";
     document.getElementById("txtRecSearch").value = "";
     const descInp = document.getElementById("txtMultiYearDesc");
