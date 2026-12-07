@@ -256,6 +256,61 @@
     .clickable { cursor: pointer; }
     .clickable:hover { color: var(--primary); text-decoration: underline; }
 
+    /* Interactive Drill-down Cells in Comparator */
+    td.drill-cell {
+      cursor: pointer;
+      transition: background 0.14s, transform 0.1s;
+    }
+    td.drill-cell:hover {
+      background: var(--primary-soft) !important;
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    td.matrix-heat-cell {
+      cursor: pointer;
+      min-width: 82px;
+      transition: background 0.14s;
+    }
+    td.matrix-heat-cell:hover {
+      background: var(--primary-soft) !important;
+      outline: 1px solid var(--primary);
+    }
+    .sub-delta {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      margin-top: 1px;
+      opacity: 0.9;
+    }
+
+    /* Slide-over Drill-Down Panel */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 120;
+      display: none; justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer-panel {
+      width: min(760px, 96vw); height: 100%; background: var(--bg-card);
+      border-left: 1px solid var(--border); box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+      padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    }
+    .drawer-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .drawer-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px;
+    }
+    .drawer-kpi {
+      background: var(--bg-card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .drawer-kpi-lbl { font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .drawer-kpi-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
+    .drawer-sub-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    @media (max-width: 720px) { .drawer-sub-grid { grid-template-columns: 1fr; } }
+
     /* Priority 3M vs 6M Reconciliation Matrix Highlighting */
     th.col-3m-prio, td.col-3m-prio {
       background: rgba(59, 130, 246, 0.11);
@@ -550,7 +605,7 @@
       <div class="sec-head">
         <div>
           <div class="sec-title">Análisis Jerárquico: Macro-Categoría → Categoría → Etiqueta</div>
-          <div class="sec-sub">Explorá el desglose cruzado por los 3 niveles de clasificación</div>
+          <div class="sec-sub">Explorá el big picture, compará YoY/YTD y evolución mensual, y hacé clic en cualquier monto o mes para abrir el panel de transacciones</div>
           <div class="sec-meta" id="metaHierarchy">Fecha: -- • Cuentas: --</div>
         </div>
         <button id="btnResetHier" style="font-size:12px;">↺ Reiniciar selección</button>
@@ -591,6 +646,7 @@
               <tr>
                 <th id="hierColName">Macro-Categoría</th>
                 <th class="num">Ops</th>
+                <th class="num">Ticket Prom.</th>
                 <th class="num">Monto</th>
                 <th class="num">% Part.</th>
               </tr>
@@ -614,17 +670,22 @@
         <div class="chart-box-sm"><canvas id="chartHierEvo"></canvas></div>
       </div>
 
-      <!-- COMPARADOR MULTIANUAL POR CATEGORÍA / ETIQUETA -->
+      <!-- COMPARADOR MULTIANUAL Y EVOLUCIÓN MENSUAL POR MACRO / CATEGORÍA / ETIQUETA -->
       <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);" id="multiYearComparatorBox">
         <div class="sec-head" style="margin-bottom:10px;">
           <div>
-            <div class="sec-title" style="font-size:14.5px;" id="multiYearTitle">Comparador Multianual por Categoría / Etiqueta</div>
-            <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta según fecha de transacción, selección jerárquica y descripción</div>
+            <div class="sec-title" style="font-size:14.5px;" id="multiYearTitle">Comparador Multianual y Evolución Mensual</div>
+            <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta (Año Completo o YTD), variación YoY ($ y %), ticket promedio y matriz mensual — clic en cualquier celda para abrir transacciones</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
             <div class="segmented" id="multiYearGroupMode">
-              <button type="button" data-ymode="CAT" class="active">Por Categoría</button>
-              <button type="button" data-ymode="TAG">Por Etiqueta</button>
+              <button type="button" data-ymode="MACRO">Macro-Cat.</button>
+              <button type="button" data-ymode="CAT" class="active">Categoría</button>
+              <button type="button" data-ymode="TAG">Etiqueta</button>
+            </div>
+            <div class="segmented" id="multiYearViewMode">
+              <button type="button" data-vmode="YEARS" class="active">Comparativa Años</button>
+              <button type="button" data-vmode="MONTHS">Evolución Mensual (Matriz)</button>
             </div>
             <div class="segmented" id="multiYearPeriodMode">
               <button type="button" data-pmode="FULL" class="active">Año Completo</button>
@@ -633,10 +694,16 @@
           </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-          <span class="pill-muted" id="multiYearCutoffPill">Corte: --</span>
-          <input type="text" id="txtMultiYearDesc" placeholder="Filtrar por descripción (ej. viaje, vuelo, hotel)..." style="min-width:290px;" />
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span class="pill-muted" id="multiYearCutoffPill">Corte: --</span>
+            <span class="pill-muted" id="multiYearMoMHint">Clic en cualquier celda numérica para ver detalle y transacciones</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <select id="selMatrixYear" style="display:none; padding:5px 10px; font-size:12px;" title="Año para la matriz mensual"></select>
+            <input type="text" id="txtMultiYearDesc" placeholder="Filtrar por descripción (ej. viaje, vuelo, hotel)..." style="min-width:270px;" />
+          </div>
         </div>
-        <div class="table-wrap" style="max-height:360px; overflow:auto; margin-top:0;">
+        <div class="table-wrap" style="max-height:400px; overflow:auto; margin-top:0;">
           <table>
             <thead>
               <tr id="theadMultiYear"></tr>
@@ -1032,6 +1099,57 @@
 
 </div>
 
+<!-- PANEL LATERAL DE DRILL-DOWN A TRANSACCIONES -->
+<div class="drawer-backdrop" id="drillDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <div>
+        <span class="badge" id="drawerBadge">DRILL-DOWN</span>
+        <h3 id="drawerTitle" style="margin-top:6px; font-size:18px;">Detalle del Movimiento</h3>
+        <div class="hint" id="drawerSubtitle" style="margin-top:2px;">--</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" id="btnApplyDrillToMainTx" style="font-size:12px;">↙ Filtrar tabla inferior</button>
+        <button type="button" id="btnCloseDrawer" style="font-size:12px;">✕ Cerrar</button>
+      </div>
+    </div>
+
+    <div class="drawer-kpis" id="drawerKpis"></div>
+
+    <div class="drawer-sub-grid">
+      <div class="cf-box" style="margin:0;">
+        <div class="cf-box-title"><span>Top Etiquetas / Subconceptos</span></div>
+        <div id="drawerSubTags" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+      </div>
+      <div class="cf-box" style="margin:0;">
+        <div class="cf-box-title"><span>Top Descripciones / Comercios</span></div>
+        <div id="drawerSubDescs" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+      <strong style="font-size:13px;" id="drawerTxCountLabel">Transacciones (0)</strong>
+      <input type="text" id="txtDrawerSearch" placeholder="Filtrar dentro de esta selección..." style="min-width:240px;" />
+    </div>
+
+    <div class="table-wrap" style="max-height:420px; overflow:auto; margin-top:0;">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Cuenta</th>
+            <th>Categoría</th>
+            <th>Etiqueta</th>
+            <th>Descripción</th>
+            <th class="num">Monto</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyDrawerTx"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <!-- CSV / SHEET MODAL -->
 <div class="modal-backdrop" id="csvModal">
   <div class="modal">
@@ -1161,8 +1279,12 @@ let state = {
   hierType: "GASTO",
   show3pma: true,
   multiYearGroup: "CAT",
+  multiYearView: "YEARS",
   multiYearPeriod: "FULL",
+  matrixYear: "",
   multiYearDesc: "",
+  drawerContext: null,
+  drawerSearch: "",
   search: "",
   txSortField: "fecha",
   txSortDir: "desc",
@@ -1840,6 +1962,139 @@ function compute3PMA(seriesValues) {
     const sum = windowSlice.reduce((acc, v) => acc + (Number(v) || 0), 0);
     return sum / windowSlice.length;
   });
+}
+
+// ==================== PANEL LATERAL DE DRILL-DOWN ====================
+function openDrillDownPanel(ctx) {
+  state.drawerContext = ctx;
+  state.drawerSearch = "";
+  const inp = document.getElementById("txtDrawerSearch");
+  if (inp) inp.value = "";
+  renderDrillDownPanel();
+  document.getElementById("drillDrawer").classList.add("open");
+}
+
+function closeDrillDownPanel() {
+  document.getElementById("drillDrawer").classList.remove("open");
+}
+
+function getDrawerMatchingRows(ctx) {
+  if (!ctx) return [];
+  return state.rows.filter(r => {
+    if (isPatrimonialType(r.tipo)) return false;
+    if (state.account !== "ALL" && r.cuenta !== state.account) return false;
+    if (state.excludedAccounts.has(r.cuenta)) return false;
+    if (ctx.tipo && r.tipo !== ctx.tipo) return false;
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+
+    if (ctx.rowField && ctx.rowValue) {
+      if ((r[ctx.rowField] || "Sin especificar") !== ctx.rowValue) return false;
+    }
+    if (ctx.year) {
+      if (r.year !== Number(ctx.year)) return false;
+    }
+    if (ctx.month) {
+      if (r.month !== Number(ctx.month)) return false;
+    }
+    if (ctx.ytdCutoffMonth) {
+      if (r.month > Number(ctx.ytdCutoffMonth)) return false;
+    }
+    if (ctx.descFilter) {
+      if (!String(r.desc || "").toLowerCase().includes(ctx.descFilter.toLowerCase())) return false;
+    }
+    return true;
+  }).sort((a, b) => b.fecha.localeCompare(a.fecha) || Math.abs(amt(b)) - Math.abs(amt(a)));
+}
+
+function renderDrillDownPanel() {
+  const ctx = state.drawerContext;
+  if (!ctx) return;
+
+  const allMatching = getDrawerMatchingRows(ctx);
+  const q = (state.drawerSearch || "").trim().toLowerCase();
+  const visibleRows = q
+    ? allMatching.filter(r => `${r.fecha} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc}`.toLowerCase().includes(q))
+    : allMatching;
+
+  const isExpense = (ctx.tipo || state.hierType) === "GASTO";
+  const totalVal = allMatching.reduce((s, r) => s + (isExpense ? expenseMag(r) : amt(r)), 0);
+  const avgVal = allMatching.length > 0 ? totalVal / allMatching.length : 0;
+  const maxVal = allMatching.reduce((m, r) => Math.max(m, Math.abs(amt(r))), 0);
+
+  document.getElementById("drawerBadge").textContent = ctx.badge || (isExpense ? "GASTOS" : "INGRESOS");
+  document.getElementById("drawerTitle").textContent = ctx.title || "Detalle de Movimientos";
+  document.getElementById("drawerSubtitle").textContent = `${ctx.subtitle || ""} • Moneda activa: ${state.currency}`;
+
+  let deltaHtml = `<div class="drawer-kpi-val" style="color:var(--text-muted);">—</div>`;
+  let deltaSub = "Sin período base";
+  if (ctx.compareVal !== undefined && ctx.compareVal !== null) {
+    const diff = totalVal - ctx.compareVal;
+    const pct = Math.abs(ctx.compareVal) > 0.005 ? ((diff / Math.abs(ctx.compareVal)) * 100) : null;
+    const cls = isExpense ? (diff > 0 ? "neg" : "pos") : (diff >= 0 ? "pos" : "neg");
+    deltaHtml = `<div class="drawer-kpi-val ${cls}">${fmtSignedMoney(diff)}</div>`;
+    deltaSub = `${pct !== null ? `${pct > 0 ? "+" : ""}${pct.toFixed(1)}% ` : ""}vs ${ctx.compareLabel || "anterior"} (${fmtMoney(ctx.compareVal)})`;
+  }
+
+  document.getElementById("drawerKpis").innerHTML = `
+    <div class="drawer-kpi">
+      <div class="drawer-kpi-lbl">Monto Total (${state.currency})</div>
+      <div class="drawer-kpi-val ${isExpense ? "neg" : "pos"}">${fmtMoney(totalVal)}</div>
+      <div class="hint" style="margin-top:2px;">${allMatching.length} operaciones</div>
+    </div>
+    <div class="drawer-kpi">
+      <div class="drawer-kpi-lbl">Ticket Promedio</div>
+      <div class="drawer-kpi-val">${fmtMoney(avgVal)}</div>
+      <div class="hint" style="margin-top:2px;">Mayor op: ${fmtMoney(maxVal)}</div>
+    </div>
+    <div class="drawer-kpi">
+      <div class="drawer-kpi-lbl">Variación vs. Referencia</div>
+      ${deltaHtml}
+      <div class="hint" style="margin-top:2px;">${deltaSub}</div>
+    </div>
+  `;
+
+  const tagAgg = {};
+  const descAgg = {};
+  allMatching.forEach(r => {
+    const v = isExpense ? expenseMag(r) : amt(r);
+    const t = r.tag || "Sin Etiqueta";
+    const d = (r.desc || "(Sin descripción)").trim();
+    tagAgg[t] = (tagAgg[t] || 0) + v;
+    descAgg[d] = (descAgg[d] || 0) + v;
+  });
+
+  const topTags = Object.entries(tagAgg).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const topDescs = Object.entries(descAgg).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+  document.getElementById("drawerSubTags").innerHTML = topTags.length > 0
+    ? topTags.map(([k, v]) => `<div style="display:flex; justify-content:space-between; gap:8px;">
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtmlCF_(k)}</span>
+        <strong class="${isExpense ? "neg" : "pos"}">${fmtMoney(v)}</strong>
+      </div>`).join("")
+    : `<div class="hint">Sin etiquetas</div>`;
+
+  document.getElementById("drawerSubDescs").innerHTML = topDescs.length > 0
+    ? topDescs.map(([k, v]) => `<div style="display:flex; justify-content:space-between; gap:8px;">
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtmlCF_(k)}">${escapeHtmlCF_(k)}</span>
+        <strong class="${isExpense ? "neg" : "pos"}">${fmtMoney(v)}</strong>
+      </div>`).join("")
+    : `<div class="hint">Sin descripciones</div>`;
+
+  document.getElementById("drawerTxCountLabel").textContent = `Transacciones (${visibleRows.length} de ${allMatching.length})`;
+
+  document.getElementById("tbodyDrawerTx").innerHTML = visibleRows.slice(0, 250).map(r => {
+    const v = isExpense ? expenseMag(r) : amt(r);
+    return `<tr>
+      <td>${r.fecha}</td>
+      <td>${escapeHtmlCF_(r.cuenta)}</td>
+      <td>${escapeHtmlCF_(r.cat)}</td>
+      <td>${escapeHtmlCF_(r.tag)}</td>
+      <td style="max-width:250px; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtmlCF_(r.desc)}">${escapeHtmlCF_(r.desc)}</td>
+      <td class="num ${isExpense ? "neg" : "pos"}">${fmtMoney(v)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin movimientos en este corte</td></tr>`;
 }
 
 function renderAll() {
@@ -3362,14 +3617,17 @@ function renderHierarchySection(rows) {
   const tbody = document.getElementById("tbodyHier");
   tbody.innerHTML = sorted.map(([name, obj]) => {
     const pct = total > 0 ? ((obj.sum / total) * 100).toFixed(1) : "0.0";
+    const avgTicket = obj.ops > 0 ? obj.sum / obj.ops : 0;
     const canDrill = levelKey !== "desc";
+    const attrName = name.replace(/"/g, "&quot;");
     return `<tr>
-      <td class="${canDrill ? "clickable" : ""}" data-val="${name.replace(/"/g, "&quot;")}">${name}</td>
+      <td class="${canDrill ? "clickable" : ""}" data-val="${attrName}" title="${canDrill ? "Clic para bajar un nivel en la jerarquía" : ""}">${name}</td>
       <td class="num">${obj.ops.toLocaleString("es-AR")}</td>
-      <td class="num ${state.hierType === "INGRESO" ? "pos" : "neg"}">${fmtMoney(obj.sum)}</td>
+      <td class="num">${fmtMoney(avgTicket)}</td>
+      <td class="num drill-cell ${state.hierType === "INGRESO" ? "pos" : "neg"}" data-drill-name="${attrName}" title="Clic para abrir panel de transacciones">${fmtMoney(obj.sum)}</td>
       <td class="num">${pct}%</td>
     </tr>`;
-  }).join("") || `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Sin registros para esta selección</td></tr>`;
+  }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sin registros para esta selección</td></tr>`;
 
   tbody.querySelectorAll("td.clickable").forEach(td => {
     td.addEventListener("click", () => {
@@ -3378,6 +3636,23 @@ function renderHierarchySection(rows) {
       else if (levelKey === "cat") { state.cat = val; state.tag = ""; }
       else if (levelKey === "tag") { state.tag = val; }
       renderAll();
+    });
+  });
+
+  tbody.querySelectorAll("td.drill-cell").forEach(td => {
+    td.addEventListener("click", e => {
+      e.stopPropagation();
+      const itemName = td.dataset.drillName;
+      openDrillDownPanel({
+        badge: `${levelTitle.toUpperCase()} · ${state.hierType}`,
+        title: `${itemName} (${getPeriodAndAccountSummary().split("•")[0].trim()})`,
+        subtitle: `Nivel ${levelTitle} · ${state.account === "ALL" ? "Todas las cuentas" : state.account}`,
+        tipo: state.hierType,
+        rowField: levelKey,
+        rowValue: itemName,
+        year: state.year !== "ALL" ? Number(state.year) : null,
+        month: state.month !== "ALL" ? Number(state.month) : null
+      });
     });
   });
 
@@ -3506,6 +3781,25 @@ function renderHierarchyExpenseEvolutionChart() {
     data: { labels, datasets },
     options: {
       responsive: true, maintainAspectRatio: false,
+      onClick: (event, els, chart) => {
+        let idx = -1;
+        if (els && els.length > 0) idx = els[0].index;
+        else {
+          const pts = chart.getElementsAtEventForMode(event, "index", { intersect: false }, true);
+          if (pts && pts.length > 0) idx = pts[0].index;
+        }
+        if (idx >= 0 && targetYms[idx]) {
+          const [yStr, mStr] = targetYms[idx].split("-");
+          openDrillDownPanel({
+            badge: `MES · ${state.hierType}`,
+            title: `${scopeLabel} — ${MONTH_NAMES[Number(mStr) - 1]} ${yStr}`,
+            subtitle: `Evolución mensual (${targetYms[idx]})`,
+            tipo: state.hierType,
+            year: Number(yStr),
+            month: Number(mStr)
+          });
+        }
+      },
       plugins: {
         legend: { labels: { color: textColor } },
         tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
@@ -3609,10 +3903,19 @@ function renderMultiYearComparator() {
   const titleEl = document.getElementById("multiYearTitle");
   const subEl = document.getElementById("multiYearSubtitle");
   const cutoffPill = document.getElementById("multiYearCutoffPill");
+  const selMatYear = document.getElementById("selMatrixYear");
   if (!thead || !tbody || !tfoot) return;
 
+  const isExpense = state.hierType === "GASTO";
   const currLabel = state.currency === "ARS" ? "ARS ($)" : "USD (US$)";
-  if (titleEl) titleEl.textContent = `Comparador Multianual por Categoría / Etiqueta (${state.currency})`;
+  const groupField = state.multiYearGroup === "MACRO" ? "macro" : (state.multiYearGroup === "TAG" ? "tag" : "cat");
+  const groupLabel = state.multiYearGroup === "MACRO" ? "Macro-Categoría" : (state.multiYearGroup === "TAG" ? "Etiqueta" : "Categoría");
+
+  if (titleEl) {
+    titleEl.textContent = state.multiYearView === "MONTHS"
+      ? `Evolución Mensual por ${groupLabel} (${state.currency})`
+      : `Comparador Multianual por ${groupLabel} (${state.currency})`;
+  }
 
   const descQ = (state.multiYearDesc || "").trim().toLowerCase();
   const baseRows = state.rows.filter(r => {
@@ -3629,7 +3932,7 @@ function renderMultiYearComparator() {
 
   const years = [...new Set(baseRows.map(r => r.year))].sort((a, b) => a - b);
   if (years.length === 0) {
-    thead.innerHTML = `<th>Concepto</th><th>Total ${state.currency}</th>`;
+    thead.innerHTML = `<th>${groupLabel}</th><th>Total ${state.currency}</th>`;
     tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Sin datos para la selección actual</td></tr>`;
     tfoot.innerHTML = "";
     if (cutoffPill) cutoffPill.textContent = "Corte: Sin datos";
@@ -3641,39 +3944,168 @@ function renderMultiYearComparator() {
   const maxMonthInRef = monthsInRefYear.length > 0 ? Math.max(...monthsInRefYear) : 12;
   const cutoffMonth = state.month !== "ALL" ? Number(state.month) : maxMonthInRef;
 
+  if (selMatYear) {
+    selMatYear.style.display = state.multiYearView === "MONTHS" ? "inline-block" : "none";
+    const sortedDescYears = [...years].sort((a, b) => b - a);
+    selMatYear.innerHTML = sortedDescYears.map(y => `<option value="${y}">${y}</option>`).join("");
+    if (!state.matrixYear || !years.includes(Number(state.matrixYear))) {
+      state.matrixYear = String(refYear);
+    }
+    selMatYear.value = String(state.matrixYear);
+  }
+
+  const getRowMag = r => {
+    const rawVal = amt(r);
+    return isExpense ? -rawVal : rawVal;
+  };
+
+  if (state.multiYearView === "MONTHS") {
+    const matYear = Number(state.matrixYear || refYear);
+    const matRows = baseRows.filter(r => r.year === matYear);
+    const activeMonths = state.multiYearPeriod === "YTD"
+      ? MONTHS_CHRONOLOGICAL.filter(m => m.num <= cutoffMonth)
+      : MONTHS_CHRONOLOGICAL;
+
+    if (subEl) {
+      subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} mes a mes en ${matYear} (${currLabel}) • Clic en celda para abrir transacciones`;
+    }
+    if (cutoffPill) {
+      cutoffPill.textContent = state.multiYearPeriod === "YTD"
+        ? `Año ${matYear} · YTD Ene–${MONTH_SHORT[cutoffMonth - 1]} • ${state.currency}`
+        : `Año ${matYear} · Todos los meses • ${state.currency}`;
+    }
+
+    thead.innerHTML = `
+      <th>${groupLabel}</th>
+      <th class="num">Ops</th>
+      ${activeMonths.map(m => `<th class="num">${m.short}</th>`).join("")}
+      <th class="num">Total ${matYear}</th>
+      <th class="num">Prom./Mes</th>
+    `;
+
+    const map = new Map();
+    matRows.forEach(r => {
+      const g = r[groupField] || "Sin especificar";
+      if (!map.has(g)) {
+        const byM = {};
+        for (let m = 1; m <= 12; m++) byM[m] = 0;
+        map.set(g, { name: g, byM, ops: 0, total: 0 });
+      }
+      const entry = map.get(g);
+      const mag = getRowMag(r);
+      entry.byM[r.month] = (entry.byM[r.month] || 0) + mag;
+      entry.ops += 1;
+      if (state.multiYearPeriod !== "YTD" || r.month <= cutoffMonth) {
+        entry.total += mag;
+      }
+    });
+
+    const ordered = [...map.values()].sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+    const maxCellMag = ordered.reduce((m, item) => {
+      const rowMax = activeMonths.reduce((rm, mo) => Math.max(rm, Math.abs(item.byM[mo.num] || 0)), 0);
+      return Math.max(m, rowMax);
+    }, 0) || 1;
+
+    const colMonthTotals = {};
+    activeMonths.forEach(m => { colMonthTotals[m.num] = 0; });
+    let grandTotal = 0;
+    let grandOps = 0;
+
+    tbody.innerHTML = ordered.map(item => {
+      grandOps += item.ops;
+      grandTotal += item.total;
+      const avgMo = activeMonths.length > 0 ? item.total / activeMonths.length : 0;
+
+      const monthCellsHtml = activeMonths.map(m => {
+        const val = item.byM[m.num] || 0;
+        colMonthTotals[m.num] += val;
+        const intensity = Math.min(0.28, (Math.abs(val) / maxCellMag) * 0.28);
+        const bgStyle = Math.abs(val) > 0.005
+          ? `style="background:${isExpense ? `rgba(244, 63, 94, ${intensity.toFixed(3)})` : `rgba(16, 185, 129, ${intensity.toFixed(3)})`};"`
+          : "";
+        return `<td class="num matrix-heat-cell" ${bgStyle}
+          data-mname="${item.name.replace(/"/g, "&quot;")}" data-myear="${matYear}" data-mnum="${m.num}"
+          title="Ver transacciones de ${item.name} en ${m.name} ${matYear}">
+          ${Math.abs(val) > 0.005 ? formatCompAmount(val) : `<span style="color:var(--text-muted);">—</span>`}
+        </td>`;
+      }).join("");
+
+      return `<tr>
+        <td><strong>${item.name}</strong></td>
+        <td class="num">${item.ops}</td>
+        ${monthCellsHtml}
+        <td class="num drill-cell" data-mname="${item.name.replace(/"/g, "&quot;")}" data-myear="${matYear}"
+          title="Ver todas las transacciones de ${item.name} en ${matYear}"><strong>${formatCompAmount(item.total)}</strong></td>
+        <td class="num" style="color:var(--text-muted);">${formatCompAmount(avgMo)}</td>
+      </tr>`;
+    }).join("");
+
+    tfoot.innerHTML = `
+      <tr>
+        <td>TOTAL ${matYear}</td>
+        <td class="num">${grandOps}</td>
+        ${activeMonths.map(m => `<td class="num">${formatCompAmount(colMonthTotals[m.num])}</td>`).join("")}
+        <td class="num"><strong>${formatCompAmount(grandTotal)}</strong></td>
+        <td class="num">${formatCompAmount(activeMonths.length > 0 ? grandTotal / activeMonths.length : 0)}</td>
+      </tr>
+    `;
+
+    tbody.querySelectorAll("td.matrix-heat-cell, td.drill-cell").forEach(td => {
+      td.addEventListener("click", () => {
+        const mName = td.dataset.mname;
+        const yNum = Number(td.dataset.myear);
+        const mNum = td.dataset.mnum ? Number(td.dataset.mnum) : null;
+        openDrillDownPanel({
+          badge: mNum ? `MES · ${state.hierType}` : `AÑO ${yNum} · ${state.hierType}`,
+          title: mNum ? `${mName} — ${MONTH_NAMES[mNum - 1]} ${yNum}` : `${mName} — Año ${yNum}`,
+          subtitle: `${groupLabel}: ${mName}${descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : ""}`,
+          tipo: state.hierType,
+          rowField: groupField,
+          rowValue: mName,
+          year: yNum,
+          month: mNum,
+          ytdCutoffMonth: !mNum && state.multiYearPeriod === "YTD" ? cutoffMonth : null,
+          descFilter: descQ || null
+        });
+      });
+    });
+    return;
+  }
+
+  // Vista Comparativa Multianual (Año Completo o YTD)
   const filteredRows = baseRows.filter(r => {
     if (state.multiYearPeriod === "YTD") return r.month <= cutoffMonth;
     return true;
   });
 
-  const groupKey = r => state.multiYearGroup === "TAG" ? (r.tag || "Sin Etiqueta") : (r.cat || "Sin Categoría");
-  const groupLabel = state.multiYearGroup === "TAG" ? "Etiqueta" : "Categoría";
-
   const map = new Map();
   filteredRows.forEach(r => {
-    const g = groupKey(r);
+    const g = r[groupField] || "Sin especificar";
     if (!map.has(g)) {
       const byY = {};
-      years.forEach(y => { byY[y] = 0; });
-      map.set(g, { name: g, byY, total: 0 });
+      const opsByY = {};
+      years.forEach(y => { byY[y] = 0; opsByY[y] = 0; });
+      map.set(g, { name: g, byY, opsByY, total: 0, totalOps: 0 });
     }
     const entry = map.get(g);
-    const rawVal = amt(r);
-    const mag = state.hierType === "GASTO" ? -rawVal : rawVal;
+    const mag = getRowMag(r);
     entry.byY[r.year] = (entry.byY[r.year] || 0) + mag;
+    entry.opsByY[r.year] = (entry.opsByY[r.year] || 0) + 1;
     entry.total += mag;
+    entry.totalOps += 1;
   });
 
   const ordered = [...map.values()].sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
   const lastYear = years[years.length - 1];
   const prevYear = years.length >= 2 ? years[years.length - 2] : null;
+  const ytdSuffix = state.multiYearPeriod === "YTD" ? ` (Ene–${MONTH_SHORT[cutoffMonth - 1]})` : "";
 
   if (subEl) {
     const modeTxt = state.multiYearPeriod === "YTD"
       ? `YTD (Enero a ${MONTH_NAMES[cutoffMonth - 1]})`
       : "Año Completo";
     const descTxt = descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : "";
-    subEl.textContent = `${state.hierType === "GASTO" ? "Gastos Netos" : "Ingresos"} en ${currLabel} • ${modeTxt}${descTxt}`;
+    subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} en ${currLabel} • ${modeTxt}${descTxt} • Clic en celda para abrir transacciones`;
   }
   if (cutoffPill) {
     cutoffPill.textContent = state.multiYearPeriod === "YTD"
@@ -3681,58 +4113,86 @@ function renderMultiYearComparator() {
       : `Ventana: Año calendario completo • ${state.currency}`;
   }
 
-  const varHeader = prevYear ? `<th class="num">Var. ${lastYear} vs ${prevYear}</th>` : "";
+  const varHeader = prevYear ? `<th class="num">Var. ${lastYear} vs ${prevYear}${ytdSuffix}</th>` : "";
   thead.innerHTML = `
     <th>${groupLabel}</th>
-    ${years.map(y => `<th class="num">${y}</th>`).join("")}
+    ${years.map(y => `<th class="num">${y}${ytdSuffix}</th>`).join("")}
     <th class="num">Total ${state.currency}</th>
+    <th class="num">Ticket Prom.</th>
     ${varHeader}
   `;
 
   const yearTotals = {};
-  years.forEach(y => { yearTotals[y] = 0; });
+  const yearOpsTotals = {};
+  years.forEach(y => { yearTotals[y] = 0; yearOpsTotals[y] = 0; });
   let grandTotal = 0;
+  let grandOps = 0;
 
   tbody.innerHTML = ordered.map(item => {
     let rowTotal = 0;
+    let rowOps = 0;
+    const attrName = item.name.replace(/"/g, "&quot;");
+
     const yearCells = years.map(y => {
       const val = item.byY[y] || 0;
+      const opsY = item.opsByY[y] || 0;
       yearTotals[y] += val;
+      yearOpsTotals[y] += opsY;
       rowTotal += val;
-      return `<td class="num">${formatCompAmount(val)}</td>`;
+      rowOps += opsY;
+      const prevY = years[years.indexOf(y) - 1];
+      let yoySub = "";
+      if (prevY && Math.abs(item.byY[prevY] || 0) > 0.005) {
+        const diffY = val - (item.byY[prevY] || 0);
+        const pctY = (diffY / Math.abs(item.byY[prevY])) * 100;
+        const cCls = isExpense ? (diffY > 0 ? "neg" : "pos") : (diffY >= 0 ? "pos" : "neg");
+        yoySub = `<span class="sub-delta ${cCls}">${pctY > 0 ? "+" : ""}${pctY.toFixed(0)}% (${fmtSignedMoney(diffY)})</span>`;
+      }
+      return `<td class="num drill-cell" data-dname="${attrName}" data-dyear="${y}" title="Ver transacciones de ${attrName} en ${y}${ytdSuffix}">
+        ${formatCompAmount(val)}
+        <span class="sub-delta" style="color:var(--text-muted);">${opsY} ops</span>
+        ${yoySub}
+      </td>`;
     }).join("");
 
     grandTotal += rowTotal;
+    grandOps += rowOps;
+    const avgTicket = rowOps > 0 ? rowTotal / rowOps : 0;
+
     let varCell = "";
     if (prevYear) {
       const vLast = item.byY[lastYear] || 0;
       const vPrev = item.byY[prevYear] || 0;
-      if (vPrev !== 0) {
-        const pct = ((vLast - vPrev) / Math.abs(vPrev)) * 100;
-        const cls = pct > 0 ? (state.hierType === "GASTO" ? "neg" : "pos") : (pct < 0 ? (state.hierType === "GASTO" ? "pos" : "neg") : "");
-        varCell = `<td class="num ${cls}">${pct > 0 ? "+" : ""}${pct.toFixed(1)}%</td>`;
+      const diffAbs = vLast - vPrev;
+      if (Math.abs(vPrev) > 0.005) {
+        const pct = (diffAbs / Math.abs(vPrev)) * 100;
+        const cls = pct > 0 ? (isExpense ? "neg" : "pos") : (pct < 0 ? (isExpense ? "pos" : "neg") : "");
+        varCell = `<td class="num ${cls}">${pct > 0 ? "+" : ""}${pct.toFixed(1)}%<span class="sub-delta">${fmtSignedMoney(diffAbs)}</span></td>`;
       } else {
-        varCell = `<td class="num" style="color:var(--text-muted);">—</td>`;
+        varCell = `<td class="num ${diffAbs > 0 ? (isExpense ? "neg" : "pos") : ""}">${Math.abs(diffAbs) > 0.005 ? fmtSignedMoney(diffAbs) : "—"}</td>`;
       }
     }
 
     return `<tr>
       <td><strong>${item.name}</strong></td>
       ${yearCells}
-      <td class="num"><strong>${formatCompAmount(rowTotal)}</strong></td>
+      <td class="num drill-cell" data-dname="${attrName}" title="Ver todas las transacciones de ${attrName} en la ventana"><strong>${formatCompAmount(rowTotal)}</strong></td>
+      <td class="num" style="color:var(--text-muted);">${formatCompAmount(avgTicket)}</td>
       ${varCell}
     </tr>`;
   }).join("");
 
-  const totYearCells = years.map(y => `<td class="num"><strong>${formatCompAmount(yearTotals[y])}</strong></td>`).join("");
+  const totYearCells = years.map(y => `<td class="num"><strong>${formatCompAmount(yearTotals[y])}</strong><span class="sub-delta" style="color:var(--text-muted);">${yearOpsTotals[y]} ops</span></td>`).join("");
+  const grandAvg = grandOps > 0 ? grandTotal / grandOps : 0;
   let totVarCell = "";
   if (prevYear) {
     const tLast = yearTotals[lastYear] || 0;
     const tPrev = yearTotals[prevYear] || 0;
-    if (tPrev !== 0) {
-      const pct = ((tLast - tPrev) / Math.abs(tPrev)) * 100;
-      const cls = pct > 0 ? (state.hierType === "GASTO" ? "neg" : "pos") : (pct < 0 ? (state.hierType === "GASTO" ? "pos" : "neg") : "");
-      totVarCell = `<td class="num ${cls}"><strong>${pct > 0 ? "+" : ""}${pct.toFixed(1)}%</strong></td>`;
+    const tDiff = tLast - tPrev;
+    if (Math.abs(tPrev) > 0.005) {
+      const pct = (tDiff / Math.abs(tPrev)) * 100;
+      const cls = pct > 0 ? (isExpense ? "neg" : "pos") : (pct < 0 ? (isExpense ? "pos" : "neg") : "");
+      totVarCell = `<td class="num ${cls}"><strong>${pct > 0 ? "+" : ""}${pct.toFixed(1)}%</strong><span class="sub-delta">${fmtSignedMoney(tDiff)}</span></td>`;
     } else {
       totVarCell = `<td class="num">—</td>`;
     }
@@ -3743,9 +4203,40 @@ function renderMultiYearComparator() {
       <td>TOTAL</td>
       ${totYearCells}
       <td class="num"><strong>${formatCompAmount(grandTotal)}</strong></td>
+      <td class="num">${formatCompAmount(grandAvg)}</td>
       ${totVarCell}
     </tr>
   `;
+
+  tbody.querySelectorAll("td.drill-cell").forEach(td => {
+    td.addEventListener("click", () => {
+      const dName = td.dataset.dname;
+      const dYear = td.dataset.dyear ? Number(td.dataset.dyear) : null;
+      const prevY = dYear ? years[years.indexOf(dYear) - 1] : null;
+      let compareVal = null;
+      let compareLabel = "";
+      if (prevY) {
+        const itemObj = ordered.find(o => o.name === dName);
+        if (itemObj) {
+          compareVal = itemObj.byY[prevY] || 0;
+          compareLabel = `${prevY}${ytdSuffix}`;
+        }
+      }
+      openDrillDownPanel({
+        badge: dYear ? `AÑO ${dYear}${ytdSuffix} · ${state.hierType}` : `MULTIANUAL · ${state.hierType}`,
+        title: dYear ? `${dName} — ${dYear}${ytdSuffix}` : `${dName} — Todos los años${ytdSuffix}`,
+        subtitle: `${groupLabel}: ${dName}${descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : ""}`,
+        tipo: state.hierType,
+        rowField: groupField,
+        rowValue: dName,
+        year: dYear,
+        ytdCutoffMonth: state.multiYearPeriod === "YTD" ? cutoffMonth : null,
+        descFilter: descQ || null,
+        compareVal,
+        compareLabel
+      });
+    });
+  });
 }
 
 function renderTransactionsTable(rows) {
@@ -3937,168 +4428,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  document.querySelectorAll(".tab-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const targetTab = btn.dataset.tab;
-      state.activeTab = targetTab;
-      document.querySelectorAll(".tab-btn").forEach(b => {
-        const isAct = b.dataset.tab === targetTab;
-        b.classList.toggle("active", isAct);
-        b.setAttribute("aria-selected", isAct ? "true" : "false");
-      });
-      document.getElementById("panel-flow").classList.toggle("active", targetTab === "flow");
-      document.getElementById("panel-cashflow").classList.toggle("active", targetTab === "cashflow");
-      document.getElementById("panel-statement").classList.toggle("active", targetTab === "statement");
-      document.getElementById("panel-reconciliation").classList.toggle("active", targetTab === "reconciliation");
-      document.getElementById("activeTabHint").textContent = targetTab === "flow"
-        ? "Vista operativa: Ingresos y Gastos (por fecha)"
-        : (targetTab === "cashflow"
-          ? "Cash Flow: Flujo de fondos por cuenta (ARS / USD), transferencias y huérfanas (por fecha)"
-          : (targetTab === "statement"
-            ? "Extracto Mensual: Filtrado por Columna M (Período) y Cuenta"
-            : "Reconciliación: Control Saldos v2 (3M / 6M) en moneda original (ARS / USD)"));
-      renderAll();
-    });
-  });
-
-  document.getElementById("selCfPeriodo").addEventListener("change", e => {
-    state.cfPeriodo = e.target.value;
-    const ymFechaActivo = state.cfPeriodo !== "GLOBAL"
-      ? state.cfPeriodo
-      : (state.year !== "ALL" && state.month !== "ALL"
-        ? `${state.year}-${String(Number(state.month)).padStart(2, "0")}`
-        : "");
-    renderCashFlowSection(state.rows, ymFechaActivo);
-  });
-
-  document.getElementById("selStmtPeriodo").addEventListener("change", e => {
-    state.stmtPeriodo = e.target.value;
-    state.stmtCat = "";
-    state.stmtTag = "";
-    renderStatementTab();
-  });
-
-  document.getElementById("selStmtCuenta").addEventListener("change", e => {
-    state.stmtCuenta = e.target.value;
-    state.stmtCat = "";
-    state.stmtTag = "";
-    renderStatementTab();
-  });
-
-  document.querySelectorAll("#stmtCurrencyToggle button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#stmtCurrencyToggle button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.stmtCurrency = btn.dataset.scurr;
-      state.stmtCat = "";
-      state.stmtTag = "";
-      renderStatementTab();
-    });
-  });
-
-  document.getElementById("selStmtTipo").addEventListener("change", e => {
-    state.stmtTipo = e.target.value;
-    state.stmtCat = "";
-    state.stmtTag = "";
-    renderStatementTab();
-  });
-
-  document.getElementById("txtStmtSearch").addEventListener("input", e => {
-    state.stmtSearch = e.target.value;
-    renderStatementTab();
-  });
-
-  document.getElementById("btnClearStmtCat").addEventListener("click", () => {
-    state.stmtCat = "";
-    state.stmtTag = "";
-    renderStatementTab();
-  });
-
-  document.getElementById("btnClearStmtTag").addEventListener("click", () => {
-    state.stmtTag = "";
-    renderStatementTab();
-  });
-
-  document.getElementById("btnResetStmtFilters").addEventListener("click", () => {
-    state.stmtCat = "";
-    state.stmtTag = "";
-    state.stmtSearch = "";
-    state.stmtTipo = "GASTO";
-    document.getElementById("selStmtTipo").value = "GASTO";
-    document.getElementById("txtStmtSearch").value = "";
-    renderStatementTab();
-  });
-
-  document.getElementById("thStmtSortDate").addEventListener("click", () => {
-    if (state.stmtSortField === "fecha") {
-      state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
-    } else {
-      state.stmtSortField = "fecha";
-      state.stmtSortDir = "desc";
-    }
-    renderStatementTab();
-  });
-
-  document.getElementById("thStmtSortAmt").addEventListener("click", () => {
-    if (state.stmtSortField === "monto") {
-      state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
-    } else {
-      state.stmtSortField = "monto";
-      state.stmtSortDir = "desc";
-    }
-    renderStatementTab();
-  });
-
-  document.querySelectorAll("#recStatusFilter button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.recFilter = btn.dataset.rfilter;
-      renderReconciliationTab();
-    });
-  });
-
-  document.getElementById("txtRecSearch").addEventListener("input", e => {
-    state.recSearch = e.target.value;
-    renderReconciliationTab();
-  });
-
-  document.getElementById("btnOpenRecDiffModal").addEventListener("click", openRecDiffModal);
-  document.getElementById("btnCloseRecDiffModal").addEventListener("click", () => {
-    document.getElementById("recDiffModal").classList.remove("open");
-  });
-  document.getElementById("btnSaveRecDiff").addEventListener("click", () => {
-    const acc = document.getElementById("recModalAccount").value;
-    const ym = document.getElementById("recModalYm").value;
-    const dArs = parseFloat(document.getElementById("recModalDiffArs").value) || 0;
-    const dUsd = parseFloat(document.getElementById("recModalDiffUsd").value) || 0;
-    if (acc && ym) {
-      const key = `${acc}||${ym}`;
-      if (Math.abs(dArs) < 0.0001 && Math.abs(dUsd) < 0.0001) {
-        delete state.manualRecDiffs[key];
-      } else {
-        state.manualRecDiffs[key] = { ars: dArs, usd: dUsd };
-      }
-      saveManualDiffs(state.manualRecDiffs);
-      document.getElementById("recDiffModal").classList.remove("open");
-      renderReconciliationTab();
-    }
-  });
-  document.getElementById("btnClearRecDiffs").addEventListener("click", () => {
-    state.manualRecDiffs = {};
-    saveManualDiffs({});
-    document.getElementById("recModalDiffArs").value = 0;
-    document.getElementById("recModalDiffUsd").value = 0;
-    document.getElementById("recDiffModal").classList.remove("open");
-    renderReconciliationTab();
-  });
-
-  document.getElementById("btnTheme").addEventListener("click", () => {
-    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem(STORAGE_THEME_KEY, next);
-    renderAll();
-  });
+  // Tabs navigation
+  const tabHints = {
+    flow: "Vista operativa: Ingresos, Gastos, Ahorro y Tendencia (3PMA)",
+    cashflow: "Liquidez por cuenta (Genera / Consume FF), balance de transferencias y auditoría",
+    statement: "Extracto mensual filtrado por Período (Columna M) y Cuenta (resúmenes / tarjetas)",
+    reconciliation: "Semáforo de cuentas, diferencias en moneda original (ARS / USD) y matriz 6M (prioridad 3M)"
+  };
 
   document.querySelectorAll("#currencyToggle button").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -4106,15 +4442,39 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.classList.add("active");
       state.currency = btn.dataset.curr;
       renderAll();
+      if (document.getElementById("drillDrawer").classList.contains("open")) {
+        renderDrillDownPanel();
+      }
     });
   });
 
-  document.querySelectorAll("#evoModeToggle button").forEach(btn => {
+  document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#evoModeToggle button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.evoMode = btn.dataset.mode;
-      renderEvolutionChart();
+      const targetTab = btn.dataset.tab;
+      state.activeTab = targetTab;
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const active = b.dataset.tab === targetTab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach(p => {
+        p.classList.toggle("active", p.id === `panel-${targetTab}`);
+      });
+      const hintEl = document.getElementById("activeTabHint");
+      if (hintEl) hintEl.textContent = tabHints[targetTab] || "";
+
+      if (targetTab === "flow") {
+        setTimeout(() => {
+          if (charts.evo) charts.evo.resize();
+          if (charts.macro) charts.macro.resize();
+          if (charts.hier) charts.hier.resize();
+          if (charts.hierEvo) charts.hierEvo.resize();
+        }, 30);
+      } else if (targetTab === "statement") {
+        renderStatementTab();
+      } else if (targetTab === "reconciliation") {
+        renderReconciliationTab();
+      }
     });
   });
 
@@ -4123,40 +4483,185 @@ document.addEventListener("DOMContentLoaded", () => {
     populateGlobalSelectors();
     renderAll();
   });
-
   document.getElementById("selMonth").addEventListener("change", e => {
     state.month = e.target.value;
     renderAll();
   });
-
   document.getElementById("selAccount").addEventListener("change", e => {
     state.account = e.target.value;
-    if (e.target.value !== "ALL") {
-      state.stmtCuenta = e.target.value;
-      const selC = document.getElementById("selStmtCuenta");
-      if (selC) selC.value = e.target.value;
-    }
+    if (state.account !== "ALL") state.stmtCuenta = state.account;
     renderAll();
   });
-
   document.getElementById("selScope").addEventListener("change", e => {
     state.scope = e.target.value;
     renderAll();
   });
 
-  const menu = document.getElementById("excludeMenu");
-  document.getElementById("btnExcludeToggle").addEventListener("click", () => menu.classList.toggle("open"));
-  document.getElementById("btnExcludeClose").addEventListener("click", () => menu.classList.remove("open"));
+  document.getElementById("selCfPeriodo").addEventListener("change", e => {
+    state.cfPeriodo = e.target.value;
+    renderAll();
+  });
+
+  // Statement controls
+  document.getElementById("selStmtPeriodo").addEventListener("change", e => {
+    state.stmtPeriodo = e.target.value;
+    state.stmtCat = "";
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+  document.getElementById("selStmtCuenta").addEventListener("change", e => {
+    state.stmtCuenta = e.target.value;
+    state.stmtCat = "";
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+  document.querySelectorAll("#stmtCurrencyToggle button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#stmtCurrencyToggle button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.stmtCurrency = btn.dataset.scurr;
+      renderStatementTab();
+    });
+  });
+  document.getElementById("selStmtTipo").addEventListener("change", e => {
+    state.stmtTipo = e.target.value;
+    state.stmtCat = "";
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+  document.getElementById("btnClearStmtCat").addEventListener("click", () => {
+    state.stmtCat = "";
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+  document.getElementById("btnClearStmtTag").addEventListener("click", () => {
+    state.stmtTag = "";
+    renderStatementTab();
+  });
+  document.getElementById("btnResetStmtFilters").addEventListener("click", () => {
+    state.stmtCat = "";
+    state.stmtTag = "";
+    state.stmtSearch = "";
+    const inp = document.getElementById("txtStmtSearch");
+    if (inp) inp.value = "";
+    renderStatementTab();
+  });
+  document.getElementById("txtStmtSearch").addEventListener("input", e => {
+    state.stmtSearch = e.target.value;
+    renderStatementTab();
+  });
+  document.getElementById("thStmtSortDate").addEventListener("click", () => {
+    if (state.stmtSortField === "fecha") state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
+    else { state.stmtSortField = "fecha"; state.stmtSortDir = "desc"; }
+    renderStatementTab();
+  });
+  document.getElementById("thStmtSortAmt").addEventListener("click", () => {
+    if (state.stmtSortField === "monto") state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
+    else { state.stmtSortField = "monto"; state.stmtSortDir = "desc"; }
+    renderStatementTab();
+  });
+
+  // Reconciliation controls
+  document.querySelectorAll("#recStatusFilter button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.recFilter = btn.dataset.rfilter;
+      renderReconciliationTab();
+    });
+  });
+  document.getElementById("txtRecSearch").addEventListener("input", e => {
+    state.recSearch = e.target.value;
+    renderReconciliationTab();
+  });
+  document.getElementById("btnOpenRecDiffModal").addEventListener("click", openRecDiffModal);
+  document.getElementById("btnCloseRecDiffModal").addEventListener("click", () => {
+    document.getElementById("recDiffModal").classList.remove("open");
+  });
+  document.getElementById("btnSaveRecDiff").addEventListener("click", () => {
+    const acc = document.getElementById("recModalAccount").value;
+    const ym = document.getElementById("recModalYm").value;
+    const ars = parseFloat(document.getElementById("recModalDiffArs").value) || 0;
+    const usd = parseFloat(document.getElementById("recModalDiffUsd").value) || 0;
+    if (!acc || !ym) return;
+    const key = `${acc}||${ym}`;
+    if (Math.abs(ars) < 0.005 && Math.abs(usd) < 0.005) {
+      delete state.manualRecDiffs[key];
+    } else {
+      state.manualRecDiffs[key] = { ars, usd };
+    }
+    saveManualDiffs(state.manualRecDiffs);
+    document.getElementById("recDiffModal").classList.remove("open");
+    renderReconciliationTab();
+  });
+  document.getElementById("btnClearRecDiffs").addEventListener("click", () => {
+    state.manualRecDiffs = {};
+    saveManualDiffs({});
+    document.getElementById("recDiffModal").classList.remove("open");
+    renderReconciliationTab();
+  });
+
+  // Multi-select exclude dropdown
+  const btnExToggle = document.getElementById("btnExcludeToggle");
+  const exMenu = document.getElementById("excludeMenu");
+  btnExToggle.addEventListener("click", e => { e.stopPropagation(); exMenu.classList.toggle("open"); });
+  document.addEventListener("click", () => exMenu.classList.remove("open"));
+  exMenu.addEventListener("click", e => e.stopPropagation());
+  document.getElementById("btnExcludeClose").addEventListener("click", () => exMenu.classList.remove("open"));
   document.getElementById("btnExcludeClear").addEventListener("click", () => {
     state.excludedAccounts.clear();
-    menu.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
+    exMenu.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
     updateExcludeLabel();
     renderAll();
   });
-  document.addEventListener("click", e => {
-    if (!document.getElementById("excludeWrap").contains(e.target)) menu.classList.remove("open");
+
+  // Reset filters
+  document.getElementById("btnResetFilters").addEventListener("click", () => {
+    state.year = "ALL"; state.month = "ALL"; state.account = "ALL";
+    state.excludedAccounts.clear(); state.scope = "ALL";
+    state.cfPeriodo = "GLOBAL";
+    state.macro = ""; state.cat = ""; state.tag = ""; state.search = "";
+    state.multiYearDesc = "";
+    document.getElementById("txtSearch").value = "";
+    const myDesc = document.getElementById("txtMultiYearDesc");
+    if (myDesc) myDesc.value = "";
+    populateGlobalSelectors();
+    renderAll();
   });
 
+  // 3PMA toggles
+  const sync3pmaButtons = () => {
+    const bEvo = document.getElementById("btnToggle3pmaEvo");
+    const bHier = document.getElementById("btnToggle3pmaHier");
+    [bEvo, bHier].forEach(b => {
+      if (!b) return;
+      b.classList.toggle("active", state.show3pma);
+      b.textContent = state.show3pma ? "3PMA: ON" : "3PMA: OFF";
+    });
+  };
+  document.getElementById("btnToggle3pmaEvo").addEventListener("click", () => {
+    state.show3pma = !state.show3pma;
+    sync3pmaButtons();
+    renderEvolutionChart();
+  });
+  document.getElementById("btnToggle3pmaHier").addEventListener("click", () => {
+    state.show3pma = !state.show3pma;
+    sync3pmaButtons();
+    renderHierarchyExpenseEvolutionChart();
+  });
+
+  // Evolution mode
+  document.querySelectorAll("#evoModeToggle button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#evoModeToggle button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.evoMode = btn.dataset.mode;
+      renderEvolutionChart();
+      renderHierarchyExpenseEvolutionChart();
+    });
+  });
+
+  // Hierarchy selectors
   document.getElementById("selMacro").addEventListener("change", e => {
     state.macro = e.target.value; state.cat = ""; state.tag = ""; renderAll();
   });
@@ -4173,137 +4678,129 @@ document.addEventListener("DOMContentLoaded", () => {
     state.macro = ""; state.cat = ""; state.tag = ""; renderAll();
   });
 
-  document.getElementById("btnResetFilters").addEventListener("click", () => {
-    state.month = "ALL";
-    state.account = "ALL";
-    state.excludedAccounts.clear();
-    state.scope = "ALL";
-    state.cfPeriodo = "GLOBAL";
-    state.cfVentanaDias = 7;
-    state.recFilter = "ALL";
-    state.macro = "";
-    state.cat = "";
-    state.tag = "";
-    state.search = "";
-    state.recSearch = "";
-    state.multiYearDesc = "";
-    state.multiYearGroup = "CAT";
-    state.multiYearPeriod = "FULL";
-    document.getElementById("selScope").value = "ALL";
-    document.getElementById("selCfVentanaDias").value = "7";
-    document.getElementById("txtSearch").value = "";
-    document.getElementById("txtRecSearch").value = "";
-    const descInp = document.getElementById("txtMultiYearDesc");
-    if (descInp) descInp.value = "";
-    document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.toggle("active", b.dataset.ymode === "CAT"));
-    document.querySelectorAll("#multiYearPeriodMode button").forEach(b => b.classList.toggle("active", b.dataset.pmode === "FULL"));
-    document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.toggle("active", b.dataset.rfilter === "ALL"));
+  // Multi-year comparator controls
+  document.querySelectorAll("#multiYearGroupMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.multiYearGroup = btn.dataset.ymode;
+      renderMultiYearComparator();
+    });
+  });
+  document.querySelectorAll("#multiYearViewMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#multiYearViewMode button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.multiYearView = btn.dataset.vmode;
+      renderMultiYearComparator();
+    });
+  });
+  document.querySelectorAll("#multiYearPeriodMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#multiYearPeriodMode button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.multiYearPeriod = btn.dataset.pmode;
+      renderMultiYearComparator();
+    });
+  });
+  document.getElementById("selMatrixYear").addEventListener("change", e => {
+    state.matrixYear = e.target.value;
+    renderMultiYearComparator();
+  });
+  document.getElementById("txtMultiYearDesc").addEventListener("input", e => {
+    state.multiYearDesc = e.target.value;
+    renderMultiYearComparator();
+  });
+
+  // Drill-down drawer controls
+  document.getElementById("btnCloseDrawer").addEventListener("click", closeDrillDownPanel);
+  document.getElementById("drillDrawer").addEventListener("click", e => {
+    if (e.target.id === "drillDrawer") closeDrillDownPanel();
+  });
+  document.getElementById("txtDrawerSearch").addEventListener("input", e => {
+    state.drawerSearch = e.target.value;
+    renderDrillDownPanel();
+  });
+  document.getElementById("btnApplyDrillToMainTx").addEventListener("click", () => {
+    const ctx = state.drawerContext;
+    if (!ctx) return;
+    if (ctx.year) state.year = String(ctx.year);
+    if (ctx.month) state.month = String(ctx.month);
+    if (ctx.rowField === "macro") state.macro = ctx.rowValue;
+    else if (ctx.rowField === "cat") state.cat = ctx.rowValue;
+    else if (ctx.rowField === "tag") state.tag = ctx.rowValue;
+    if (ctx.descFilter) {
+      state.search = ctx.descFilter;
+      document.getElementById("txtSearch").value = ctx.descFilter;
+    }
+    closeDrillDownPanel();
     populateGlobalSelectors();
     renderAll();
+    document.getElementById("tbodyTx").scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
-  document.getElementById("thSortDate").addEventListener("click", () => {
-    if (state.txSortField === "fecha") {
-      state.txSortDir = state.txSortDir === "desc" ? "asc" : "desc";
-    } else {
-      state.txSortField = "fecha";
-      state.txSortDir = "desc";
-    }
-    renderTransactionsTable(getBaseFilteredRows(false, true));
-  });
-
-  document.getElementById("thSortAmount").addEventListener("click", () => {
-    if (state.txSortField === "monto") {
-      state.txSortDir = state.txSortDir === "desc" ? "asc" : "desc";
-    } else {
-      state.txSortField = "monto";
-      state.txSortDir = "desc";
-    }
-    renderTransactionsTable(getBaseFilteredRows(false, true));
-  });
-
+  // Search & table sorting
   document.getElementById("txtSearch").addEventListener("input", e => {
     state.search = e.target.value;
     renderTransactionsTable(getBaseFilteredRows(false, true));
   });
-
-  const sync3pmaButtons = () => {
-    ["btnToggle3pmaEvo", "btnToggle3pmaHier"].forEach(id => {
-      const b = document.getElementById(id);
-      if (b) {
-        b.classList.toggle("active", state.show3pma);
-        b.textContent = state.show3pma ? "3PMA: ON" : "3PMA: OFF";
-      }
-    });
-  };
-  ["btnToggle3pmaEvo", "btnToggle3pmaHier"].forEach(id => {
-    const b = document.getElementById(id);
-    if (b) {
-      b.addEventListener("click", () => {
-        state.show3pma = !state.show3pma;
-        sync3pmaButtons();
-        renderEvolutionChart();
-        renderHierarchyExpenseEvolutionChart();
-      });
-    }
+  document.getElementById("thSortDate").addEventListener("click", () => {
+    if (state.txSortField === "fecha") state.txSortDir = state.txSortDir === "desc" ? "asc" : "desc";
+    else { state.txSortField = "fecha"; state.txSortDir = "desc"; }
+    renderTransactionsTable(getBaseFilteredRows(false, true));
+  });
+  document.getElementById("thSortAmount").addEventListener("click", () => {
+    if (state.txSortField === "monto") state.txSortDir = state.txSortDir === "desc" ? "asc" : "desc";
+    else { state.txSortField = "monto"; state.txSortDir = "desc"; }
+    renderTransactionsTable(getBaseFilteredRows(false, true));
   });
 
-  document.querySelectorAll("#multiYearGroupMode button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.multiYearGroup = btn.dataset.ymode;
-      document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.toggle("active", b === btn));
-      renderMultiYearComparator();
-    });
+  // Theme
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(STORAGE_THEME_KEY, next);
+    renderAll();
   });
 
-  document.querySelectorAll("#multiYearPeriodMode button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.multiYearPeriod = btn.dataset.pmode;
-      document.querySelectorAll("#multiYearPeriodMode button").forEach(b => b.classList.toggle("active", b === btn));
-      renderMultiYearComparator();
-    });
-  });
-
-  const txtMyDesc = document.getElementById("txtMultiYearDesc");
-  if (txtMyDesc) {
-    txtMyDesc.addEventListener("input", e => {
-      state.multiYearDesc = e.target.value;
-      renderMultiYearComparator();
-    });
-  }
-
+  // CSV Modal
   const modal = document.getElementById("csvModal");
-  const savedUrl = localStorage.getItem(STORAGE_URL_KEY);
-  const savedRecUrl = localStorage.getItem(STORAGE_RECONCIL_URL_KEY);
-  const activeUrl = savedUrl || DEFAULT_CSV_URL;
-  const activeRecUrl = savedRecUrl || DEFAULT_RECONCIL_CSV_URL;
-  document.getElementById("inputCsvUrl").value = activeUrl;
-  document.getElementById("inputReconcilCsvUrl").value = activeRecUrl;
+  const inputUrl = document.getElementById("inputCsvUrl");
+  const inputRecUrl = document.getElementById("inputReconcilCsvUrl");
 
-  document.getElementById("btnOpenCsv").addEventListener("click", () => modal.classList.add("open"));
-  document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
-  document.getElementById("btnSaveCsvUrl").addEventListener("click", () => {
-    const url = document.getElementById("inputCsvUrl").value.trim();
-    const recUrl = document.getElementById("inputReconcilCsvUrl").value.trim();
-    if (url) {
-      localStorage.setItem(STORAGE_URL_KEY, url);
-      if (recUrl) localStorage.setItem(STORAGE_RECONCIL_URL_KEY, recUrl);
-      modal.classList.remove("open");
-      loadFromUrl(url, recUrl || DEFAULT_RECONCIL_CSV_URL);
-    }
+  const getActiveCsvUrl = () => {
+    const saved = localStorage.getItem(STORAGE_URL_KEY);
+    return (saved && saved.trim()) ? saved.trim() : DEFAULT_CSV_URL;
+  };
+  const getActiveReconcilCsvUrl = () => {
+    const saved = localStorage.getItem(STORAGE_RECONCIL_URL_KEY);
+    return (saved && saved.trim()) ? saved.trim() : DEFAULT_RECONCIL_CSV_URL;
+  };
+
+  document.getElementById("btnOpenCsv").addEventListener("click", () => {
+    inputUrl.value = getActiveCsvUrl();
+    inputRecUrl.value = getActiveReconcilCsvUrl();
+    modal.classList.add("open");
   });
+  document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
+  modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+
+  document.getElementById("btnSaveCsvUrl").addEventListener("click", () => {
+    const u = inputUrl.value.trim();
+    const ru = inputRecUrl.value.trim();
+    if (u) localStorage.setItem(STORAGE_URL_KEY, u);
+    if (ru) localStorage.setItem(STORAGE_RECONCIL_URL_KEY, ru);
+    modal.classList.remove("open");
+    loadFromUrl(u || DEFAULT_CSV_URL, ru || DEFAULT_RECONCIL_CSV_URL);
+  });
+
   document.getElementById("btnClearSavedUrl").addEventListener("click", () => {
     localStorage.removeItem(STORAGE_URL_KEY);
     localStorage.removeItem(STORAGE_RECONCIL_URL_KEY);
-    document.getElementById("inputCsvUrl").value = DEFAULT_CSV_URL;
-    document.getElementById("inputReconcilCsvUrl").value = DEFAULT_RECONCIL_CSV_URL;
+    inputUrl.value = DEFAULT_CSV_URL;
+    inputRecUrl.value = DEFAULT_RECONCIL_CSV_URL;
     modal.classList.remove("open");
     loadFromUrl(DEFAULT_CSV_URL, DEFAULT_RECONCIL_CSV_URL);
-  });
-  document.getElementById("btnSync").addEventListener("click", () => {
-    const url = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_CSV_URL;
-    const recUrl = localStorage.getItem(STORAGE_RECONCIL_URL_KEY) || DEFAULT_RECONCIL_CSV_URL;
-    loadFromUrl(url, recUrl);
   });
 
   document.getElementById("inputCsvFile").addEventListener("change", e => {
@@ -4311,16 +4808,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = async ev => {
-      const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(ev.target.result));
+      const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(String(ev.target.result || "")));
       if (parsed.length > 0) {
-        const recUrl = localStorage.getItem(STORAGE_RECONCIL_URL_KEY) || DEFAULT_RECONCIL_CSV_URL;
-        state.reconcilSheetData = await fetchReconcilSheet(recUrl);
         state.rows = parsed;
         state.tcErrors = tcErrors;
-        state.isLive = true;
+        state.isLive = false;
         document.getElementById("statusDot").classList.add("live");
         const errSuffix = tcErrors.length > 0 ? ` • ⚠️ ${tcErrors.length} sin TC` : "";
-        document.getElementById("statusText").textContent = `Archivo local • ${parsed.length.toLocaleString("es-AR")} movimientos${errSuffix}`;
+        document.getElementById("statusText").textContent = `Archivo local: ${file.name} (${parsed.length.toLocaleString("es-AR")} mov.)${errSuffix}`;
         renderTcErrorBanner();
         populateGlobalSelectors();
         renderAll();
@@ -4330,14 +4825,15 @@ document.addEventListener("DOMContentLoaded", () => {
     reader.readAsText(file);
   });
 
-  if (activeUrl) {
-    loadFromUrl(activeUrl, activeRecUrl);
-  } else {
-    state.rows = DEMO_ROWS;
-    state.tcErrors = [];
-    populateGlobalSelectors();
-    renderAll();
-  }
+  document.getElementById("btnSync").addEventListener("click", () => {
+    loadFromUrl(getActiveCsvUrl(), getActiveReconcilCsvUrl());
+  });
+
+  // Initial load
+  state.rows = DEMO_ROWS;
+  populateGlobalSelectors();
+  renderAll();
+  loadFromUrl(getActiveCsvUrl(), getActiveReconcilCsvUrl());
 });
 </script>
 </body>
