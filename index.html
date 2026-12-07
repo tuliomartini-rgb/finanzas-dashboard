@@ -749,6 +749,33 @@
         <div class="cf-box" id="cf-tr-ars"></div>
         <div class="cf-box" id="cf-tr-usd"></div>
       </div>
+
+      <!-- Subsección 3: Auditoría Cronológica y Detección de Transferencias Huérfanas -->
+      <div class="cf-box" style="margin-top: 14px;">
+        <div class="cf-box-title">
+          <span>Auditoría Cronológica de Transferencias (Detección de Espejos y Huérfanas)</span>
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer; margin:0;">
+            <input type="checkbox" id="cfSoloHuerfanas" checked onchange="actualizarVistaCashFlow()">
+            Mostrar solo sin espejo / sospechosas
+          </label>
+        </div>
+        <div id="cf-audit-summary" class="hint" style="margin-bottom: 8px;"></div>
+        <div class="table-wrap" style="max-height: 320px; overflow-y: auto; margin-top: 0;">
+          <table>
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th>Fecha</th>
+                <th>Período (M)</th>
+                <th>Cuenta</th>
+                <th style="text-align:right;">Importe</th>
+                <th>Diagnóstico / Espejo</th>
+              </tr>
+            </thead>
+            <tbody id="cf-audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -1872,7 +1899,6 @@ function renderAll() {
   renderMultiYearComparator();
   renderTransactionsTable(rowsWithPat);
 
-  // Actualizar Sección 2: Cash Flow conectada con el filtro de período
   const periodoCfActivo = state.cfPeriodo !== "GLOBAL"
     ? state.cfPeriodo
     : (state.year !== "ALL" && state.month !== "ALL"
@@ -1905,7 +1931,6 @@ function actualizarVistaCashFlow() {
   const periodo = ultimoPeriodoCashFlow;
   const subEl = document.getElementById("cf-subtitulo");
 
-  // Respetar también filtros globales de cuenta/exclusión y año/mes si no se eligió un período puntual
   const filas = ultimoDatasetCashFlow.filter(m => {
     if (state.account !== "ALL" && m.cuenta !== state.account) return false;
     if (state.excludedAccounts.has(m.cuenta)) return false;
@@ -1930,14 +1955,12 @@ function actualizarVistaCashFlow() {
     USD: agruparCashFlowMoneda_(filas, "USD")
   };
 
-  // Evaluar posible pase FX (ARS <-> USD) en transferencias
   const trArs = datos.ARS.balanceTransf;
   const trUsd = datos.USD.balanceTransf;
   const hayCruceFX = (trArs < -0.01 && trUsd > 0.01) || (trArs > 0.01 && trUsd < -0.01);
   const tcImplicito = hayCruceFX ? Math.abs(trArs) / Math.abs(trUsd) : null;
   const tcCoherente = tcImplicito !== null && tcImplicito >= 700 && tcImplicito <= 2500;
 
-  // Render KPIs superiores
   const kpisEl = document.getElementById("cf-kpis");
   if (kpisEl) {
     kpisEl.innerHTML = `
@@ -1968,7 +1991,6 @@ function actualizarVistaCashFlow() {
     `;
   }
 
-  // Pill de diagnóstico FX
   const fxPillEl = document.getElementById("cf-fx-pill");
   if (fxPillEl) {
     if (Math.abs(trArs) <= 0.01 && Math.abs(trUsd) <= 0.01) {
@@ -1984,13 +2006,150 @@ function actualizarVistaCashFlow() {
     }
   }
 
-  // Render tablas FF por cuenta
   renderTablaFF_("cf-ff-ars", "ARS", datos.ARS, soloDesvios);
   renderTablaFF_("cf-ff-usd", "USD", datos.USD, soloDesvios);
 
-  // Render tablas Balance de Transferencias
   renderTablaTransf_("cf-tr-ars", "ARS", datos.ARS, soloDesvios);
   renderTablaTransf_("cf-tr-usd", "USD", datos.USD, soloDesvios);
+
+  renderAuditoriaTransferenciasCF_(filas);
+}
+
+function auditarTransferenciasCF_(filas) {
+  const trs = filas
+    .filter(m => {
+      const t = String(m.tipo || "").trim().toUpperCase();
+      return t === "TRANSFERENCIA" || t === "TRANSFERENCIAS";
+    })
+    .map((m, idx) => ({
+      _id: idx,
+      fecha: String(m.fecha || "").trim(),
+      periodo: String(m.periodo || m.ym || "").trim(),
+      cuenta: String(m.cuenta || "Sin cuenta").trim(),
+      moneda: String(m.monedaOrig || m.moneda || "ARS").trim().toUpperCase(),
+      importe: Number(m.origAmt !== undefined ? m.origAmt : m.importe) || 0,
+      desc: String(m.desc || m.descripcion || "").trim(),
+      estado: "HUERFANA",
+      diagnostico: "Sin contraparte de signo opuesto en ±3 días"
+    }))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || Math.abs(b.importe) - Math.abs(a.importe));
+
+  const diasDiff_ = (f1, f2) => {
+    const d1 = Date.parse(f1);
+    const d2 = Date.parse(f2);
+    if (isNaN(d1) || isNaN(d2)) return 999;
+    return Math.abs(d1 - d2) / 86400000;
+  };
+
+  const usados = new Set();
+
+  // 1) Emparejar misma moneda, signo opuesto y monto equivalente dentro de 3 días
+  for (let i = 0; i < trs.length; i++) {
+    if (usados.has(i)) continue;
+    const a = trs[i];
+    let bestJ = -1;
+    let bestDiffDias = 999;
+
+    for (let j = i + 1; j < trs.length; j++) {
+      if (usados.has(j)) continue;
+      const b = trs[j];
+      if (a.moneda !== b.moneda) continue;
+      if (a.importe * b.importe >= 0) continue;
+      const tol = a.moneda === "USD" ? 0.02 : 2.0;
+      if (Math.abs(Math.abs(a.importe) - Math.abs(b.importe)) > tol) continue;
+
+      const dd = diasDiff_(a.fecha, b.fecha);
+      if (dd <= 3 && dd < bestDiffDias) {
+        bestDiffDias = dd;
+        bestJ = j;
+      }
+    }
+
+    if (bestJ !== -1) {
+      const b = trs[bestJ];
+      usados.add(i);
+      usados.add(bestJ);
+      const mismoPer = a.periodo === b.periodo ? "" : ` · Períodos distintos (${a.periodo} vs ${b.periodo})`;
+      const deltaTxt = bestDiffDias === 0 ? "misma fecha" : `Δ ${bestDiffDias}d`;
+      a.estado = "ESPEJO";
+      b.estado = "ESPEJO";
+      a.diagnostico = `Espejo con ${b.cuenta} (${b.fecha}, ${deltaTxt})${mismoPer}`;
+      b.diagnostico = `Espejo con ${a.cuenta} (${a.fecha}, ${deltaTxt})${mismoPer}`;
+    }
+  }
+
+  // 2) Detectar posibles pases FX (misma fecha o ±1 día, monedas distintas, signos opuestos)
+  for (let i = 0; i < trs.length; i++) {
+    if (usados.has(i)) continue;
+    const a = trs[i];
+    for (let j = i + 1; j < trs.length; j++) {
+      if (usados.has(j)) continue;
+      const b = trs[j];
+      if (a.moneda === b.moneda) continue;
+      if (a.importe * b.importe >= 0) continue;
+      if (diasDiff_(a.fecha, b.fecha) > 1) continue;
+
+      const arsAmt = a.moneda === "ARS" ? Math.abs(a.importe) : Math.abs(b.importe);
+      const usdAmt = a.moneda === "USD" ? Math.abs(a.importe) : Math.abs(b.importe);
+      const tc = usdAmt > 0 ? arsAmt / usdAmt : 0;
+
+      if (tc >= 700 && tc <= 2500) {
+        usados.add(i);
+        usados.add(j);
+        const tcFmt = tc.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        a.estado = "FX";
+        b.estado = "FX";
+        a.diagnostico = `Posible pase FX con ${b.cuenta} (${fmtMonedaCF(b.importe, b.moneda)}) · TC $ ${tcFmt}`;
+        b.diagnostico = `Posible pase FX con ${a.cuenta} (${fmtMonedaCF(a.importe, a.moneda)}) · TC $ ${tcFmt}`;
+        break;
+      }
+    }
+  }
+
+  return trs;
+}
+
+function renderAuditoriaTransferenciasCF_(filas) {
+  const tbody = document.getElementById("cf-audit-tbody");
+  const sumEl = document.getElementById("cf-audit-summary");
+  if (!tbody || !sumEl) return;
+
+  const soloHuerfanas = Boolean(document.getElementById("cfSoloHuerfanas")?.checked);
+  const auditadas = auditarTransferenciasCF_(filas);
+
+  const nEspejo = auditadas.filter(x => x.estado === "ESPEJO").length;
+  const nFx = auditadas.filter(x => x.estado === "FX").length;
+  const nHuerf = auditadas.filter(x => x.estado === "HUERFANA").length;
+
+  sumEl.textContent = `Total: ${auditadas.length} mov. · Con espejo: ${nEspejo} · Posible pase FX: ${nFx} · Huérfanas: ${nHuerf}`;
+
+  const visibles = soloHuerfanas
+    ? auditadas.filter(x => x.estado !== "ESPEJO")
+    : auditadas;
+
+  if (visibles.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="hint">${soloHuerfanas ? "No hay transferencias huérfanas ni pases FX sin emparejar." : "Sin transferencias en el rango seleccionado."}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = visibles.map(x => {
+    const badge = x.estado === "ESPEJO"
+      ? `<span class="cf-badge cf-badge-ok">✓ Espejo</span>`
+      : (x.estado === "FX"
+        ? `<span class="cf-badge cf-badge-fx">💱 Pase FX</span>`
+        : `<span class="cf-badge cf-badge-warn">⚠️ Huérfana</span>`);
+    const clsAmt = x.importe >= 0 ? "cf-num-pos" : "cf-num-neg";
+    const descExtra = x.desc ? ` <span class="hint">(${escapeHtmlCF_(x.desc)})</span>` : "";
+
+    return `<tr>
+      <td>${badge}</td>
+      <td>${escapeHtmlCF_(x.fecha)}</td>
+      <td>${escapeHtmlCF_(x.periodo)}</td>
+      <td><strong>${escapeHtmlCF_(x.cuenta)}</strong></td>
+      <td class="${clsAmt}">${fmtMonedaCF(x.importe, x.moneda)}</td>
+      <td>${escapeHtmlCF_(x.diagnostico)}${descExtra}</td>
+    </tr>`;
+  }).join("");
 }
 
 function badgeEstadoTransferencia_(neto, tcCoherente) {
@@ -3773,7 +3932,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("activeTabHint").textContent = targetTab === "flow"
         ? "Vista operativa: Ingresos y Gastos"
         : (targetTab === "cashflow"
-          ? "Cash Flow: Flujo de fondos por cuenta (ARS / USD) y balance de transferencias"
+          ? "Cash Flow: Flujo de fondos por cuenta (ARS / USD), transferencias y auditoría de huérfanas"
           : (targetTab === "statement"
             ? "Vista extracto puntual: Período (Columna M) y Cuenta en moneda original"
             : "Vista reconciliación: Control Saldos v2 (3M / 6M) en moneda original (ARS / USD)"));
