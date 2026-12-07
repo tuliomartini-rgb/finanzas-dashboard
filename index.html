@@ -1184,8 +1184,15 @@ function saveManualDiffs(obj) {
   } catch (_) {}
 }
 
+function getSavedCsvUrl() {
+  try { return localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_CSV_URL; } catch (_) { return DEFAULT_CSV_URL; }
+}
+function getSavedReconcilUrl() {
+  try { return localStorage.getItem(STORAGE_RECONCIL_URL_KEY) || DEFAULT_RECONCIL_CSV_URL; } catch (_) { return DEFAULT_RECONCIL_CSV_URL; }
+}
+
 let state = {
-  rows: [],
+  rows: DEMO_ROWS.slice(),
   tcErrors: [],
   reconcilSheetData: { loaded: false, banner: "", byAccount: {}, allYms: [] },
   manualRecDiffs: loadSavedManualDiffs(),
@@ -1230,6 +1237,42 @@ let state = {
 };
 
 let charts = { evo: null, macro: null, hier: null, hierEvo: null };
+
+function fmtMoney(val, curr = state.currency) {
+  const n = Number(val) || 0;
+  if (curr === "ARS") {
+    return "$" + Math.round(n).toLocaleString("es-AR");
+  }
+  return "US$" + n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function fmtSignedMoney(val, curr = state.currency) {
+  const n = Number(val) || 0;
+  const sign = n > 0 ? "+" : (n < 0 ? "-" : "");
+  const abs = Math.abs(n);
+  if (curr === "ARS") {
+    return `${sign}$${Math.round(abs).toLocaleString("es-AR")}`;
+  }
+  return `${sign}US$${abs.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+}
+
+function fmtExactCurr(val, curr) {
+  const n = Number(val) || 0;
+  if (curr === "ARS") return "$" + Math.round(n).toLocaleString("es-AR");
+  return "US$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtSignedExactCurr(val, curr) {
+  const n = Number(val) || 0;
+  const sign = n > 0 ? "+" : (n < 0 ? "-" : "");
+  const abs = Math.abs(n);
+  if (curr === "ARS") return `${sign}$${Math.round(abs).toLocaleString("es-AR")}`;
+  return `${sign}US$${abs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function rowVal(r, curr = state.currency) {
+  return curr === "ARS" ? (Number(r.ars) || 0) : (Number(r.usd) || 0);
+}
 
 function matchesOriginCurrency(r, origMode = state.origCurrency) {
   if (origMode === "NATIVE_ARS") return r.monedaOrig === "ARS";
@@ -1607,6 +1650,1088 @@ function mapCsvRows(matrix) {
   return { rows: out, tcErrors };
 }
 
+function renderTcErrorBanner() {
+  const banner = document.getElementById("tcErrorBanner");
+  const summary = document.getElementById("tcErrorSummary");
+  const list = document.getElementById("tcErrorList");
+  if (!banner || !summary || !list) return;
+  if (!state.tcErrors || state.tcErrors.length === 0) {
+    banner.classList.remove("open");
+    return;
+  }
+  summary.textContent = `Se detectaron ${state.tcErrors.length} filas sin TC_Aplicado válido (≤ 0 o vacío). Revisalas en Google Sheets:`;
+  list.innerHTML = state.tcErrors.slice(0, 25).map(e =>
+    `<li>Fila ${e.fila} (${e.fecha} • ${e.tipo} • ${e.moneda}): ${e.desc}</li>`
+  ).join("");
+  banner.classList.add("open");
+}
+
+function getAllAccounts() {
+  const set = new Set();
+  state.rows.forEach(r => set.add(r.cuenta));
+  return [...set].sort((a, b) => a.localeCompare(b, "es"));
+}
+
+function getFilteredRows({ ignoreAccount = false, ignoreScope = false } = {}) {
+  return state.rows.filter(r => {
+    if (state.year !== "ALL" && String(r.year) !== String(state.year)) return false;
+    if (state.month !== "ALL" && String(r.month) !== String(state.month)) return false;
+    if (!ignoreAccount && state.account !== "ALL" && r.cuenta !== state.account) return false;
+    if (!ignoreAccount && state.excludedAccounts.size > 0 && state.excludedAccounts.has(r.cuenta)) return false;
+    if (!ignoreScope) {
+      if (state.scope === "INGRESO" && r.tipo !== "INGRESO") return false;
+      if (state.scope === "GASTO" && r.tipo !== "GASTO") return false;
+    }
+    return true;
+  });
+}
+
+function getAnchorYm() {
+  const pool = state.rows.filter(r => {
+    if (state.year !== "ALL" && String(r.year) !== String(state.year)) return false;
+    if (state.account !== "ALL" && r.cuenta !== state.account) return false;
+    if (state.excludedAccounts.has(r.cuenta)) return false;
+    return true;
+  });
+  const src = pool.length ? pool : state.rows;
+  let maxYm = "2026-09";
+  src.forEach(r => { if (r.ym > maxYm) maxYm = r.ym; });
+  return maxYm;
+}
+
+function shiftYm(ym, deltaMonths) {
+  const [y, m] = ym.split("-").map(Number);
+  const idx = (y * 12 + (m - 1)) + deltaMonths;
+  const ny = Math.floor(idx / 12);
+  const nm = (idx % 12) + 1;
+  return `${ny}-${String(nm).padStart(2, "0")}`;
+}
+
+function formatYmLabel(ym) {
+  const [y, m] = ym.split("-");
+  return `${MONTH_SHORT[(Number(m) || 1) - 1]} ${y}`;
+}
+
+function getWindow12Months() {
+  if (state.evoMode === "YEAR" && state.year !== "ALL") {
+    const y = Number(state.year);
+    return Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}`);
+  }
+  const anchor = getAnchorYm();
+  return Array.from({ length: 12 }, (_, i) => shiftYm(anchor, i - 11));
+}
+
+function getFilterMetaText() {
+  const yTxt = state.year === "ALL" ? "Todos los años" : state.year;
+  const mTxt = state.month === "ALL" ? "Todos los meses" : MONTH_NAMES[Number(state.month) - 1];
+  const aTxt = state.account === "ALL" ? "Todas las cuentas" : state.account;
+  const exTxt = state.excludedAccounts.size ? ` (Excl.: ${[...state.excludedAccounts].join(", ")})` : "";
+  return `Fecha: ${yTxt} / ${mTxt} • Cuentas: ${aTxt}${exTxt}`;
+}
+
+function populateGlobalSelectors() {
+  const years = [...new Set(state.rows.map(r => r.year))].sort((a, b) => b - a);
+  const selY = document.getElementById("selYear");
+  const prevY = state.year;
+  selY.innerHTML = `<option value="ALL">Todos los años</option>` + years.map(y => `<option value="${y}">${y}</option>`).join("");
+  if (prevY !== "ALL" && years.includes(Number(prevY))) selY.value = prevY;
+  else { state.year = "ALL"; selY.value = "ALL"; }
+
+  const selM = document.getElementById("selMonth");
+  const prevM = state.month;
+  selM.innerHTML = `<option value="ALL">Todos los meses</option>` +
+    MONTHS_CHRONOLOGICAL.map(m => `<option value="${m.num}">${m.name}</option>`).join("");
+  if (prevM !== "ALL" && Number(prevM) >= 1 && Number(prevM) <= 12) selM.value = prevM;
+  else { state.month = "ALL"; selM.value = "ALL"; }
+
+  const accounts = getAllAccounts();
+  const selA = document.getElementById("selAccount");
+  const prevA = state.account;
+  selA.innerHTML = `<option value="ALL">Todas las cuentas</option>` +
+    accounts.map(a => `<option value="${a.replace(/"/g, "&quot;")}">${a}</option>`).join("");
+  if (prevA !== "ALL" && accounts.includes(prevA)) selA.value = prevA;
+  else { state.account = "ALL"; selA.value = "ALL"; }
+
+  const exList = document.getElementById("excludeList");
+  exList.innerHTML = accounts.map(a => {
+    const checked = state.excludedAccounts.has(a) ? "checked" : "";
+    const esc = a.replace(/"/g, "&quot;");
+    return `<label class="multi-item"><input type="checkbox" value="${esc}" ${checked}/><span>${a}</span></label>`;
+  }).join("");
+  updateExcludeLabel();
+
+  populateStatementSelectors();
+}
+
+function updateExcludeLabel() {
+  const lbl = document.getElementById("excludeLabel");
+  if (!lbl) return;
+  if (state.excludedAccounts.size === 0) lbl.textContent = "Ninguna excluida";
+  else if (state.excludedAccounts.size === 1) lbl.textContent = `1 excluida (${[...state.excludedAccounts][0]})`;
+  else lbl.textContent = `${state.excludedAccounts.size} excluidas`;
+}
+
+function populateHierarchySelectors(baseRows) {
+  const hType = state.hierType;
+  const scoped = baseRows.filter(r => r.tipo === hType && matchesOriginCurrency(r));
+
+  const macros = [...new Set(scoped.map(r => r.macro))].sort((a, b) => a.localeCompare(b, "es"));
+  const selMacro = document.getElementById("selMacro");
+  if (state.macro && !macros.includes(state.macro)) { state.macro = ""; state.cat = ""; state.tag = ""; }
+  selMacro.innerHTML = `<option value="">Todas las Macro-Categorías</option>` +
+    macros.map(m => `<option value="${m.replace(/"/g, "&quot;")}">${m}</option>`).join("");
+  selMacro.value = state.macro;
+
+  const catPool = state.macro ? scoped.filter(r => r.macro === state.macro) : scoped;
+  const cats = [...new Set(catPool.map(r => r.cat))].sort((a, b) => a.localeCompare(b, "es"));
+  const selCat = document.getElementById("selCat");
+  if (state.cat && !cats.includes(state.cat)) { state.cat = ""; state.tag = ""; }
+  selCat.innerHTML = `<option value="">Todas las Categorías</option>` +
+    cats.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+  selCat.value = state.cat;
+
+  const tagPool = state.cat ? catPool.filter(r => r.cat === state.cat) : catPool;
+  const tags = [...new Set(tagPool.map(r => r.tag))].sort((a, b) => a.localeCompare(b, "es"));
+  const selTag = document.getElementById("selTag");
+  if (state.tag && !tags.includes(state.tag)) state.tag = "";
+  selTag.innerHTML = `<option value="">Todas las Etiquetas</option>` +
+    tags.map(t => `<option value="${t.replace(/"/g, "&quot;")}">${t}</option>`).join("");
+  selTag.value = state.tag;
+}
+
+function getHierarchyFilteredRows(baseRows) {
+  return baseRows.filter(r => {
+    if (r.tipo !== state.hierType) return false;
+    if (!matchesOriginCurrency(r)) return false;
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+    return true;
+  });
+}
+
+function renderFlowTab(filtered) {
+  const curr = state.currency;
+  document.getElementById("badgeCurrency").textContent = curr;
+  document.getElementById("pillCount").textContent = `${filtered.length.toLocaleString("es-AR")} registros`;
+
+  const w12 = getWindow12Months();
+  document.getElementById("pillWindow").textContent = `Ventana 12M: ${formatYmLabel(w12[0])} → ${formatYmLabel(w12[11])}`;
+
+  const metaTxt = getFilterMetaText();
+  document.getElementById("metaHierarchy").textContent = `${metaTxt} • Origen: ${getOriginCurrencyLabel()}`;
+  document.getElementById("metaTx").textContent = metaTxt;
+  document.getElementById("metaBalance").textContent = metaTxt;
+
+  const ingRows = filtered.filter(r => r.tipo === "INGRESO");
+  const gasRows = filtered.filter(r => r.tipo === "GASTO");
+  const patRows = filtered.filter(r => PATRIMONIAL_TYPES.has(r.tipo));
+
+  const ingSum = ingRows.reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0);
+  const gasSum = gasRows.reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0);
+  const patNet = patRows.reduce((s, r) => s + rowVal(r, curr), 0);
+  const opNet = ingSum - gasSum;
+  const savingsRate = ingSum > 0 ? (opNet / ingSum) * 100 : 0;
+
+  document.getElementById("kpiIngresos").textContent = fmtMoney(ingSum, curr);
+  document.getElementById("kpiIngOps").textContent = `${ingRows.length.toLocaleString("es-AR")} ops`;
+  document.getElementById("kpiIngMeta").textContent = state.year === "ALL" && state.month === "ALL" ? "Histórico filtrado" : metaTxt;
+
+  document.getElementById("kpiGastos").textContent = fmtMoney(gasSum, curr);
+  document.getElementById("kpiGasOps").textContent = `${gasRows.length.toLocaleString("es-AR")} ops`;
+  document.getElementById("kpiGasMeta").textContent = state.year === "ALL" && state.month === "ALL" ? "Histórico filtrado" : metaTxt;
+
+  const elOpNeto = document.getElementById("kpiOpNeto");
+  elOpNeto.textContent = fmtSignedMoney(opNet, curr);
+  elOpNeto.className = "kpi-val " + (opNet >= 0 ? "pos" : "neg");
+
+  const badgeSav = document.getElementById("kpiMarginBadge");
+  badgeSav.textContent = `${savingsRate >= 0 ? "+" : ""}${savingsRate.toFixed(1)}% ahorro`;
+  badgeSav.className = "badge " + (opNet >= 0 ? "tag-green" : "tag-red");
+
+  document.getElementById("kpiFlowPatCash").textContent = fmtSignedMoney(patNet, curr);
+  document.getElementById("kpiFlowPatOps").textContent = `${patRows.length.toLocaleString("es-AR")} ops`;
+
+  // 3PMA de gastos en la ventana de 12 meses
+  const gasByYm = {};
+  state.rows.filter(r => r.tipo === "GASTO" && (state.account === "ALL" || r.cuenta === state.account) && !state.excludedAccounts.has(r.cuenta))
+    .forEach(r => { gasByYm[r.ym] = (gasByYm[r.ym] || 0) + Math.abs(rowVal(r, curr)); });
+
+  const series12 = w12.map(ym => gasByYm[ym] || 0);
+  const pma3Series = series12.map((_, idx) => {
+    const start = Math.max(0, idx - 2);
+    const slice = series12.slice(start, idx + 1);
+    return slice.reduce((a, b) => a + b, 0) / slice.length;
+  });
+  const latest3pma = pma3Series[pma3Series.length - 1] || 0;
+  document.getElementById("kpiGas3pma").textContent = fmtMoney(latest3pma, curr);
+  document.getElementById("kpiGas3pmaSub").textContent = `Al cierre de ${formatYmLabel(w12[11])}`;
+
+  renderEvoChart(w12, curr);
+  renderMacroDonut(filtered, curr);
+
+  const baseForHier = getFilteredRows({ ignoreScope: true });
+  populateHierarchySelectors(baseForHier);
+  renderHierarchySection(baseForHier, w12, curr);
+  renderMultiYearComparator(baseForHier, curr);
+  renderTransactionsTable(filtered, curr);
+  renderBalanceTable(baseForHier, w12, curr);
+}
+
+function renderEvoChart(w12, curr) {
+  const ctx = document.getElementById("chartEvo");
+  if (!ctx || typeof Chart === "undefined") return;
+
+  const baseRows = state.rows.filter(r =>
+    (state.account === "ALL" || r.cuenta === state.account) &&
+    !state.excludedAccounts.has(r.cuenta)
+  );
+
+  const ingArr = w12.map(ym => baseRows.filter(r => r.ym === ym && r.tipo === "INGRESO").reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0));
+  const gasArr = w12.map(ym => baseRows.filter(r => r.ym === ym && r.tipo === "GASTO").reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0));
+  const pma3 = gasArr.map((_, i) => {
+    const sl = gasArr.slice(Math.max(0, i - 2), i + 1);
+    return sl.reduce((a, b) => a + b, 0) / sl.length;
+  });
+
+  if (charts.evo) charts.evo.destroy();
+  const datasets = [
+    { type: "bar", label: "Ingresos", data: ingArr, backgroundColor: "rgba(16, 185, 129, 0.72)", borderRadius: 6 },
+    { type: "bar", label: "Gastos", data: gasArr, backgroundColor: "rgba(244, 63, 94, 0.72)", borderRadius: 6 }
+  ];
+  if (state.show3pma) {
+    datasets.push({
+      type: "line", label: "Gastos 3PMA", data: pma3,
+      borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderWidth: 2.5, tension: 0.3, pointRadius: 3
+    });
+  }
+
+  charts.evo = new Chart(ctx, {
+    data: { labels: w12.map(formatYmLabel), datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: getComputedStyle(document.body).getPropertyValue("--text").trim() } } },
+      scales: {
+        x: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--text-muted").trim() }, grid: { display: false } },
+        y: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--text-muted").trim(), callback: v => fmtMoney(v, curr) }, grid: { color: "rgba(148,163,184,0.12)" } }
+      }
+    }
+  });
+}
+
+function renderMacroDonut(filtered, curr) {
+  const ctx = document.getElementById("chartMacro");
+  if (!ctx || typeof Chart === "undefined") return;
+  const targetType = state.scope === "INGRESO" ? "INGRESO" : "GASTO";
+  document.getElementById("donutTypeBadge").textContent = targetType;
+
+  const map = {};
+  filtered.filter(r => r.tipo === targetType).forEach(r => {
+    map[r.macro] = (map[r.macro] || 0) + Math.abs(rowVal(r, curr));
+  });
+  const entries = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const palette = ["#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#06b6d4", "#ec4899", "#64748b"];
+
+  if (charts.macro) charts.macro.destroy();
+  charts.macro = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: entries.map(e => e[0]),
+      datasets: [{ data: entries.map(e => e[1]), backgroundColor: palette, borderWidth: 1 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onClick: (_, els) => {
+        if (els && els.length) {
+          const picked = entries[els[0].index][0];
+          state.macro = state.macro === picked ? "" : picked;
+          state.cat = ""; state.tag = "";
+          renderAll();
+        }
+      },
+      plugins: { legend: { position: "right", labels: { color: getComputedStyle(document.body).getPropertyValue("--text").trim(), boxWidth: 12, font: { size: 11.5 } } } }
+    }
+  });
+}
+
+function renderHierarchySection(baseRows, w12, curr) {
+  const hRows = getHierarchyFilteredRows(baseRows);
+  const total = hRows.reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0);
+
+  let levelKey = "macro", levelLabel = "Macro-Categoría";
+  if (state.cat) { levelKey = "tag"; levelLabel = "Etiqueta"; }
+  else if (state.macro) { levelKey = "cat"; levelLabel = "Categoría"; }
+  document.getElementById("hierColName").textContent = levelLabel;
+
+  const crumbs = [`<span class="crumb ${!state.macro ? "active" : ""}" data-lvl="root">Todo (${state.hierType})</span>`];
+  if (state.macro) crumbs.push(`<span class="crumb ${!state.cat ? "active" : ""}" data-lvl="macro">${state.macro}</span>`);
+  if (state.cat) crumbs.push(`<span class="crumb ${!state.tag ? "active" : ""}" data-lvl="cat">${state.cat}</span>`);
+  if (state.tag) crumbs.push(`<span class="crumb active" data-lvl="tag">${state.tag}</span>`);
+  const bc = document.getElementById("hierBreadcrumbs");
+  bc.innerHTML = crumbs.join(" › ");
+  bc.querySelectorAll(".crumb").forEach(el => {
+    el.addEventListener("click", () => {
+      const l = el.dataset.lvl;
+      if (l === "root") { state.macro = ""; state.cat = ""; state.tag = ""; }
+      else if (l === "macro") { state.cat = ""; state.tag = ""; }
+      else if (l === "cat") { state.tag = ""; }
+      renderAll();
+    });
+  });
+
+  const grp = {};
+  hRows.forEach(r => {
+    const k = r[levelKey] || "(Sin dato)";
+    if (!grp[k]) grp[k] = { sum: 0, count: 0 };
+    grp[k].sum += Math.abs(rowVal(r, curr));
+    grp[k].count += 1;
+  });
+  const sorted = Object.entries(grp).sort((a, b) => b[1].sum - a[1].sum);
+
+  const tbody = document.getElementById("tbodyHier");
+  tbody.innerHTML = sorted.length ? sorted.map(([name, info]) => {
+    const pct = total > 0 ? (info.sum / total * 100).toFixed(1) + "%" : "0.0%";
+    const avg = info.count > 0 ? info.sum / info.count : 0;
+    return `<tr class="clickable" data-hval="${name.replace(/"/g, "&quot;")}">
+      <td><strong>${name}</strong></td>
+      <td class="num">${info.count}</td>
+      <td class="num">${fmtMoney(avg, curr)}</td>
+      <td class="num"><strong>${fmtMoney(info.sum, curr)}</strong></td>
+      <td class="num">${pct}</td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sin datos para la selección</td></tr>`;
+
+  tbody.querySelectorAll("tr[data-hval]").forEach(tr => {
+    tr.addEventListener("click", () => {
+      const val = tr.dataset.hval;
+      if (!state.macro) state.macro = val;
+      else if (!state.cat) state.cat = val;
+      else if (!state.tag) state.tag = val;
+      renderAll();
+    });
+  });
+
+  const ctxH = document.getElementById("chartHier");
+  if (ctxH && typeof Chart !== "undefined") {
+    if (charts.hier) charts.hier.destroy();
+    const top8 = sorted.slice(0, 8);
+    charts.hier = new Chart(ctxH, {
+      type: "bar",
+      data: {
+        labels: top8.map(x => x[0]),
+        datasets: [{ label: levelLabel, data: top8.map(x => x[1].sum), backgroundColor: "rgba(59, 130, 246, 0.78)", borderRadius: 5 }]
+      },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--text-muted").trim(), callback: v => fmtMoney(v, curr) } },
+          y: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--text").trim(), font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  document.getElementById("hierEvoWindow").textContent = `${formatYmLabel(w12[0])} → ${formatYmLabel(w12[11])}`;
+  const mSeries = w12.map(ym => hRows.filter(r => r.ym === ym).reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0));
+  const pma3 = mSeries.map((_, i) => {
+    const sl = mSeries.slice(Math.max(0, i - 2), i + 1);
+    return sl.reduce((a, b) => a + b, 0) / sl.length;
+  });
+
+  const ctxHE = document.getElementById("chartHierEvo");
+  if (ctxHE && typeof Chart !== "undefined") {
+    if (charts.hierEvo) charts.hierEvo.destroy();
+    const ds = [{ type: "bar", label: levelLabel, data: mSeries, backgroundColor: "rgba(59, 130, 246, 0.65)", borderRadius: 5 }];
+    if (state.show3pma) ds.push({ type: "line", label: "3PMA", data: pma3, borderColor: "#f59e0b", borderWidth: 2.2, tension: 0.3, pointRadius: 2.5 });
+    charts.hierEvo = new Chart(ctxHE, {
+      data: { labels: w12.map(formatYmLabel), datasets: ds },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: getComputedStyle(document.body).getPropertyValue("--text").trim() } } },
+        scales: {
+          x: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--text-muted").trim() }, grid: { display: false } },
+          y: { ticks: { color: getComputedStyle(document.body).getPropertyValue("--text-muted").trim(), callback: v => fmtMoney(v, curr) } }
+        }
+      }
+    });
+  }
+}
+
+function renderMultiYearComparator(baseRows, curr) {
+  const thead = document.getElementById("theadMultiYear");
+  const tbody = document.getElementById("tbodyMultiYear");
+  const tfoot = document.getElementById("tfootMultiYear");
+  const descQ = state.multiYearDesc.trim().toLowerCase();
+
+  const pool = baseRows.filter(r => {
+    if (r.tipo !== state.hierType) return false;
+    if (!matchesOriginCurrency(r)) return false;
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+    if (descQ && !(`${r.desc} ${r.tag} ${r.cat} ${r.macro}`.toLowerCase().includes(descQ))) return false;
+    return true;
+  });
+
+  const years = [...new Set(pool.map(r => r.year))].sort((a, b) => a - b);
+  const groupField = state.multiYearGroup === "MACRO" ? "macro" : (state.multiYearGroup === "TAG" ? "tag" : "cat");
+  const groups = [...new Set(pool.map(r => r[groupField]))].sort((a, b) => a.localeCompare(b, "es"));
+
+  const selMatYear = document.getElementById("selMatrixYear");
+  if (state.multiYearView === "MONTHS") {
+    selMatYear.style.display = "inline-block";
+    const yOpts = [...years].reverse();
+    selMatYear.innerHTML = yOpts.map(y => `<option value="${y}">${y}</option>`).join("");
+    if (!state.matrixYear || !years.includes(Number(state.matrixYear))) {
+      state.matrixYear = yOpts[0] || String(new Date().getFullYear());
+    }
+    selMatYear.value = String(state.matrixYear);
+
+    const targetY = Number(state.matrixYear);
+    thead.innerHTML = `<th>Concepto</th>` +
+      MONTHS_CHRONOLOGICAL.map(m => `<th class="num">${m.short}</th>`).join("") +
+      `<th class="num">Total ${targetY}</th>`;
+
+    const colTotals = Array(12).fill(0);
+    let grand = 0;
+
+    tbody.innerHTML = groups.map(g => {
+      let rowTot = 0;
+      const cells = MONTHS_CHRONOLOGICAL.map((m, idx) => {
+        const ym = `${targetY}-${m.code}`;
+        const val = pool.filter(r => r[groupField] === g && r.ym === ym).reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0);
+        rowTot += val;
+        colTotals[idx] += val;
+        return `<td class="num drill-cell" data-g="${g.replace(/"/g, "&quot;")}" data-ym="${ym}">${val > 0 ? fmtMoney(val, curr) : "—"}</td>`;
+      }).join("");
+      grand += rowTot;
+      return `<tr><td><strong>${g}</strong></td>${cells}<td class="num"><strong>${fmtMoney(rowTot, curr)}</strong></td></tr>`;
+    }).join("") || `<tr><td colspan="14" style="text-align:center; color:var(--text-muted);">Sin datos</td></tr>`;
+
+    tfoot.innerHTML = `<tr><td>Total</td>` +
+      colTotals.map(v => `<td class="num">${fmtMoney(v, curr)}</td>`).join("") +
+      `<td class="num">${fmtMoney(grand, curr)}</td></tr>`;
+
+    tbody.querySelectorAll("td.drill-cell").forEach(td => {
+      td.addEventListener("click", () => {
+        openDrawer({
+          title: `${td.dataset.g} • ${formatYmLabel(td.dataset.ym)}`,
+          subtitle: `Comparador mensual (${groupField}: ${td.dataset.g})`,
+          rows: pool.filter(r => r[groupField] === td.dataset.g && r.ym === td.dataset.ym)
+        });
+      });
+    });
+    return;
+  }
+
+  selMatYear.style.display = "none";
+  const maxMonthInLatestYear = years.length
+    ? Math.max(...pool.filter(r => r.year === years[years.length - 1]).map(r => r.month), 12)
+    : 12;
+  const cutoffMonth = state.multiYearPeriod === "YTD" ? maxMonthInLatestYear : 12;
+  document.getElementById("multiYearCutoffPill").textContent =
+    state.multiYearPeriod === "YTD" ? `Corte YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]}` : "Corte: Año Completo (Ene–Dic)";
+
+  thead.innerHTML = `<th>Concepto</th>` +
+    years.map(y => `<th class="num">${y}</th>`).join("") +
+    `<th class="num">YoY Últ. Año</th>`;
+
+  const yearColSums = {};
+  years.forEach(y => { yearColSums[y] = 0; });
+
+  tbody.innerHTML = groups.map(g => {
+    const valsByYear = {};
+    years.forEach(y => {
+      const s = pool.filter(r => r[groupField] === g && r.year === y && r.month <= cutoffMonth)
+        .reduce((acc, r) => acc + Math.abs(rowVal(r, curr)), 0);
+      valsByYear[y] = s;
+      yearColSums[y] += s;
+    });
+    const lastY = years[years.length - 1];
+    const prevY = years.length > 1 ? years[years.length - 2] : null;
+    let yoyHtml = "—";
+    if (prevY && lastY) {
+      const diff = (valsByYear[lastY] || 0) - (valsByYear[prevY] || 0);
+      const pct = valsByYear[prevY] > 0 ? (diff / valsByYear[prevY]) * 100 : null;
+      const cls = diff > 0 ? "neg" : (diff < 0 ? "pos" : "");
+      yoyHtml = `<span class="${cls}">${fmtSignedMoney(diff, curr)}${pct !== null ? ` (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%)` : ""}</span>`;
+    }
+
+    const cells = years.map(y =>
+      `<td class="num drill-cell" data-g="${g.replace(/"/g, "&quot;")}" data-y="${y}">${valsByYear[y] > 0 ? fmtMoney(valsByYear[y], curr) : "—"}</td>`
+    ).join("");
+
+    return `<tr><td><strong>${g}</strong></td>${cells}<td class="num">${yoyHtml}</td></tr>`;
+  }).join("") || `<tr><td colspan="${years.length + 2}" style="text-align:center; color:var(--text-muted);">Sin datos</td></tr>`;
+
+  const totLast = years.length ? yearColSums[years[years.length - 1]] : 0;
+  const totPrev = years.length > 1 ? yearColSums[years[years.length - 2]] : 0;
+  const totDiff = totLast - totPrev;
+  tfoot.innerHTML = `<tr><td>Total</td>` +
+    years.map(y => `<td class="num">${fmtMoney(yearColSums[y], curr)}</td>`).join("") +
+    `<td class="num">${years.length > 1 ? fmtSignedMoney(totDiff, curr) : "—"}</td></tr>`;
+
+  tbody.querySelectorAll("td.drill-cell").forEach(td => {
+    td.addEventListener("click", () => {
+      const yNum = Number(td.dataset.y);
+      openDrawer({
+        title: `${td.dataset.g} • ${yNum}`,
+        subtitle: `Comparativa anual (${state.multiYearPeriod === "YTD" ? `YTD hasta ${MONTH_SHORT[cutoffMonth - 1]}` : "Año completo"})`,
+        rows: pool.filter(r => r[groupField] === td.dataset.g && r.year === yNum && r.month <= cutoffMonth)
+      });
+    });
+  });
+}
+
+function renderTransactionsTable(filtered, curr) {
+  const hRows = getHierarchyFilteredRows(getFilteredRows({ ignoreScope: true }));
+  const srcRows = (state.macro || state.cat || state.tag || state.origCurrency !== "ALL") ? hRows : filtered;
+
+  const q = state.search.trim().toLowerCase();
+  const list = srcRows.filter(r => {
+    if (!q) return true;
+    return (`${r.fecha} ${r.tipo} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc}`).toLowerCase().includes(q);
+  }).sort((a, b) => {
+    const dir = state.txSortDir === "asc" ? 1 : -1;
+    if (state.txSortField === "amount") {
+      return (Math.abs(rowVal(a, curr)) - Math.abs(rowVal(b, curr))) * dir;
+    }
+    return a.fecha.localeCompare(b.fecha) * dir;
+  });
+
+  document.getElementById("sortDateIcon").textContent = state.txSortField === "fecha" ? (state.txSortDir === "desc" ? "↓" : "↑") : "↕";
+  document.getElementById("sortAmountIcon").textContent = state.txSortField === "amount" ? (state.txSortDir === "desc" ? "↓" : "↑") : "↕";
+
+  const subtotal = list.reduce((s, r) => s + rowVal(r, curr), 0);
+  document.getElementById("txSubtotalPill").textContent = `Subtotal (${list.length}): ${fmtSignedMoney(subtotal, curr)}`;
+
+  const tbody = document.getElementById("tbodyTx");
+  tbody.innerHTML = list.slice(0, 300).map(r => {
+    const val = rowVal(r, curr);
+    const cls = r.tipo === "INGRESO" ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat");
+    const errBadge = r.hasTcError ? `<span class="badge-tc-err">Sin TC</span>` : "";
+    return `<tr class="${r.hasTcError ? "row-tc-error" : ""}">
+      <td>${r.fecha}</td>
+      <td>${r.tipo}${errBadge}</td>
+      <td>${r.cuenta}</td>
+      <td>${r.macro}</td>
+      <td>${r.cat}</td>
+      <td>${r.tag}</td>
+      <td>${r.desc || "—"}</td>
+      <td class="num ${cls}">${fmtSignedMoney(val, curr)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay transacciones que coincidan</td></tr>`;
+
+  document.getElementById("tfootTx").innerHTML = `<tr>
+    <td colspan="7">Total filtrado (${list.length} registros${list.length > 300 ? ", mostrando 300" : ""})</td>
+    <td class="num">${fmtSignedMoney(subtotal, curr)}</td>
+  </tr>`;
+}
+
+function renderBalanceTable(baseRows, w12, curr) {
+  const tbody = document.getElementById("tbodyBalance");
+  const revMonths = [...w12].reverse();
+
+  const allGasByYm = {};
+  baseRows.filter(r => r.tipo === "GASTO").forEach(r => {
+    allGasByYm[r.ym] = (allGasByYm[r.ym] || 0) + Math.abs(rowVal(r, curr));
+  });
+
+  tbody.innerHTML = revMonths.map(ym => {
+    const mRows = baseRows.filter(r => r.ym === ym);
+    const ing = mRows.filter(r => r.tipo === "INGRESO").reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0);
+    const gas = mRows.filter(r => r.tipo === "GASTO").reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0);
+    const pat = mRows.filter(r => PATRIMONIAL_TYPES.has(r.tipo)).reduce((s, r) => s + rowVal(r, curr), 0);
+    const op = ing - gas;
+    const rate = ing > 0 ? `${((op / ing) * 100).toFixed(1)}%` : "—";
+    const tot = op + pat;
+
+    // 3PMA calculado sobre w12
+    const idx12 = w12.indexOf(ym);
+    let pma3 = 0;
+    if (idx12 !== -1) {
+      const sl = w12.slice(Math.max(0, idx12 - 2), idx12 + 1).map(k => allGasByYm[k] || 0);
+      pma3 = sl.reduce((a, b) => a + b, 0) / sl.length;
+    } else {
+      pma3 = gas;
+    }
+
+    return `<tr>
+      <td><strong>${formatYmLabel(ym)}</strong></td>
+      <td class="num pos">${fmtMoney(ing, curr)}</td>
+      <td class="num neg">${fmtMoney(gas, curr)}</td>
+      <td class="num pat">${fmtMoney(pma3, curr)}</td>
+      <td class="num ${op >= 0 ? "pos" : "neg"}">${fmtSignedMoney(op, curr)}</td>
+      <td class="num">${rate}</td>
+      <td class="num pat">${fmtSignedMoney(pat, curr)}</td>
+      <td class="num ${tot >= 0 ? "pos" : "neg"}"><strong>${fmtSignedMoney(tot, curr)}</strong></td>
+    </tr>`;
+  }).join("");
+}
+
+function openDrawer({ title, subtitle, rows }) {
+  state.drawerContext = { title, subtitle, rows };
+  state.drawerSearch = "";
+  document.getElementById("txtDrawerSearch").value = "";
+  document.getElementById("drillDrawer").classList.add("open");
+  renderDrillDownPanel();
+}
+
+function renderDrillDownPanel() {
+  if (!state.drawerContext) return;
+  const { title, subtitle, rows } = state.drawerContext;
+  const curr = state.currency;
+  const q = state.drawerSearch.trim().toLowerCase();
+  const list = rows.filter(r => !q || (`${r.fecha} ${r.cuenta} ${r.cat} ${r.tag} ${r.desc}`).toLowerCase().includes(q));
+
+  document.getElementById("drawerTitle").textContent = title;
+  document.getElementById("drawerSubtitle").textContent = subtitle;
+  document.getElementById("drawerTxCountLabel").textContent = `Transacciones (${list.length})`;
+
+  const tot = list.reduce((s, r) => s + Math.abs(rowVal(r, curr)), 0);
+  const avg = list.length ? tot / list.length : 0;
+  document.getElementById("drawerKpis").innerHTML = `
+    <div class="drawer-kpi"><div class="drawer-kpi-lbl">Total (${curr})</div><div class="drawer-kpi-val">${fmtMoney(tot, curr)}</div></div>
+    <div class="drawer-kpi"><div class="drawer-kpi-lbl">Operaciones</div><div class="drawer-kpi-val">${list.length}</div></div>
+    <div class="drawer-kpi"><div class="drawer-kpi-lbl">Ticket Promedio</div><div class="drawer-kpi-val">${fmtMoney(avg, curr)}</div></div>
+  `;
+
+  const byTag = {}, byDesc = {};
+  list.forEach(r => {
+    const a = Math.abs(rowVal(r, curr));
+    byTag[r.tag] = (byTag[r.tag] || 0) + a;
+    const dKey = r.desc || "(Sin descripción)";
+    byDesc[dKey] = (byDesc[dKey] || 0) + a;
+  });
+
+  document.getElementById("drawerSubTags").innerHTML = Object.entries(byTag).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    .map(([k, v]) => `<div style="display:flex; justify-content:space-between;"><span>${k}</span><strong>${fmtMoney(v, curr)}</strong></div>`).join("") || "—";
+
+  document.getElementById("drawerSubDescs").innerHTML = Object.entries(byDesc).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    .map(([k, v]) => `<div style="display:flex; justify-content:space-between; gap:8px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${k}</span><strong>${fmtMoney(v, curr)}</strong></div>`).join("") || "—";
+
+  document.getElementById("tbodyDrawerTx").innerHTML = list.slice(0, 200).map(r =>
+    `<tr><td>${r.fecha}</td><td>${r.cuenta}</td><td>${r.cat}</td><td>${r.tag}</td><td>${r.desc || "—"}</td><td class="num">${fmtMoney(Math.abs(rowVal(r, curr)), curr)}</td></tr>`
+  ).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin movimientos</td></tr>`;
+}
+
+// --- Pestaña 2: Cash Flow ---
+function cambiarVentanaTransferenciasCF(val) {
+  state.cfVentanaDias = Number(val) || 7;
+  actualizarVistaCashFlow();
+}
+
+function actualizarVistaCashFlow() {
+  const selP = document.getElementById("selCfPeriodo");
+  const baseRows = getFilteredRows({ ignoreScope: true });
+  const yms = [...new Set(baseRows.map(r => r.ym))].sort().reverse();
+
+  if (selP && selP.options.length === 0) {
+    selP.innerHTML = `<option value="GLOBAL">Todo el rango filtrado</option>` +
+      yms.map(ym => `<option value="${ym}">${formatYmLabel(ym)}</option>`).join("");
+    selP.value = state.cfPeriodo;
+  }
+
+  const rows = state.cfPeriodo === "GLOBAL" ? baseRows : baseRows.filter(r => r.ym === state.cfPeriodo);
+  const hideZero = document.getElementById("cfSoloDesvios")?.checked ?? true;
+
+  const ffArs = {}, ffUsd = {}, trArs = {}, trUsd = {};
+  rows.forEach(r => {
+    const isTrf = r.tipo === "TRANSFERENCIA";
+    if (!isTrf) {
+      ffArs[r.cuenta] = (ffArs[r.cuenta] || 0) + (Number(r.ars) || 0);
+      ffUsd[r.cuenta] = (ffUsd[r.cuenta] || 0) + (Number(r.usd) || 0);
+    } else {
+      trArs[r.cuenta] = (trArs[r.cuenta] || 0) + (Number(r.ars) || 0);
+      trUsd[r.cuenta] = (trUsd[r.cuenta] || 0) + (Number(r.usd) || 0);
+    }
+  });
+
+  const sumFfArs = Object.values(ffArs).reduce((a, b) => a + b, 0);
+  const sumFfUsd = Object.values(ffUsd).reduce((a, b) => a + b, 0);
+  const sumTrArs = Object.values(trArs).reduce((a, b) => a + b, 0);
+  const sumTrUsd = Object.values(trUsd).reduce((a, b) => a + b, 0);
+
+  document.getElementById("cf-kpis").innerHTML = `
+    <div class="cf-kpi"><div class="cf-kpi-label">Flujo Fondos Neto (ARS)</div><div class="cf-kpi-val ${sumFfArs >= 0 ? "pos" : "neg"}">${fmtSignedExactCurr(sumFfArs, "ARS")}</div><div class="cf-kpi-sub">Ingresos / Gastos / Patrimoniales</div></div>
+    <div class="cf-kpi"><div class="cf-kpi-label">Flujo Fondos Neto (USD)</div><div class="cf-kpi-val ${sumFfUsd >= 0 ? "pos" : "neg"}">${fmtSignedExactCurr(sumFfUsd, "USD")}</div><div class="cf-kpi-sub">Ingresos / Gastos / Patrimoniales</div></div>
+    <div class="cf-kpi"><div class="cf-kpi-label">Desbalance Trf. (ARS)</div><div class="cf-kpi-val ${Math.abs(sumTrArs) < 1 ? "pos" : "neg"}">${fmtSignedExactCurr(sumTrArs, "ARS")}</div><div class="cf-kpi-sub">Ideal: $0 (espejos compensados)</div></div>
+    <div class="cf-kpi"><div class="cf-kpi-label">Desbalance Trf. (USD)</div><div class="cf-kpi-val ${Math.abs(sumTrUsd) < 0.01 ? "pos" : "neg"}">${fmtSignedExactCurr(sumTrUsd, "USD")}</div><div class="cf-kpi-sub">Ideal: US$0.00 (espejos compensados)</div></div>
+  `;
+
+  function renderAccountMapBox(containerId, title, mapObj, curr) {
+    const entries = Object.entries(mapObj)
+      .filter(([, v]) => !hideZero || Math.abs(v) > (curr === "ARS" ? 1 : 0.01))
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    const maxAbs = Math.max(1, ...entries.map(([, v]) => Math.abs(v)));
+
+    document.getElementById(containerId).innerHTML = `
+      <div class="cf-box-title"><span>${title}</span><span class="cf-badge">${entries.length} cuentas</span></div>
+      <div class="table-wrap" style="margin-top:0; max-height:240px; overflow-y:auto;">
+        <table><thead><tr><th>Cuenta</th><th style="text-align:right;">Saldo</th><th>Visual</th></tr></thead><tbody>
+          ${entries.map(([acc, val]) => {
+            const pct = Math.min(100, (Math.abs(val) / maxAbs) * 100);
+            const cls = val > 0 ? "cf-num-pos" : (val < 0 ? "cf-num-neg" : "cf-num-zero");
+            const bar = val >= 0
+              ? `<div class="cf-bar-half left"></div><div class="cf-bar-half right"><div class="cf-bar-fill-pos" style="width:${pct}%"></div></div>`
+              : `<div class="cf-bar-half left"><div class="cf-bar-fill-neg" style="width:${pct}%"></div></div><div class="cf-bar-half right"></div>`;
+            return `<tr><td>${acc}</td><td class="${cls}">${fmtSignedExactCurr(val, curr)}</td><td><div class="cf-bar-wrap"><div class="cf-bar-track">${bar}</div></div></td></tr>`;
+          }).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Sin saldos a mostrar</td></tr>`}
+        </tbody></table>
+      </div>`;
+  }
+
+  renderAccountMapBox("cf-ff-ars", "Flujo de Fondos — ARS ($)", ffArs, "ARS");
+  renderAccountMapBox("cf-ff-usd", "Flujo de Fondos — USD (US$)", ffUsd, "USD");
+  renderAccountMapBox("cf-tr-ars", "Transferencias — ARS ($)", trArs, "ARS");
+  renderAccountMapBox("cf-tr-usd", "Transferencias — USD (US$)", trUsd, "USD");
+
+  // Auditoría de transferencias
+  const trfRows = rows.filter(r => r.tipo === "TRANSFERENCIA").sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const winMs = state.cfVentanaDias * 86400000;
+  const onlySusp = document.getElementById("cfSoloHuerfanas")?.checked ?? true;
+
+  const audited = trfRows.map((r, idx) => {
+    const tR = new Date(r.fecha + "T00:00:00").getTime();
+    const amtR = rowVal(r, state.currency);
+    const mirror = trfRows.find((o, oIdx) => {
+      if (oIdx === idx || o.cuenta === r.cuenta) return false;
+      const amtO = rowVal(o, state.currency);
+      if (Math.sign(amtO) === Math.sign(amtR)) return false;
+      const dt = Math.abs(new Date(o.fecha + "T00:00:00").getTime() - tR);
+      if (dt > winMs) return false;
+      const diffRel = Math.abs(Math.abs(amtO) - Math.abs(amtR)) / Math.max(1, Math.abs(amtR));
+      return diffRel <= 0.15;
+    });
+    return { r, amt: amtR, mirror };
+  });
+
+  const orphans = audited.filter(x => !x.mirror);
+  document.getElementById("cf-audit-summary").textContent =
+    `Total transferencias: ${audited.length} • Con espejo en ±${state.cfVentanaDias}d: ${audited.length - orphans.length} • Sin espejo / sospechosas: ${orphans.length}`;
+
+  const showList = onlySusp ? orphans : audited;
+  document.getElementById("cf-audit-tbody").innerHTML = showList.slice(0, 150).map(({ r, amt, mirror }) => {
+    const badge = mirror
+      ? `<span class="cf-badge cf-badge-ok">Espejo OK</span>`
+      : `<span class="cf-badge cf-badge-warn">Sin espejo</span>`;
+    const diag = mirror
+      ? `Compensa con ${mirror.cuenta} (${mirror.fecha}, ${fmtSignedExactCurr(rowVal(mirror, state.currency), state.currency)})`
+      : `Sin contrapartida en otra cuenta en ±${state.cfVentanaDias} días`;
+    return `<tr>
+      <td>${badge}</td><td>${r.fecha}</td><td>${formatYmLabel(r.ym)}</td><td>${r.cuenta}</td>
+      <td class="num ${amt >= 0 ? "pos" : "neg"}">${fmtSignedExactCurr(amt, state.currency)}</td>
+      <td>${diag}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin transferencias que coincidan</td></tr>`;
+}
+
+// --- Pestaña 3: Extracto Mensual (Columna M) ---
+function populateStatementSelectors() {
+  const periodos = [...new Set(state.rows.map(r => r.periodo || r.ym))].sort().reverse();
+  const selP = document.getElementById("selStmtPeriodo");
+  if (selP) {
+    selP.innerHTML = periodos.map(p => `<option value="${p}">${p}</option>`).join("");
+    if (!state.stmtPeriodo || !periodos.includes(state.stmtPeriodo)) {
+      state.stmtPeriodo = periodos[0] || "";
+    }
+    selP.value = state.stmtPeriodo;
+  }
+
+  const cuentas = getAllAccounts();
+  const selC = document.getElementById("selStmtCuenta");
+  if (selC) {
+    selC.innerHTML = `<option value="ALL">Todas las cuentas</option>` +
+      cuentas.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+    if (!state.stmtCuenta) state.stmtCuenta = "ALL";
+    selC.value = state.stmtCuenta;
+  }
+}
+
+function getStatementRows() {
+  return state.rows.filter(r => {
+    const p = r.periodo || r.ym;
+    if (state.stmtPeriodo && p !== state.stmtPeriodo) return false;
+    if (state.stmtCuenta && state.stmtCuenta !== "ALL" && r.cuenta !== state.stmtCuenta) return false;
+    if (state.stmtTipo === "GASTO" && r.tipo !== "GASTO") return false;
+    if (state.stmtTipo === "ALL_NO_TRF" && r.tipo === "TRANSFERENCIA") return false;
+    if (state.stmtCat && r.cat !== state.stmtCat) return false;
+    if (state.stmtTag && r.tag !== state.stmtTag) return false;
+    if (state.stmtCurrency === "ARS" && r.monedaOrig !== "ARS") return false;
+    if (state.stmtCurrency === "USD" && r.monedaOrig !== "USD") return false;
+    return true;
+  });
+}
+
+function stmtRowAmt(r) {
+  if (state.stmtCurrency === "ARS") return Math.abs(Number(r.ars) || 0);
+  if (state.stmtCurrency === "USD") return Math.abs(Number(r.usd) || 0);
+  return Math.abs(Number(r.usd) || 0);
+}
+
+function renderStatementTab() {
+  populateStatementSelectors();
+  const currBadge = state.stmtCurrency === "USD_CONSOLIDADO" ? "USD (TC)" : state.stmtCurrency;
+  document.getElementById("stmtCurrBadge").textContent = currBadge;
+  document.getElementById("metaStatement").textContent =
+    `Período (Col M): ${state.stmtPeriodo || "--"} • Cuenta: ${state.stmtCuenta === "ALL" ? "Todas" : state.stmtCuenta}`;
+
+  const rawList = getStatementRows();
+  const q = state.stmtSearch.trim().toLowerCase();
+  const list = rawList.filter(r => !q || (`${r.fecha} ${r.cat} ${r.tag} ${r.desc} ${r.cuenta}`).toLowerCase().includes(q))
+    .sort((a, b) => {
+      const dir = state.stmtSortDir === "asc" ? 1 : -1;
+      if (state.stmtSortField === "amount") return (stmtRowAmt(a) - stmtRowAmt(b)) * dir;
+      return a.fecha.localeCompare(b.fecha) * dir;
+    });
+
+  const dispCurr = state.stmtCurrency === "ARS" ? "ARS" : "USD";
+  const total = list.reduce((s, r) => s + stmtRowAmt(r), 0);
+  const avg = list.length ? total / list.length : 0;
+  const maxItem = list.reduce((best, r) => (!best || stmtRowAmt(r) > stmtRowAmt(best)) ? r : best, null);
+
+  document.getElementById("kpiStmtTotal").textContent = fmtMoney(total, dispCurr);
+  document.getElementById("kpiStmtOps").textContent = String(list.length);
+  document.getElementById("kpiStmtAvg").textContent = fmtMoney(avg, dispCurr);
+  document.getElementById("kpiStmtMaxVal").textContent = maxItem ? fmtMoney(stmtRowAmt(maxItem), dispCurr) : "--";
+  document.getElementById("kpiStmtMaxDesc").textContent = maxItem ? (maxItem.desc || maxItem.tag || maxItem.cat) : "--";
+  document.getElementById("stmtSubtotalPill").textContent = `Subtotal (${list.length}): ${fmtMoney(total, dispCurr)}`;
+
+  // Categorías
+  const byCat = {};
+  rawList.forEach(r => { byCat[r.cat] = (byCat[r.cat] || 0) + stmtRowAmt(r); });
+  const catEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const maxCat = Math.max(1, ...catEntries.map(([, v]) => v));
+
+  document.getElementById("btnClearStmtCat").style.display = state.stmtCat ? "inline-flex" : "none";
+  document.getElementById("stmtCatList").innerHTML = catEntries.map(([c, v]) => {
+    const pct = (v / maxCat) * 100;
+    const sel = state.stmtCat === c ? "selected" : "";
+    return `<div class="ext-bar-row ${sel}" data-scat="${c.replace(/"/g, "&quot;")}">
+      <div class="ext-bar-top"><span>${c}</span><span>${fmtMoney(v, dispCurr)}</span></div>
+      <div class="ext-bar-track"><div class="ext-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("") || `<div class="hint">Sin consumos en este extracto</div>`;
+
+  document.querySelectorAll("#stmtCatList .ext-bar-row").forEach(el => {
+    el.addEventListener("click", () => {
+      state.stmtCat = state.stmtCat === el.dataset.scat ? "" : el.dataset.scat;
+      renderStatementTab();
+    });
+  });
+
+  // Etiquetas
+  const byTag = {};
+  rawList.forEach(r => {
+    const k = `${r.tag}||${r.cat}`;
+    if (!byTag[k]) byTag[k] = { tag: r.tag, cat: r.cat, ops: 0, sum: 0 };
+    byTag[k].ops += 1;
+    byTag[k].sum += stmtRowAmt(r);
+  });
+  const tagEntries = Object.values(byTag).sort((a, b) => b.sum - a.sum);
+  document.getElementById("btnClearStmtTag").style.display = state.stmtTag ? "inline-flex" : "none";
+  document.getElementById("tbodyStmtTags").innerHTML = tagEntries.map(t => {
+    const pct = total > 0 ? ((t.sum / total) * 100).toFixed(1) + "%" : "0.0%";
+    const sel = state.stmtTag === t.tag ? "row-selected" : "";
+    return `<tr class="clickable ${sel}" data-stag="${t.tag.replace(/"/g, "&quot;")}">
+      <td><strong>${t.tag}</strong></td><td>${t.cat}</td><td class="num">${t.ops}</td><td class="num">${fmtMoney(t.sum, dispCurr)}</td><td class="num">${pct}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sin etiquetas</td></tr>`;
+
+  document.querySelectorAll("#tbodyStmtTags tr[data-stag]").forEach(tr => {
+    tr.addEventListener("click", () => {
+      state.stmtTag = state.stmtTag === tr.dataset.stag ? "" : tr.dataset.stag;
+      renderStatementTab();
+    });
+  });
+
+  // Movimientos
+  document.getElementById("tbodyStmtTx").innerHTML = list.slice(0, 300).map(r =>
+    `<tr>
+      <td>${r.fecha}</td><td>${r.periodo || r.ym}</td><td>${r.tipo}</td><td>${r.macro}</td>
+      <td>${r.cat}</td><td>${r.tag}</td><td>${r.desc || "—"}</td><td>${r.monedaOrig}</td>
+      <td class="num neg">${fmtMoney(stmtRowAmt(r), dispCurr)}</td>
+    </tr>`
+  ).join("") || `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Sin movimientos en el extracto</td></tr>`;
+
+  document.getElementById("tfootStmtTx").innerHTML = `<tr>
+    <td colspan="8">Total extracto (${list.length} movimientos)</td>
+    <td class="num">${fmtMoney(total, dispCurr)}</td>
+  </tr>`;
+}
+
+// --- Pestaña 4: Reconciliación ---
+function getClosedMonthsDesc(limit = 6) {
+  const anchor = getAnchorYm();
+  const prev = shiftYm(anchor, -1);
+  return Array.from({ length: limit }, (_, i) => shiftYm(prev, -i));
+}
+
+function getEffectiveDiff(accKey, ym, curr, sheetCell) {
+  const mKey = `${accKey}__${ym}`;
+  if (state.manualRecDiffs && Object.prototype.hasOwnProperty.call(state.manualRecDiffs, mKey)) {
+    const mObj = state.manualRecDiffs[mKey];
+    const v = curr === "ARS" ? Number(mObj.ars) : Number(mObj.usd);
+    if (isFinite(v) && v !== 0) {
+      return { diff: v, isManual: true, hasExtracto: true, rawExt: "" };
+    }
+  }
+  if (sheetCell) {
+    return { diff: Number(sheetCell.diffVal) || 0, isManual: false, hasExtracto: !!sheetCell.hasExtracto, rawExt: sheetCell.rawExt || "" };
+  }
+  return { diff: 0, isManual: false, hasExtracto: false, rawExt: "" };
+}
+
+function renderReconciliationTab() {
+  const closed6 = getClosedMonthsDesc(6);
+  const closed3 = closed6.slice(0, 3);
+  const anchor = getAnchorYm();
+
+  document.getElementById("metaReconcil").textContent =
+    `Mes en curso: ${formatYmLabel(anchor)} • Períodos cerrados: ${formatYmLabel(closed6[5])} → ${formatYmLabel(closed6[0])}`;
+  document.getElementById("recSheetSourcePill").textContent =
+    state.reconcilSheetData.loaded ? "Fuente: Control Saldos v2 sincronizado" : "Fuente: Movimientos / Respaldo local";
+
+  const accounts = getAllAccounts();
+  const q = state.recSearch.trim().toLowerCase();
+
+  let okCount = 0, diffCount = 0, staleCount = 0;
+  let sumArs3 = 0, sumUsd3 = 0, sumArs6 = 0, sumUsd6 = 0;
+
+  const accountSummaries = accounts.map(acc => {
+    const key = normAccountKey(acc);
+    const sheetAcc = state.reconcilSheetData.byAccount[key] || null;
+    const accRows = state.rows.filter(r => r.cuenta === acc);
+    const lastDate = accRows.map(r => r.fecha).sort().pop() || "—";
+    const hasMov3M = accRows.some(r => closed3.includes(r.ym));
+    if (!hasMov3M) staleCount += 1;
+
+    let dArs3 = 0, dUsd3 = 0, dArs6 = 0, dUsd6 = 0;
+    const diffMonths = [];
+    const monthCells = {};
+
+    closed6.forEach((ym, idx) => {
+      const mMap = sheetAcc?.months?.[ym] || {};
+      const eArs = getEffectiveDiff(key, ym, "ARS", mMap.ARS);
+      const eUsd = getEffectiveDiff(key, ym, "USD", mMap.USD);
+
+      if (idx < 3) {
+        dArs3 += eArs.diff;
+        dUsd3 += eUsd.diff;
+      }
+      dArs6 += eArs.diff;
+      dUsd6 += eUsd.diff;
+
+      const hasErr = Math.abs(eArs.diff) >= 1 || Math.abs(eUsd.diff) >= 0.01;
+      if (hasErr) diffMonths.push(formatYmLabel(ym));
+      monthCells[ym] = { eArs, eUsd, hasErr };
+    });
+
+    sumArs3 += dArs3; sumUsd3 += dUsd3; sumArs6 += dArs6; sumUsd6 += dUsd6;
+    const hasAnyDiff = diffMonths.length > 0;
+    if (hasAnyDiff) diffCount += 1;
+    else okCount += 1;
+
+    const obs = sheetAcc ? (sheetAcc.obsByCurr.ARS || sheetAcc.obsByCurr.USD || "—") : "—";
+    const estado = sheetAcc ? (sheetAcc.estadoByCurr.ARS || sheetAcc.estadoByCurr.USD || "Sincronizado") : (hasMov3M ? "Activo" : "Sin mov. 3M");
+
+    return { acc, key, lastDate, hasMov3M, dArs3, dUsd3, dArs6, dUsd6, diffMonths, monthCells, hasAnyDiff, obs, estado };
+  }).filter(item => {
+    if (state.recFilter === "DIFF_ONLY" && !item.hasAnyDiff) return false;
+    if (state.recFilter === "ACTIVE_3M" && !item.hasMov3M) return false;
+    if (state.recFilter === "STALE" && item.hasMov3M) return false;
+    if (q && !(`${item.acc} ${item.obs} ${item.diffMonths.join(" ")}`).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById("kpiRecSemaphoreSummary").textContent = `${okCount} OK / ${diffCount} DIFF`;
+  document.getElementById("kpiRecSemaphoreDetail").textContent = `Sobre ${accounts.length} cuentas detectadas`;
+  document.getElementById("kpiRecDiffArs3M").textContent = fmtSignedExactCurr(sumArs3, "ARS");
+  document.getElementById("kpiRecDiffArs6M").textContent = `Ventana 6M ARS: ${fmtSignedExactCurr(sumArs6, "ARS")}`;
+  document.getElementById("kpiRecDiffUsd3M").textContent = fmtSignedExactCurr(sumUsd3, "USD");
+  document.getElementById("kpiRecDiffUsd6M").textContent = `Ventana 6M USD: ${fmtSignedExactCurr(sumUsd6, "USD")}`;
+  document.getElementById("kpiRecStaleCount").textContent = String(staleCount);
+
+  // Matriz 6M (reciente a antiguo)
+  document.getElementById("theadRecMatrix").innerHTML = `<th>Cuenta</th>` +
+    closed6.map((ym, i) =>
+      `<th class="num ${i < 3 ? "col-3m-prio" : "col-6m-hist"}">${formatYmLabel(ym)} ${i < 3 ? `<span class="prio-chip">3M</span>` : `<span class="hist-chip">6M</span>`}</th>`
+    ).join("");
+
+  document.getElementById("tbodyRecMatrix").innerHTML = accountSummaries.map(it => {
+    const cells = closed6.map((ym, i) => {
+      const c = it.monthCells[ym];
+      const clsCell = c.hasErr ? "diff-cell-err" : "diff-cell-ok";
+      const prioCls = i < 3 ? "col-3m-prio" : "col-6m-hist";
+      const txtArs = Math.abs(c.eArs.diff) >= 1 ? fmtSignedExactCurr(c.eArs.diff, "ARS") : "$0";
+      const txtUsd = Math.abs(c.eUsd.diff) >= 0.01 ? fmtSignedExactCurr(c.eUsd.diff, "USD") : "US$0.00";
+      return `<td class="num matrix-heat-cell ${clsCell} ${prioCls}" data-acc="${it.acc.replace(/"/g, "&quot;")}" data-ym="${ym}">
+        <span class="curr-line-ars">${txtArs}</span>
+        <span class="curr-line-usd">${txtUsd}</span>
+      </td>`;
+    }).join("");
+    return `<tr class="${it.hasAnyDiff ? "rec-row-diff" : "rec-row-ok"}"><td><strong>${it.acc}</strong></td>${cells}</tr>`;
+  }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Sin cuentas en este filtro</td></tr>`;
+
+  document.querySelectorAll("#tbodyRecMatrix td.matrix-heat-cell").forEach(td => {
+    td.addEventListener("click", () => openRecDiffModal(td.dataset.acc, td.dataset.ym));
+  });
+
+  // Detalle por cuenta
+  document.getElementById("tbodyRecSummary").innerHTML = accountSummaries.map(it => {
+    const semHtml = it.hasAnyDiff
+      ? `<span class="semaforo-diff"><span class="semaforo-dot-diff"></span>DIFERENCIA</span>`
+      : `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`;
+    return `<tr class="${it.hasAnyDiff ? "rec-row-diff" : "rec-row-ok"}">
+      <td>${semHtml}</td>
+      <td><strong>${it.acc}</strong></td>
+      <td>ARS / USD</td>
+      <td>${it.estado}</td>
+      <td>${it.lastDate}</td>
+      <td>${it.diffMonths.length ? it.diffMonths.join(", ") : "Ninguno"}</td>
+      <td class="num col-3m-prio"><div class="curr-pair"><span class="curr-line-ars">${fmtSignedExactCurr(it.dArs3, "ARS")}</span><span class="curr-line-usd">${fmtSignedExactCurr(it.dUsd3, "USD")}</span></div></td>
+      <td class="num"><div class="curr-pair"><span class="curr-line-ars">${fmtSignedExactCurr(it.dArs6, "ARS")}</span><span class="curr-line-usd">${fmtSignedExactCurr(it.dUsd6, "USD")}</span></div></td>
+      <td class="num"><div class="curr-pair"><span class="curr-line-ars">${fmtSignedExactCurr(it.dArs6, "ARS")}</span><span class="curr-line-usd">${fmtSignedExactCurr(it.dUsd6, "USD")}</span></div></td>
+      <td>${it.obs}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("tfootRecSummary").innerHTML = `<tr>
+    <td colspan="6">Total general (${accountSummaries.length} cuentas)</td>
+    <td class="num col-3m-prio"><div class="curr-pair"><span class="curr-line-ars">${fmtSignedExactCurr(sumArs3, "ARS")}</span><span class="curr-line-usd">${fmtSignedExactCurr(sumUsd3, "USD")}</span></div></td>
+    <td class="num"><div class="curr-pair"><span class="curr-line-ars">${fmtSignedExactCurr(sumArs6, "ARS")}</span><span class="curr-line-usd">${fmtSignedExactCurr(sumUsd6, "USD")}</span></div></td>
+    <td class="num"><div class="curr-pair"><span class="curr-line-ars">${fmtSignedExactCurr(sumArs6, "ARS")}</span><span class="curr-line-usd">${fmtSignedExactCurr(sumUsd6, "USD")}</span></div></td>
+    <td></td>
+  </tr>`;
+}
+
+function openRecDiffModal(preAcc = "", preYm = "") {
+  const accounts = getAllAccounts();
+  const closed6 = getClosedMonthsDesc(6);
+  const selA = document.getElementById("recModalAccount");
+  const selY = document.getElementById("recModalYm");
+  selA.innerHTML = accounts.map(a => `<option value="${a.replace(/"/g, "&quot;")}">${a}</option>`).join("");
+  selY.innerHTML = closed6.map(ym => `<option value="${ym}">${formatYmLabel(ym)} (${ym})</option>`).join("");
+  if (preAcc && accounts.includes(preAcc)) selA.value = preAcc;
+  if (preYm && closed6.includes(preYm)) selY.value = preYm;
+
+  const key = `${normAccountKey(selA.value)}__${selY.value}`;
+  const existing = state.manualRecDiffs[key] || { ars: 0, usd: 0 };
+  document.getElementById("recModalDiffArs").value = existing.ars || 0;
+  document.getElementById("recModalDiffUsd").value = existing.usd || 0;
+  document.getElementById("recDiffModal").classList.add("open");
+}
+
+function renderAll() {
+  syncOriginCurrencyUI();
+  const filtered = getFilteredRows();
+  if (state.activeTab === "flow") renderFlowTab(filtered);
+  else if (state.activeTab === "cashflow") actualizarVistaCashFlow();
+  else if (state.activeTab === "statement") renderStatementTab();
+  else if (state.activeTab === "reconciliation") renderReconciliationTab();
+}
+
 async function fetchReconcilSheet(reconcilUrl) {
   if (!reconcilUrl) return { loaded: false, banner: "", byAccount: {}, allYms: [] };
   try {
@@ -1616,15 +2741,15 @@ async function fetchReconcilSheet(reconcilUrl) {
     const text = await res.text();
     return parseControlSaldosV2(parseCSV(text));
   } catch (err) {
-    console.warn("No se pudo cargar Control Saldos v2:", err);
+    console.warn("Control Saldos v2 no disponible:", err);
     return { loaded: false, banner: "", byAccount: {}, allYms: [] };
   }
 }
 
-async function loadFromUrl(url, reconcilUrl) {
+async function loadFromUrl(url = getSavedCsvUrl(), reconcilUrl = getSavedReconcilUrl()) {
   const statusText = document.getElementById("statusText");
   const statusDot = document.getElementById("statusDot");
-  statusText.textContent = "Sincronizando con Google Sheets (Movimientos + Control Saldos v2)...";
+  statusText.textContent = "Sincronizando con Google Sheets...";
   try {
     const sep = url.includes("?") ? "&" : "?";
     const [resMov, recSheetData] = await Promise.all([
@@ -1634,7 +2759,7 @@ async function loadFromUrl(url, reconcilUrl) {
     if (!resMov.ok) throw new Error(`HTTP ${resMov.status}`);
     const text = await resMov.text();
     const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(text));
-    if (parsed.length === 0) throw new Error("El CSV devolvió 0 filas válidas (revisá publicación o columnas)");
+    if (parsed.length === 0) throw new Error("El CSV devolvió 0 filas válidas");
 
     state.rows = parsed;
     state.tcErrors = tcErrors;
@@ -1644,14 +2769,13 @@ async function loadFromUrl(url, reconcilUrl) {
     statusDot.classList.add("live");
     const lastDate = parsed.map(r => r.fecha).sort().pop();
     const errSuffix = tcErrors.length > 0 ? ` • ⚠️ ${tcErrors.length} sin TC` : "";
-    const recSuffix = recSheetData.loaded ? " • Saldos v2 OK" : " • Saldos v2 s/conectar";
-    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} mov. (Último: ${lastDate})${recSuffix}${errSuffix}`;
+    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} mov. (Último: ${lastDate})${errSuffix}`;
     renderTcErrorBanner();
     populateGlobalSelectors();
     renderAll();
   } catch (err) {
     statusDot.classList.remove("live");
-    state.rows = DEMO_ROWS;
+    state.rows = DEMO_ROWS.slice();
     state.tcErrors = [];
     state.isLive = false;
     statusText.textContent = `Demo / Respaldo local (${err.message})`;
@@ -1660,3 +2784,290 @@ async function loadFromUrl(url, reconcilUrl) {
     renderAll();
   }
 }
+
+function bindEvents() {
+  // Pestañas
+  document.querySelectorAll(".tabs-list .tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.activeTab = btn.dataset.tab;
+      document.querySelectorAll(".tabs-list .tab-btn").forEach(b => {
+        const active = b.dataset.tab === state.activeTab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach(p => {
+        p.classList.toggle("active", p.id === `panel-${state.activeTab}`);
+      });
+      renderAll();
+    });
+  });
+
+  // Moneda global
+  document.querySelectorAll("#currencyToggle button").forEach(btn => {
+    btn.addEventListener("click", () => setGlobalCurrency(btn.dataset.curr));
+  });
+  ["btnSwitchGlobalToArsHier", "btnSwitchGlobalToArsComp", "btnSwitchGlobalToArsDrawer"].forEach(id => {
+    document.getElementById(id)?.addEventListener("click", () => setGlobalCurrency("ARS"));
+  });
+
+  // Filtros globales
+  document.getElementById("selYear").addEventListener("change", e => { state.year = e.target.value; renderAll(); });
+  document.getElementById("selMonth").addEventListener("change", e => { state.month = e.target.value; renderAll(); });
+  document.getElementById("selAccount").addEventListener("change", e => { state.account = e.target.value; renderAll(); });
+  document.getElementById("selScope").addEventListener("change", e => { state.scope = e.target.value; renderAll(); });
+
+  document.getElementById("btnResetFilters").addEventListener("click", () => {
+    state.year = "ALL"; state.month = "ALL"; state.account = "ALL";
+    state.excludedAccounts.clear(); state.scope = "ALL"; state.search = "";
+    document.getElementById("txtSearch").value = "";
+    populateGlobalSelectors();
+    renderAll();
+  });
+
+  // Multi-select excluir cuentas
+  const menu = document.getElementById("excludeMenu");
+  document.getElementById("btnExcludeToggle").addEventListener("click", e => {
+    e.stopPropagation();
+    menu.classList.toggle("open");
+  });
+  document.getElementById("btnExcludeClose").addEventListener("click", () => menu.classList.remove("open"));
+  document.getElementById("btnExcludeClear").addEventListener("click", () => {
+    state.excludedAccounts.clear();
+    document.querySelectorAll("#excludeList input[type='checkbox']").forEach(cb => { cb.checked = false; });
+    updateExcludeLabel();
+    renderAll();
+  });
+  document.getElementById("excludeList").addEventListener("change", e => {
+    if (e.target.type === "checkbox") {
+      if (e.target.checked) state.excludedAccounts.add(e.target.value);
+      else state.excludedAccounts.delete(e.target.value);
+      updateExcludeLabel();
+      renderAll();
+    }
+  });
+  document.addEventListener("click", e => {
+    if (!document.getElementById("excludeWrap")?.contains(e.target)) menu.classList.remove("open");
+  });
+
+  // Evolución y 3PMA
+  document.querySelectorAll("#evoModeToggle button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.evoMode = btn.dataset.mode;
+      document.querySelectorAll("#evoModeToggle button").forEach(b => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+  });
+  const toggle3pma = () => {
+    state.show3pma = !state.show3pma;
+    const label = `3PMA: ${state.show3pma ? "ON" : "OFF"}`;
+    ["btnToggle3pmaEvo", "btnToggle3pmaHier"].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) { b.textContent = label; b.classList.toggle("active", state.show3pma); }
+    });
+    renderAll();
+  };
+  document.getElementById("btnToggle3pmaEvo").addEventListener("click", toggle3pma);
+  document.getElementById("btnToggle3pmaHier").addEventListener("click", toggle3pma);
+
+  // Jerarquía
+  document.getElementById("selMacro").addEventListener("change", e => { state.macro = e.target.value; state.cat = ""; state.tag = ""; renderAll(); });
+  document.getElementById("selCat").addEventListener("change", e => { state.cat = e.target.value; state.tag = ""; renderAll(); });
+  document.getElementById("selTag").addEventListener("change", e => { state.tag = e.target.value; renderAll(); });
+  document.getElementById("selHierType").addEventListener("change", e => { state.hierType = e.target.value; state.macro = ""; state.cat = ""; state.tag = ""; renderAll(); });
+  document.getElementById("selHierOrigCurr").addEventListener("change", e => { state.origCurrency = e.target.value; renderAll(); });
+  document.getElementById("btnResetHier").addEventListener("click", () => {
+    state.macro = ""; state.cat = ""; state.tag = ""; state.origCurrency = "ALL";
+    renderAll();
+  });
+
+  // Comparador multianual
+  document.querySelectorAll("#multiYearOrigCurr button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.origCurrency = btn.dataset.omode;
+      renderAll();
+    });
+  });
+  document.querySelectorAll("#multiYearGroupMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.multiYearGroup = btn.dataset.ymode;
+      document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+  });
+  document.querySelectorAll("#multiYearViewMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.multiYearView = btn.dataset.vmode;
+      document.querySelectorAll("#multiYearViewMode button").forEach(b => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+  });
+  document.querySelectorAll("#multiYearPeriodMode button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.multiYearPeriod = btn.dataset.pmode;
+      document.querySelectorAll("#multiYearPeriodMode button").forEach(b => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+  });
+  document.getElementById("selMatrixYear").addEventListener("change", e => { state.matrixYear = e.target.value; renderAll(); });
+  document.getElementById("txtMultiYearDesc").addEventListener("input", e => { state.multiYearDesc = e.target.value; renderAll(); });
+
+  // Transacciones
+  document.getElementById("txtSearch").addEventListener("input", e => { state.search = e.target.value; renderAll(); });
+  document.getElementById("thSortDate").addEventListener("click", () => {
+    if (state.txSortField === "fecha") state.txSortDir = state.txSortDir === "desc" ? "asc" : "desc";
+    else { state.txSortField = "fecha"; state.txSortDir = "desc"; }
+    renderAll();
+  });
+  document.getElementById("thSortAmount").addEventListener("click", () => {
+    if (state.txSortField === "amount") state.txSortDir = state.txSortDir === "desc" ? "asc" : "desc";
+    else { state.txSortField = "amount"; state.txSortDir = "desc"; }
+    renderAll();
+  });
+
+  // Cash flow
+  document.getElementById("selCfPeriodo").addEventListener("change", e => { state.cfPeriodo = e.target.value; actualizarVistaCashFlow(); });
+
+  // Extracto mensual
+  document.getElementById("selStmtPeriodo").addEventListener("change", e => { state.stmtPeriodo = e.target.value; state.stmtCat = ""; state.stmtTag = ""; renderStatementTab(); });
+  document.getElementById("selStmtCuenta").addEventListener("change", e => { state.stmtCuenta = e.target.value; state.stmtCat = ""; state.stmtTag = ""; renderStatementTab(); });
+  document.getElementById("selStmtTipo").addEventListener("change", e => { state.stmtTipo = e.target.value; renderStatementTab(); });
+  document.querySelectorAll("#stmtCurrencyToggle button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.stmtCurrency = btn.dataset.scurr;
+      document.querySelectorAll("#stmtCurrencyToggle button").forEach(b => b.classList.toggle("active", b === btn));
+      renderStatementTab();
+    });
+  });
+  document.getElementById("btnClearStmtCat").addEventListener("click", () => { state.stmtCat = ""; renderStatementTab(); });
+  document.getElementById("btnClearStmtTag").addEventListener("click", () => { state.stmtTag = ""; renderStatementTab(); });
+  document.getElementById("btnResetStmtFilters").addEventListener("click", () => {
+    state.stmtCat = ""; state.stmtTag = ""; state.stmtSearch = "";
+    document.getElementById("txtStmtSearch").value = "";
+    renderStatementTab();
+  });
+  document.getElementById("txtStmtSearch").addEventListener("input", e => { state.stmtSearch = e.target.value; renderStatementTab(); });
+  document.getElementById("thStmtSortDate").addEventListener("click", () => {
+    if (state.stmtSortField === "fecha") state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
+    else { state.stmtSortField = "fecha"; state.stmtSortDir = "desc"; }
+    renderStatementTab();
+  });
+  document.getElementById("thStmtSortAmt").addEventListener("click", () => {
+    if (state.stmtSortField === "amount") state.stmtSortDir = state.stmtSortDir === "desc" ? "asc" : "desc";
+    else { state.stmtSortField = "amount"; state.stmtSortDir = "desc"; }
+    renderStatementTab();
+  });
+
+  // Reconciliación
+  document.querySelectorAll("#recStatusFilter button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.recFilter = btn.dataset.rfilter;
+      document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.toggle("active", b === btn));
+      renderReconciliationTab();
+    });
+  });
+  document.getElementById("txtRecSearch").addEventListener("input", e => { state.recSearch = e.target.value; renderReconciliationTab(); });
+  document.getElementById("btnOpenRecDiffModal").addEventListener("click", () => openRecDiffModal());
+  document.getElementById("btnCloseRecDiffModal").addEventListener("click", () => document.getElementById("recDiffModal").classList.remove("open"));
+  document.getElementById("btnSaveRecDiff").addEventListener("click", () => {
+    const acc = document.getElementById("recModalAccount").value;
+    const ym = document.getElementById("recModalYm").value;
+    const ars = parseNum(document.getElementById("recModalDiffArs").value);
+    const usd = parseNum(document.getElementById("recModalDiffUsd").value);
+    const mKey = `${normAccountKey(acc)}__${ym}`;
+    if (ars === 0 && usd === 0) delete state.manualRecDiffs[mKey];
+    else state.manualRecDiffs[mKey] = { ars, usd };
+    saveManualDiffs(state.manualRecDiffs);
+    document.getElementById("recDiffModal").classList.remove("open");
+    renderReconciliationTab();
+  });
+  document.getElementById("btnClearRecDiffs").addEventListener("click", () => {
+    state.manualRecDiffs = {};
+    saveManualDiffs({});
+    document.getElementById("recDiffModal").classList.remove("open");
+    renderReconciliationTab();
+  });
+
+  // Drawer
+  document.getElementById("btnCloseDrawer").addEventListener("click", () => document.getElementById("drillDrawer").classList.remove("open"));
+  document.getElementById("drillDrawer").addEventListener("click", e => {
+    if (e.target.id === "drillDrawer") document.getElementById("drillDrawer").classList.remove("open");
+  });
+  document.getElementById("txtDrawerSearch").addEventListener("input", e => { state.drawerSearch = e.target.value; renderDrillDownPanel(); });
+  document.getElementById("btnApplyDrillToMainTx").addEventListener("click", () => {
+    if (!state.drawerContext) return;
+    state.search = state.drawerSearch || state.drawerContext.title.split("•")[0].trim();
+    document.getElementById("txtSearch").value = state.search;
+    document.getElementById("drillDrawer").classList.remove("open");
+    renderAll();
+  });
+
+  // Modal CSV
+  const csvModal = document.getElementById("csvModal");
+  document.getElementById("btnOpenCsv").addEventListener("click", () => {
+    document.getElementById("inputCsvUrl").value = getSavedCsvUrl();
+    document.getElementById("inputReconcilCsvUrl").value = getSavedReconcilUrl();
+    csvModal.classList.add("open");
+  });
+  document.getElementById("btnCloseModal").addEventListener("click", () => csvModal.classList.remove("open"));
+  document.getElementById("btnClearSavedUrl").addEventListener("click", () => {
+    try { localStorage.removeItem(STORAGE_URL_KEY); localStorage.removeItem(STORAGE_RECONCIL_URL_KEY); } catch (_) {}
+    document.getElementById("inputCsvUrl").value = DEFAULT_CSV_URL;
+    document.getElementById("inputReconcilCsvUrl").value = DEFAULT_RECONCIL_CSV_URL;
+  });
+  document.getElementById("btnSaveCsvUrl").addEventListener("click", () => {
+    const u1 = document.getElementById("inputCsvUrl").value.trim() || DEFAULT_CSV_URL;
+    const u2 = document.getElementById("inputReconcilCsvUrl").value.trim() || DEFAULT_RECONCIL_CSV_URL;
+    try {
+      localStorage.setItem(STORAGE_URL_KEY, u1);
+      localStorage.setItem(STORAGE_RECONCIL_URL_KEY, u2);
+    } catch (_) {}
+    csvModal.classList.remove("open");
+    loadFromUrl(u1, u2);
+  });
+  document.getElementById("inputCsvFile").addEventListener("change", e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(String(ev.target.result || "")));
+      if (parsed.length > 0) {
+        state.rows = parsed; state.tcErrors = tcErrors; state.isLive = false;
+        document.getElementById("statusText").textContent = `Archivo local (${f.name}) • ${parsed.length} mov.`;
+        csvModal.classList.remove("open");
+        renderTcErrorBanner();
+        populateGlobalSelectors();
+        renderAll();
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  // Sincronizar y tema
+  document.getElementById("btnSync").addEventListener("click", () => loadFromUrl());
+  document.getElementById("btnDismissTcAlert").addEventListener("click", () => document.getElementById("tcErrorBanner").classList.remove("open"));
+
+  const savedTheme = (() => { try { return localStorage.getItem(STORAGE_THEME_KEY) || "dark"; } catch (_) { return "dark"; } })();
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem(STORAGE_THEME_KEY, next); } catch (_) {}
+    renderAll();
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    bindEvents();
+    populateGlobalSelectors();
+    renderAll();
+    loadFromUrl();
+  } catch (err) {
+    console.error("Error al iniciar dashboard:", err);
+    const st = document.getElementById("statusText");
+    if (st) st.textContent = `Error de inicio: ${err.message}`;
+  }
+});
+</script>
+</body>
+</html>
