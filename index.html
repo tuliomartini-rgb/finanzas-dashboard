@@ -116,6 +116,21 @@
     }
     .segmented button.active { background: var(--primary); color: #fff; }
 
+    .btn-quick-ars {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .btn-quick-ars:hover {
+      background: var(--amber);
+      color: #fff;
+      border-color: var(--amber);
+    }
+
     /* Filters Card */
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
@@ -337,7 +352,7 @@
 
     /* Hierarchy Explorer */
     .hier-controls {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px;
       background: var(--bg-card-2); padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;
     }
     .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; margin-bottom: 10px; }
@@ -605,10 +620,13 @@
       <div class="sec-head">
         <div>
           <div class="sec-title">Análisis Jerárquico: Macro-Categoría → Categoría → Etiqueta</div>
-          <div class="sec-sub">Explorá el big picture, compará YoY/YTD y evolución mensual, y hacé clic en cualquier monto o mes para abrir el panel de transacciones</div>
+          <div class="sec-sub">Explorá el big picture, filtrá por moneda de origen (ARS / USD), compará YoY/YTD y hacé clic en cualquier monto o mes para abrir transacciones</div>
           <div class="sec-meta" id="metaHierarchy">Fecha: -- • Cuentas: --</div>
         </div>
-        <button id="btnResetHier" style="font-size:12px;">↺ Reiniciar selección</button>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <button type="button" id="btnSwitchGlobalToArsHier" class="btn-quick-ars" style="display:none;" title="Cambiar moneda global del dashboard a ARS ($)">💱 Ver montos globales en ARS ($)</button>
+          <button id="btnResetHier" style="font-size:12px;">↺ Reiniciar selección</button>
+        </div>
       </div>
 
       <div class="hier-controls">
@@ -625,10 +643,18 @@
           <select id="selTag"><option value="">Todas las Etiquetas</option></select>
         </div>
         <div class="field">
-          <label for="selHierType">Tipo a analizar</label>
+          <label for="selHierType">4. Tipo a analizar</label>
           <select id="selHierType">
             <option value="GASTO">Gastos</option>
             <option value="INGRESO">Ingresos</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selHierOrigCurr">5. Moneda de Origen</label>
+          <select id="selHierOrigCurr">
+            <option value="ALL">Todas (ARS + USD)</option>
+            <option value="NATIVE_ARS">Solo nativos ARS ($)</option>
+            <option value="NATIVE_USD">Solo nativos USD (US$)</option>
           </select>
         </div>
       </div>
@@ -678,6 +704,12 @@
             <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta (Año Completo o YTD), variación YoY ($ y %), ticket promedio y matriz mensual — clic en cualquier celda para abrir transacciones</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <div class="segmented" id="multiYearOrigCurr" title="Filtrar por moneda de origen de la operación">
+              <button type="button" data-omode="ALL" class="active">Todas</button>
+              <button type="button" data-omode="NATIVE_ARS">Nativos ARS</button>
+              <button type="button" data-omode="NATIVE_USD">Nativos USD</button>
+            </div>
+            <button type="button" id="btnSwitchGlobalToArsComp" class="btn-quick-ars" style="display:none;" title="Cambiar moneda global del dashboard a ARS ($)">💱 Ver en ARS ($)</button>
             <div class="segmented" id="multiYearGroupMode">
               <button type="button" data-ymode="MACRO">Macro-Cat.</button>
               <button type="button" data-ymode="CAT" class="active">Categoría</button>
@@ -1109,6 +1141,7 @@
         <div class="hint" id="drawerSubtitle" style="margin-top:2px;">--</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" id="btnSwitchGlobalToArsDrawer" class="btn-quick-ars" style="display:none;" title="Cambiar moneda global del dashboard a ARS ($)">💱 Ver en ARS ($)</button>
         <button type="button" id="btnApplyDrillToMainTx" style="font-size:12px;">↙ Filtrar tabla inferior</button>
         <button type="button" id="btnCloseDrawer" style="font-size:12px;">✕ Cerrar</button>
       </div>
@@ -1277,6 +1310,7 @@ let state = {
   cat: "",
   tag: "",
   hierType: "GASTO",
+  origCurrency: "ALL", // "ALL" | "NATIVE_ARS" | "NATIVE_USD"
   show3pma: true,
   multiYearGroup: "CAT",
   multiYearView: "YEARS",
@@ -1301,6 +1335,47 @@ let state = {
 
 let charts = { evo: null, macro: null, hier: null, hierEvo: null };
 
+function matchesOriginCurrency(r, origMode = state.origCurrency) {
+  if (origMode === "NATIVE_ARS") return r.monedaOrig === "ARS";
+  if (origMode === "NATIVE_USD") return r.monedaOrig === "USD";
+  return true;
+}
+
+function getOriginCurrencyLabel(origMode = state.origCurrency) {
+  if (origMode === "NATIVE_ARS") return "Solo nativos ARS ($)";
+  if (origMode === "NATIVE_USD") return "Solo nativos USD (US$)";
+  return "Todas las monedas de origen";
+}
+
+function setGlobalCurrency(curr) {
+  state.currency = curr;
+  document.querySelectorAll("#currencyToggle button").forEach(b => {
+    b.classList.toggle("active", b.dataset.curr === curr);
+  });
+  renderAll();
+  if (document.getElementById("drillDrawer").classList.contains("open")) {
+    renderDrillDownPanel();
+  }
+}
+
+function syncOriginCurrencyUI() {
+  const selH = document.getElementById("selHierOrigCurr");
+  if (selH) selH.value = state.origCurrency;
+
+  const seg = document.getElementById("multiYearOrigCurr");
+  if (seg) {
+    seg.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("active", b.dataset.omode === state.origCurrency);
+    });
+  }
+
+  const showQuickArs = state.origCurrency === "NATIVE_ARS" && state.currency !== "ARS";
+  ["btnSwitchGlobalToArsHier", "btnSwitchGlobalToArsComp", "btnSwitchGlobalToArsDrawer"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.style.display = showQuickArs ? "inline-flex" : "none";
+  });
+}
+
 function parseCSV(text) {
   const rows = [];
   let row = [], cell = "", inQuotes = false;
@@ -1313,8 +1388,10 @@ function parseCSV(text) {
     } else {
       if (ch === '"') { inQuotes = true; }
       else if (ch === ',') { row.push(cell); cell = ""; }
-      else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
-      else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch === '' && next === '
+') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
+      else if (ch === '
+' || ch === '') { row.push(cell); rows.push(row); row = []; cell = ""; }
       else { cell += ch; }
     }
   }
@@ -1324,13 +1401,13 @@ function parseCSV(text) {
 
 function normHeader(h) {
   return String(h || "").trim().toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "_");
 }
 
 function normAccountKey(name) {
   return String(name || "").trim().toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/\s+/g, " ");
 }
 
@@ -1523,7 +1600,7 @@ function parseControlSaldosV2(matrix) {
 
 function normalizeTipo(rawTipo) {
   const t = String(rawTipo || "").trim().toUpperCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    .normalize("NFD").replace(/[̀-ͯ]/g, "");
   if (!t) return "";
   if (t.includes("TRANSFER")) return "TRANSFERENCIA";
   if (t.includes("INVERSION")) return "INVERSION";
@@ -1929,7 +2006,9 @@ function syncHierarchySelectors(rows) {
   document.getElementById("selHierType").value = state.hierType;
   document.getElementById("selHierType").disabled = (state.scope !== "ALL");
 
-  const typedRows = rows.filter(r => r.tipo === state.hierType);
+  syncOriginCurrencyUI();
+
+  const typedRows = rows.filter(r => r.tipo === state.hierType && matchesOriginCurrency(r));
 
   const macros = [...new Set(typedRows.map(r => r.macro))].sort((a, b) => a.localeCompare(b, "es"));
   if (state.macro && !macros.includes(state.macro)) { state.macro = ""; state.cat = ""; state.tag = ""; }
@@ -1985,6 +2064,7 @@ function getDrawerMatchingRows(ctx) {
     if (state.account !== "ALL" && r.cuenta !== state.account) return false;
     if (state.excludedAccounts.has(r.cuenta)) return false;
     if (ctx.tipo && r.tipo !== ctx.tipo) return false;
+    if (ctx.origCurrency && !matchesOriginCurrency(r, ctx.origCurrency)) return false;
     if (state.macro && r.macro !== state.macro) return false;
     if (state.cat && r.cat !== state.cat) return false;
     if (state.tag && r.tag !== state.tag) return false;
@@ -2015,7 +2095,7 @@ function renderDrillDownPanel() {
   const allMatching = getDrawerMatchingRows(ctx);
   const q = (state.drawerSearch || "").trim().toLowerCase();
   const visibleRows = q
-    ? allMatching.filter(r => `${r.fecha} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc}`.toLowerCase().includes(q))
+    ? allMatching.filter(r => `${r.fecha} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc} ${r.monedaOrig}`.toLowerCase().includes(q))
     : allMatching;
 
   const isExpense = (ctx.tipo || state.hierType) === "GASTO";
@@ -2023,9 +2103,13 @@ function renderDrillDownPanel() {
   const avgVal = allMatching.length > 0 ? totalVal / allMatching.length : 0;
   const maxVal = allMatching.reduce((m, r) => Math.max(m, Math.abs(amt(r))), 0);
 
+  const origLabel = ctx.origCurrency && ctx.origCurrency !== "ALL"
+    ? ` • Origen: ${getOriginCurrencyLabel(ctx.origCurrency)}`
+    : "";
+
   document.getElementById("drawerBadge").textContent = ctx.badge || (isExpense ? "GASTOS" : "INGRESOS");
   document.getElementById("drawerTitle").textContent = ctx.title || "Detalle de Movimientos";
-  document.getElementById("drawerSubtitle").textContent = `${ctx.subtitle || ""} • Moneda activa: ${state.currency}`;
+  document.getElementById("drawerSubtitle").textContent = `${ctx.subtitle || ""}${origLabel} • Moneda vista: ${state.currency}`;
 
   let deltaHtml = `<div class="drawer-kpi-val" style="color:var(--text-muted);">—</div>`;
   let deltaSub = "Sin período base";
@@ -2092,7 +2176,7 @@ function renderDrillDownPanel() {
       <td>${escapeHtmlCF_(r.cat)}</td>
       <td>${escapeHtmlCF_(r.tag)}</td>
       <td style="max-width:250px; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtmlCF_(r.desc)}">${escapeHtmlCF_(r.desc)}</td>
-      <td class="num ${isExpense ? "neg" : "pos"}">${fmtMoney(v)}</td>
+      <td class="num ${isExpense ? "neg" : "pos"}">${fmtMoney(v)} <span class="hint" style="font-size:10px;">(${r.monedaOrig})</span></td>
     </tr>`;
   }).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Sin movimientos en este corte</td></tr>`;
 }
@@ -2101,12 +2185,13 @@ function renderAll() {
   const rows = getBaseFilteredRows(false, false);
   const rowsWithPat = getBaseFilteredRows(false, true);
   const metaText = getPeriodAndAccountSummary();
+  const hierMetaExtra = state.origCurrency !== "ALL" ? ` • Origen: ${getOriginCurrencyLabel()}` : "";
 
   document.getElementById("badgeCurrency").textContent = state.currency;
   document.getElementById("pillCount").textContent = `${rowsWithPat.length.toLocaleString("es-AR")} registros`;
-  document.getElementById("metaHierarchy").textContent = metaText;
+  document.getElementById("metaHierarchy").textContent = `${metaText}${hierMetaExtra}`;
   document.getElementById("metaBalance").textContent = metaText;
-  document.getElementById("metaTx").textContent = metaText;
+  document.getElementById("metaTx").textContent = `${metaText}${hierMetaExtra}`;
 
   let ing = 0, gas = 0, patNet = 0, ingOps = 0, gasOps = 0, patOps = 0;
   rowsWithPat.forEach(r => {
@@ -3572,7 +3657,7 @@ function renderDonutChart(rows) {
 }
 
 function renderHierarchySection(rows) {
-  let filtered = rows.filter(r => r.tipo === state.hierType);
+  let filtered = rows.filter(r => r.tipo === state.hierType && matchesOriginCurrency(r));
   if (state.macro) filtered = filtered.filter(r => r.macro === state.macro);
   if (state.cat) filtered = filtered.filter(r => r.cat === state.cat);
   if (state.tag) filtered = filtered.filter(r => r.tag === state.tag);
@@ -3582,8 +3667,9 @@ function renderHierarchySection(rows) {
   else if (state.macro && state.cat && !state.tag) { levelKey = "tag"; levelTitle = "Etiqueta"; }
   else if (state.tag) { levelKey = "desc"; levelTitle = "Detalle / Descripción"; }
 
+  const origTagTxt = state.origCurrency !== "ALL" ? ` · ${getOriginCurrencyLabel()}` : "";
   document.getElementById("hierColName").textContent = levelTitle;
-  document.getElementById("hierChartTitle").textContent = `Desglose por ${levelTitle} (${state.hierType === "GASTO" ? "Gastos" : "Ingresos"})`;
+  document.getElementById("hierChartTitle").textContent = `Desglose por ${levelTitle} (${state.hierType === "GASTO" ? "Gastos" : "Ingresos"}${origTagTxt})`;
 
   const bc = document.getElementById("hierBreadcrumbs");
   let crumbs = [`<span class="crumb ${!state.macro ? "active" : ""}" data-lvl="0">Todas las Macro-Categorías</span>`];
@@ -3648,6 +3734,7 @@ function renderHierarchySection(rows) {
         title: `${itemName} (${getPeriodAndAccountSummary().split("•")[0].trim()})`,
         subtitle: `Nivel ${levelTitle} · ${state.account === "ALL" ? "Todas las cuentas" : state.account}`,
         tipo: state.hierType,
+        origCurrency: state.origCurrency,
         rowField: levelKey,
         rowValue: itemName,
         year: state.year !== "ALL" ? Number(state.year) : null,
@@ -3698,6 +3785,7 @@ function renderHierarchyExpenseEvolutionChart() {
   if (state.cat) scopeParts.push(state.cat);
   if (state.tag) scopeParts.push(state.tag);
   const scopeLabel = scopeParts.length > 0 ? scopeParts.join(" → ") : "Selección completa";
+  const origSuffix = state.origCurrency !== "ALL" ? ` · ${getOriginCurrencyLabel()}` : "";
 
   const showIng = (state.scope === "INGRESO") || (state.scope === "ALL" && state.hierType === "INGRESO");
   const showGas = (state.scope === "GASTO") || (state.scope === "ALL" && state.hierType === "GASTO");
@@ -3709,7 +3797,7 @@ function renderHierarchyExpenseEvolutionChart() {
   const titleEl = document.getElementById("hierEvoTitle");
   const subEl = document.getElementById("hierEvoSubtitle");
   const winEl = document.getElementById("hierEvoWindow");
-  if (titleEl) titleEl.textContent = `Evolución Mensual (${modeLabel}) — ${scopeLabel}`;
+  if (titleEl) titleEl.textContent = `Evolución Mensual (${modeLabel}) — ${scopeLabel}${origSuffix}`;
   if (subEl) subEl.textContent = `Horizonte sincronizado: ${subtitle}`;
   if (winEl) winEl.textContent = windowPill;
 
@@ -3721,6 +3809,7 @@ function renderHierarchyExpenseEvolutionChart() {
   });
 
   allRowsBase.forEach(r => {
+    if (!matchesOriginCurrency(r)) return;
     if (state.macro && r.macro !== state.macro) return;
     if (state.cat && r.cat !== state.cat) return;
     if (state.tag && r.tag !== state.tag) return;
@@ -3795,6 +3884,7 @@ function renderHierarchyExpenseEvolutionChart() {
             title: `${scopeLabel} — ${MONTH_NAMES[Number(mStr) - 1]} ${yStr}`,
             subtitle: `Evolución mensual (${targetYms[idx]})`,
             tipo: state.hierType,
+            origCurrency: state.origCurrency,
             year: Number(yStr),
             month: Number(mStr)
           });
@@ -3906,8 +3996,11 @@ function renderMultiYearComparator() {
   const selMatYear = document.getElementById("selMatrixYear");
   if (!thead || !tbody || !tfoot) return;
 
+  syncOriginCurrencyUI();
+
   const isExpense = state.hierType === "GASTO";
   const currLabel = state.currency === "ARS" ? "ARS ($)" : "USD (US$)";
+  const origLabel = getOriginCurrencyLabel();
   const groupField = state.multiYearGroup === "MACRO" ? "macro" : (state.multiYearGroup === "TAG" ? "tag" : "cat");
   const groupLabel = state.multiYearGroup === "MACRO" ? "Macro-Categoría" : (state.multiYearGroup === "TAG" ? "Etiqueta" : "Categoría");
 
@@ -3920,6 +4013,7 @@ function renderMultiYearComparator() {
   const descQ = (state.multiYearDesc || "").trim().toLowerCase();
   const baseRows = state.rows.filter(r => {
     if (isPatrimonialType(r.tipo)) return false;
+    if (!matchesOriginCurrency(r)) return false;
     if (state.account !== "ALL" && r.cuenta !== state.account) return false;
     if (state.excludedAccounts.has(r.cuenta)) return false;
     if (r.tipo !== state.hierType) return false;
@@ -3933,9 +4027,9 @@ function renderMultiYearComparator() {
   const years = [...new Set(baseRows.map(r => r.year))].sort((a, b) => a - b);
   if (years.length === 0) {
     thead.innerHTML = `<th>${groupLabel}</th><th>Total ${state.currency}</th>`;
-    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Sin datos para la selección actual</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Sin datos para la selección actual (${origLabel})</td></tr>`;
     tfoot.innerHTML = "";
-    if (cutoffPill) cutoffPill.textContent = "Corte: Sin datos";
+    if (cutoffPill) cutoffPill.textContent = `Corte: Sin datos • ${origLabel}`;
     return;
   }
 
@@ -3967,12 +4061,12 @@ function renderMultiYearComparator() {
       : MONTHS_CHRONOLOGICAL;
 
     if (subEl) {
-      subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} mes a mes en ${matYear} (${currLabel}) • Clic en celda para abrir transacciones`;
+      subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} mes a mes en ${matYear} (${currLabel}) • Origen: ${origLabel} • Clic en celda para abrir transacciones`;
     }
     if (cutoffPill) {
       cutoffPill.textContent = state.multiYearPeriod === "YTD"
-        ? `Año ${matYear} · YTD Ene–${MONTH_SHORT[cutoffMonth - 1]} • ${state.currency}`
-        : `Año ${matYear} · Todos los meses • ${state.currency}`;
+        ? `Año ${matYear} · YTD Ene–${MONTH_SHORT[cutoffMonth - 1]} • ${origLabel}`
+        : `Año ${matYear} · Todos los meses • ${origLabel}`;
     }
 
     thead.innerHTML = `
@@ -4060,6 +4154,7 @@ function renderMultiYearComparator() {
           title: mNum ? `${mName} — ${MONTH_NAMES[mNum - 1]} ${yNum}` : `${mName} — Año ${yNum}`,
           subtitle: `${groupLabel}: ${mName}${descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : ""}`,
           tipo: state.hierType,
+          origCurrency: state.origCurrency,
           rowField: groupField,
           rowValue: mName,
           year: yNum,
@@ -4105,12 +4200,12 @@ function renderMultiYearComparator() {
       ? `YTD (Enero a ${MONTH_NAMES[cutoffMonth - 1]})`
       : "Año Completo";
     const descTxt = descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : "";
-    subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} en ${currLabel} • ${modeTxt}${descTxt} • Clic en celda para abrir transacciones`;
+    subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} en ${currLabel} • Origen: ${origLabel} • ${modeTxt}${descTxt} • Clic en celda para abrir transacciones`;
   }
   if (cutoffPill) {
     cutoffPill.textContent = state.multiYearPeriod === "YTD"
-      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth}) • ${state.currency}`
-      : `Ventana: Año calendario completo • ${state.currency}`;
+      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth}) • ${origLabel}`
+      : `Ventana: Año calendario completo • ${origLabel}`;
   }
 
   const varHeader = prevYear ? `<th class="num">Var. ${lastYear} vs ${prevYear}${ytdSuffix}</th>` : "";
@@ -4227,6 +4322,7 @@ function renderMultiYearComparator() {
         title: dYear ? `${dName} — ${dYear}${ytdSuffix}` : `${dName} — Todos los años${ytdSuffix}`,
         subtitle: `${groupLabel}: ${dName}${descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : ""}`,
         tipo: state.hierType,
+        origCurrency: state.origCurrency,
         rowField: groupField,
         rowValue: dName,
         year: dYear,
@@ -4242,11 +4338,12 @@ function renderMultiYearComparator() {
 function renderTransactionsTable(rows) {
   const q = state.search.trim().toLowerCase();
   let list = rows.filter(r => {
+    if (!matchesOriginCurrency(r)) return false;
     if (state.macro && r.macro !== state.macro) return false;
     if (state.cat && r.cat !== state.cat) return false;
     if (state.tag && r.tag !== state.tag) return false;
     if (q) {
-      const blob = `${r.fecha} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc}`.toLowerCase();
+      const blob = `${r.fecha} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc} ${r.monedaOrig}`.toLowerCase();
       if (!blob.includes(q)) return false;
     }
     return true;
@@ -4357,7 +4454,7 @@ function renderTransactionsTable(rows) {
       <td>${r.cat}</td>
       <td>${r.tag}</td>
       <td style="max-width:340px; overflow:hidden; text-overflow:ellipsis;" title="${r.desc.replace(/"/g, "&quot;")}">${r.desc}</td>
-      <td class="num ${valClass}">${isPatrimonialType(r.tipo) ? fmtSignedMoney(amt(r)) : fmtMoney(amt(r))}</td>
+      <td class="num ${valClass}">${isPatrimonialType(r.tipo) ? fmtSignedMoney(amt(r)) : fmtMoney(amt(r))} <span class="hint" style="font-size:10px;">(${r.monedaOrig})</span></td>
     </tr>`;
   }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay transacciones que coincidan con el filtro</td></tr>`;
 }
@@ -4438,14 +4535,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll("#currencyToggle button").forEach(btn => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#currencyToggle button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.currency = btn.dataset.curr;
-      renderAll();
-      if (document.getElementById("drillDrawer").classList.contains("open")) {
-        renderDrillDownPanel();
-      }
+      setGlobalCurrency(btn.dataset.curr);
     });
+  });
+
+  ["btnSwitchGlobalToArsHier", "btnSwitchGlobalToArsComp", "btnSwitchGlobalToArsDrawer"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.addEventListener("click", () => setGlobalCurrency("ARS"));
+    }
   });
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -4620,7 +4718,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.year = "ALL"; state.month = "ALL"; state.account = "ALL";
     state.excludedAccounts.clear(); state.scope = "ALL";
     state.cfPeriodo = "GLOBAL";
-    state.macro = ""; state.cat = ""; state.tag = ""; state.search = "";
+    state.macro = ""; state.cat = ""; state.tag = ""; state.origCurrency = "ALL"; state.search = "";
     state.multiYearDesc = "";
     document.getElementById("txtSearch").value = "";
     const myDesc = document.getElementById("txtMultiYearDesc");
@@ -4674,11 +4772,21 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("selHierType").addEventListener("change", e => {
     state.hierType = e.target.value; state.macro = ""; state.cat = ""; state.tag = ""; renderAll();
   });
+  document.getElementById("selHierOrigCurr").addEventListener("change", e => {
+    state.origCurrency = e.target.value;
+    renderAll();
+  });
   document.getElementById("btnResetHier").addEventListener("click", () => {
-    state.macro = ""; state.cat = ""; state.tag = ""; renderAll();
+    state.macro = ""; state.cat = ""; state.tag = ""; state.origCurrency = "ALL"; renderAll();
   });
 
   // Multi-year comparator controls
+  document.querySelectorAll("#multiYearOrigCurr button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.origCurrency = btn.dataset.omode;
+      renderAll();
+    });
+  });
   document.querySelectorAll("#multiYearGroupMode button").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.remove("active"));
@@ -4726,6 +4834,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!ctx) return;
     if (ctx.year) state.year = String(ctx.year);
     if (ctx.month) state.month = String(ctx.month);
+    if (ctx.origCurrency) state.origCurrency = ctx.origCurrency;
     if (ctx.rowField === "macro") state.macro = ctx.rowValue;
     else if (ctx.rowField === "cat") state.cat = ctx.rowValue;
     else if (ctx.rowField === "tag") state.tag = ctx.rowValue;
