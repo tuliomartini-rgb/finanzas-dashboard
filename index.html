@@ -1449,8 +1449,9 @@ function parseSaldosMatrix(matrix) {
 
       if (colBal !== -1) {
         const val = parseSheetNumber(row[colBal]);
-        const curr = colCurr !== -1 ? row[colCurr] : "ARS";
-        addEntry(acc, curr, per, val);
+        const rawCurr = colCurr !== -1 ? String(row[colCurr] ?? "").trim() : "ARS";
+        if (colCurr !== -1 && !rawCurr) continue;
+        addEntry(acc, rawCurr || "ARS", per, val);
       }
       if (colBalArs !== -1) {
         addEntry(acc, "ARS", per, parseSheetNumber(row[colBalArs]));
@@ -2979,7 +2980,7 @@ function renderReconciliationTab() {
 
   activePeriodsDesc.forEach(per => {
     const chronoIdx = allPeriodsChrono.indexOf(per);
-    const prevPer = chronoIdx > 0 ? allPeriodsChrono[chronoIdx - 1] : getPrevPeriodoStr(per);
+    const prevPer = getPrevPeriodoStr(per) || (chronoIdx > 0 ? allPeriodsChrono[chronoIdx - 1] : "");
 
     [...allSeriesMap.values()].forEach(ser => {
       if (state.account !== "ALL" && normAccountKey(state.account) !== ser.accountKey) return;
