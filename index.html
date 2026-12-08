@@ -930,23 +930,53 @@
       <div class="sec-head">
         <div>
           <div class="sec-title">4. Reconciliación de Cuentas — Hoja de Control (SALDOS vs. Movimientos Col. M)</div>
-          <div class="sec-sub">Períodos del año filtrado en orden descendente (último mes primero). Compara <strong>Mov. Saldos</strong> (<code>Saldo Extracto Mes - Saldo Extracto Mes Anterior</code>) vs. <strong>Mov. Planilla</strong> (suma de todos los movimientos filtrados por <strong>Período Col. M</strong>), separado en <strong>ARS</strong> y <strong>USD</strong>.</div>
-          <div class="sec-meta" id="metaReconcil">Año: -- • Períodos (desc): --</div>
+          <div class="sec-sub">Períodos basados en el <strong>Año maestro</strong> en orden descendente (último mes disponible hasta el más antiguo del año). Compara <strong>Mov. Saldos</strong> (<code>Saldo Mes - Saldo Mes -1</code> desde la pestaña <strong>SALDOS</strong>) vs. <strong>Mov. Planilla</strong> (suma de movimientos en <strong>Período Col. M</strong>).</div>
+          <div class="sec-meta" id="metaReconcil">Año Maestro: -- • Períodos (desc): --</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <span class="pill-muted" id="recSheetSourcePill">Pestaña SALDOS: Pendiente</span>
-          <div class="segmented" id="recCurrencyFilter">
-            <button type="button" data-rcurr="ALL" class="active">ARS + USD</button>
-            <button type="button" data-rcurr="ARS">Solo ARS ($)</button>
-            <button type="button" data-rcurr="USD">Solo USD (US$)</button>
+          <button type="button" id="btnResetRecFilters" style="font-size:12px; padding:5px 10px;">↺ Limpiar filtros reconciliación</button>
+        </div>
+      </div>
+
+      <!-- FILTROS ESPECÍFICOS DE RECONCILIACIÓN -->
+      <div class="hier-controls" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="selRecPeriodo">1. Período (Col. M · Año Maestro)</label>
+          <select id="selRecPeriodo"></select>
+        </div>
+
+        <div class="field">
+          <label for="selRecAccount">2. Cuenta</label>
+          <select id="selRecAccount"></select>
+        </div>
+
+        <div class="field">
+          <label>3. Moneda</label>
+          <div class="segmented" id="recCurrencyFilter" style="width:100%; justify-content:space-between;">
+            <button type="button" data-rcurr="ALL" class="active" style="flex:1; justify-content:center;">ARS + USD</button>
+            <button type="button" data-rcurr="ARS" style="flex:1; justify-content:center;">ARS ($)</button>
+            <button type="button" data-rcurr="USD" style="flex:1; justify-content:center;">USD (US$)</button>
           </div>
-          <div class="segmented" id="recStatusFilter">
-            <button type="button" data-rfilter="ALL" class="active">Todos</button>
-            <button type="button" data-rfilter="DIFF_ONLY">Ajustar (Dif ≠ 0)</button>
-            <button type="button" data-rfilter="OK_ONLY">OK</button>
-            <button type="button" data-rfilter="PEND_ONLY">Pendiente / Sin Base</button>
+        </div>
+
+        <div class="field">
+          <label for="selRecMovFilter">4. Actividad del Mes</label>
+          <select id="selRecMovFilter">
+            <option value="WITH_MOV" selected>Solo cuentas con movimiento en el mes (Default)</option>
+            <option value="ALL">Todas las cuentas (incl. sin movimiento)</option>
+            <option value="NO_MOV">Solo cuentas sin movimiento en el mes</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>5. Semáforo</label>
+          <div class="segmented" id="recStatusFilter" style="width:100%; justify-content:space-between;">
+            <button type="button" data-rfilter="ALL" class="active" style="flex:1; justify-content:center;">Todos</button>
+            <button type="button" data-rfilter="DIFF_ONLY" style="flex:1; justify-content:center;">Ajustar</button>
+            <button type="button" data-rfilter="OK_ONLY" style="flex:1; justify-content:center;">OK</button>
+            <button type="button" data-rfilter="PEND_ONLY" style="flex:1; justify-content:center;">Pend.</button>
           </div>
-          <input type="text" id="txtRecSearch" placeholder="Filtrar cuenta, período o estado..." style="min-width:210px;" />
         </div>
       </div>
 
@@ -976,15 +1006,18 @@
 
       <!-- TABLA VERTICAL DE CONTROL (SEMÁFORO) -->
       <div style="margin-top:16px;">
-        <div class="sec-head" style="margin-bottom:6px;">
+        <div class="sec-head" style="margin-bottom:8px;">
           <div>
             <div class="sec-title" style="font-size:14.5px;">Tabla Vertical de Control por Período (Descendente), Cuenta y Moneda</div>
-            <div class="sec-sub">Ordenada por <strong>Período descendente</strong> (último mes primero), luego por <strong>Semáforo</strong> para ubicar rápido dónde ajustar.</div>
+            <div class="sec-sub">Ordenada desde el <strong>último período disponible hasta el más antiguo</strong> del año seleccionado, destacando primero los desvíos a ajustar.</div>
           </div>
-          <span class="pill-muted" id="recMatrixLegend">🔴 AJUSTAR (Dif ≠ 0) · 🟢 OK (Dif = 0) · 🟡 PENDIENTE (Sin saldo mes o mes-1)</span>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span class="pill-muted" id="recMatrixLegend">🔴 AJUSTAR (Dif ≠ 0) · 🟢 OK (Dif = 0) · 🟡 PENDIENTE</span>
+            <input type="text" id="txtRecSearch" placeholder="Buscar cuenta, período o diagnóstico..." style="min-width:220px;" />
+          </div>
         </div>
 
-        <div class="table-wrap" style="max-height:620px; overflow:auto;">
+        <div class="table-wrap" style="max-height:640px; overflow:auto;">
           <table>
             <thead>
               <tr>
@@ -1112,9 +1145,9 @@ const MONTH_NAMES = MONTHS_CHRONOLOGICAL.map(m => m.name);
 const MONTH_SHORT = MONTHS_CHRONOLOGICAL.map(m => m.short);
 
 const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1&single=true&output=csv";
-const DEFAULT_SALDOS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1728947286&single=true&output=csv";
+const DEFAULT_SALDOS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=737486333&single=true&output=csv";
 const STORAGE_URL_KEY = "finanzas_movimientos_csv_url_v1";
-const STORAGE_SALDOS_URL_KEY = "finanzas_saldos_matrix_csv_url_v1";
+const STORAGE_SALDOS_URL_KEY = "finanzas_saldos_matrix_csv_url_v2";
 const STORAGE_THEME_KEY = "finanzas_dashboard_theme_v1";
 
 const PATRIMONIAL_TYPES = new Set(["ACTIVO", "INVERSION", "PASIVO", "TRANSFERENCIA", "PATRIMONIAL"]);
@@ -1142,6 +1175,9 @@ let state = {
   activeTab: "flow",
   cfPeriodo: "GLOBAL",
   cfVentanaDias: 7,
+  recPeriodo: "ALL",
+  recAccount: "ALL",
+  recOnlyWithMov: true,
   recCurrFilter: "ALL",
   recStatusFilter: "ALL",
   recSearch: "",
@@ -1364,9 +1400,75 @@ function parseAccountCurrencyHeader(rawHeader) {
  * y las cuentas / monedas están en columnas.
  */
 function parseSaldosMatrix(matrix) {
-  const result = { loaded: false, series: [], periods: [] };
+  const result = { loaded: false, series: [], periods: [], balancesByKeyPeriod: new Map(), format: "UNKNOWN" };
   if (!matrix || matrix.length < 2) return result;
 
+  // Detectar si la pestaña SALDOS viene en formato tabular vertical (Periodo | Cuenta | Moneda | Saldo)
+  let tabularHeaderIdx = -1;
+  let colPer = -1, colAcc = -1, colCurr = -1, colBal = -1, colBalArs = -1, colBalUsd = -1;
+
+  for (let r = 0; r < Math.min(8, matrix.length); r++) {
+    const normRow = (matrix[r] || []).map(normHeader);
+    const pIdx = normRow.findIndex(h => ["periodo", "período", "mes", "ym", "period", "fecha"].includes(h));
+    const aIdx = normRow.findIndex(h => ["cuenta", "account", "medio", "entidad"].includes(h));
+    if (pIdx !== -1 && aIdx !== -1) {
+      tabularHeaderIdx = r;
+      colPer = pIdx;
+      colAcc = aIdx;
+      colCurr = normRow.findIndex(h => ["moneda", "currency", "divisa"].includes(h));
+      colBal = normRow.findIndex(h => ["saldo", "saldo_mes", "saldo_cierre", "balance", "importe", "monto", "valor"].includes(h));
+      colBalArs = normRow.findIndex(h => ["saldo_ars", "ars", "pesos"].includes(h));
+      colBalUsd = normRow.findIndex(h => ["saldo_usd", "usd", "dolares"].includes(h));
+      break;
+    }
+  }
+
+  if (tabularHeaderIdx !== -1 && (colBal !== -1 || colBalArs !== -1 || colBalUsd !== -1)) {
+    const seriesMap = new Map();
+    const periodsSet = new Set();
+    const balancesByKeyPeriod = new Map();
+
+    const addEntry = (accNameRaw, currRaw, per, val) => {
+      if (!accNameRaw || !per || val === null) return;
+      const accName = String(accNameRaw).trim();
+      const accKey = normAccountKey(accName);
+      const curr = String(currRaw || "ARS").trim().toUpperCase().includes("USD") ? "USD" : "ARS";
+      const sKey = `${accKey}||${curr}`;
+      periodsSet.add(per);
+      if (!seriesMap.has(sKey)) {
+        seriesMap.set(sKey, { seriesKey: sKey, accountKey: accKey, accountName: accName, currency: curr });
+      }
+      balancesByKeyPeriod.set(`${accKey}||${curr}||${per}`, val);
+    };
+
+    for (let r = tabularHeaderIdx + 1; r < matrix.length; r++) {
+      const row = matrix[r] || [];
+      const per = normalizePeriodToken(row[colPer]);
+      const acc = String(row[colAcc] || "").trim();
+      if (!per || !acc) continue;
+
+      if (colBal !== -1) {
+        const val = parseSheetNumber(row[colBal]);
+        const curr = colCurr !== -1 ? row[colCurr] : "ARS";
+        addEntry(acc, curr, per, val);
+      }
+      if (colBalArs !== -1) {
+        addEntry(acc, "ARS", per, parseSheetNumber(row[colBalArs]));
+      }
+      if (colBalUsd !== -1) {
+        addEntry(acc, "USD", per, parseSheetNumber(row[colBalUsd]));
+      }
+    }
+
+    result.series = [...seriesMap.values()];
+    result.periods = [...periodsSet].sort();
+    result.balancesByKeyPeriod = balancesByKeyPeriod;
+    result.loaded = result.series.length > 0 && result.periods.length > 0;
+    result.format = "TABULAR";
+    if (result.loaded) return result;
+  }
+
+  // Formato Matriz: Períodos en una columna (filas) y Cuentas (+ Moneda) en columnas
   let headerRowIdx = -1;
   let periodColIdx = 0;
 
@@ -1374,7 +1476,7 @@ function parseSaldosMatrix(matrix) {
     const row = matrix[r] || [];
     for (let c = 0; c < Math.min(4, row.length); c++) {
       const h = normHeader(row[c]);
-      if (["periodo", "fecha", "mes", "ym", "period", "date", "month"].includes(h)) {
+      if (["periodo", "período", "fecha", "mes", "ym", "period", "date", "month"].includes(h)) {
         headerRowIdx = r;
         periodColIdx = c;
         break;
@@ -1411,7 +1513,7 @@ function parseSaldosMatrix(matrix) {
 
   const seriesMap = new Map();
   const periodsSet = new Set();
-  const balancesByKeyPeriod = new Map(); // `${accountKey}||${currency}||${period}` -> number | null
+  const balancesByKeyPeriod = new Map();
 
   const dataStartRow = normalizePeriodToken((matrix[headerRowIdx] || [])[periodColIdx]) ? headerRowIdx : headerRowIdx + 1;
 
@@ -1446,6 +1548,7 @@ function parseSaldosMatrix(matrix) {
   result.periods = [...periodsSet].sort();
   result.balancesByKeyPeriod = balancesByKeyPeriod;
   result.loaded = result.series.length > 0 && result.periods.length > 0;
+  result.format = "MATRIX";
   return result;
 }
 
@@ -2753,17 +2856,17 @@ function renderReconciliationTab() {
 
   if (srcPill) {
     if (saldos.loaded) {
-      srcPill.textContent = `Pestaña SALDOS: ${saldos.series.length} series · ${saldos.periods.length} períodos`;
+      srcPill.textContent = `Pestaña SALDOS (${saldos.format || "OK"}): ${saldos.series.length} series · ${saldos.periods.length} períodos`;
       srcPill.style.color = "var(--green)";
       srcPill.style.borderColor = "rgba(16, 185, 129, 0.4)";
     } else {
-      srcPill.textContent = "Pestaña SALDOS: Sin matriz cargada";
+      srcPill.textContent = "Pestaña SALDOS: Sin datos cargados";
       srcPill.style.color = "var(--amber)";
     }
   }
 
   // Suma de todos los movimientos por cuenta, moneda de origen y período (Columna M)
-  const movByAccountCurrPeriod = new Map(); // `${accountKey}||${curr}||${periodo}` -> { sum, ops }
+  const movByAccountCurrPeriod = new Map(); // `${accountKey}||${curr}||${periodo}` -> { sum, ops, accountName }
   const periodsFromMovColM = new Set();
   const seriesFromMov = new Map();
 
@@ -2786,52 +2889,110 @@ function renderReconciliationTab() {
 
     const mKey = `${accKey}||${curr}||${per}`;
     if (!movByAccountCurrPeriod.has(mKey)) {
-      movByAccountCurrPeriod.set(mKey, { sum: 0, ops: 0 });
+      movByAccountCurrPeriod.set(mKey, { sum: 0, ops: 0, accountName: r.cuenta });
     }
     const entry = movByAccountCurrPeriod.get(mKey);
     entry.sum += (Number(r.origAmt) || 0);
     entry.ops += 1;
   });
 
-  // Unir series de SALDOS y de Movimientos
+  // Unir series de SALDOS y de Movimientos (priorizando el nombre canónico de Movimientos si coincide accountKey)
+  const canonicalNameByKey = new Map();
+  seriesFromMov.forEach(s => canonicalNameByKey.set(s.accountKey, s.accountName));
+
   const allSeriesMap = new Map();
-  (saldos.series || []).forEach(s => allSeriesMap.set(s.seriesKey, { ...s }));
+  (saldos.series || []).forEach(s => {
+    allSeriesMap.set(s.seriesKey, {
+      ...s,
+      accountName: canonicalNameByKey.get(s.accountKey) || s.accountName
+    });
+  });
   seriesFromMov.forEach((s, k) => {
     if (!allSeriesMap.has(k)) allSeriesMap.set(k, { ...s });
   });
 
-  // Períodos ordenados cronológicamente para calcular Saldo Mes - Saldo Mes -1
+  // Períodos ordenados cronológicamente (incluye años anteriores como 2025-12 para calcular Δ de Ene 2026)
   const allPeriodsChrono = [...new Set([
     ...(saldos.periods || []),
     ...periodsFromMovColM
   ])].sort();
 
-  // Filtrar períodos según el Año seleccionado en el filtro global
-  const filteredPeriodsChrono = allPeriodsChrono.filter(per => {
+  // Períodos filtrados por el Año Maestro en orden descendente (último mes disponible -> más antiguo)
+  const yearPeriodsChrono = allPeriodsChrono.filter(per => {
     if (state.year === "ALL") return true;
     return per.startsWith(`${state.year}-`);
   });
+  const yearPeriodsDesc = [...yearPeriodsChrono].reverse();
 
-  // Orden descendente (último mes primero)
-  const periodsDesc = [...filteredPeriodsChrono].reverse();
+  // Poblar selector de Período de Reconciliación (basado en Año Maestro, orden descendente)
+  const selRecPer = document.getElementById("selRecPeriodo");
+  if (selRecPer) {
+    const yearLabel = state.year === "ALL" ? "Todos los años" : `Año ${state.year}`;
+    const rangeLabel = yearPeriodsDesc.length > 0
+      ? `Todos (${yearPeriodsDesc[0]} → ${yearPeriodsDesc[yearPeriodsDesc.length - 1]})`
+      : `Todos los períodos (${yearLabel})`;
+    selRecPer.innerHTML = `<option value="ALL">${rangeLabel}</option>` +
+      yearPeriodsDesc.map((p, i) => `<option value="${p}">${p}${i === 0 ? " (Último disponible)" : ""}</option>`).join("");
+
+    if (state.recPeriodo !== "ALL" && !yearPeriodsDesc.includes(state.recPeriodo)) {
+      state.recPeriodo = "ALL";
+    }
+    selRecPer.value = state.recPeriodo;
+  }
+
+  // Poblar selector de Cuenta de Reconciliación
+  const selRecAcc = document.getElementById("selRecAccount");
+  if (selRecAcc) {
+    const uniqueAccMap = new Map();
+    [...allSeriesMap.values()].forEach(s => {
+      if (!uniqueAccMap.has(s.accountKey)) uniqueAccMap.set(s.accountKey, s.accountName);
+    });
+    const sortedAccs = [...uniqueAccMap.entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
+    selRecAcc.innerHTML = `<option value="ALL">Todas las cuentas (${sortedAccs.length})</option>` +
+      sortedAccs.map(([k, name]) => `<option value="${k}">${escapeHtmlCF_(name)}</option>`).join("");
+
+    if (state.account !== "ALL") {
+      const globalKey = normAccountKey(state.account);
+      if (uniqueAccMap.has(globalKey)) state.recAccount = globalKey;
+    } else if (state.recAccount !== "ALL" && !uniqueAccMap.has(state.recAccount)) {
+      state.recAccount = "ALL";
+    }
+    selRecAcc.value = state.recAccount;
+  }
+
+  // Períodos efectivamente activos para la tabla
+  const activePeriodsDesc = state.recPeriodo !== "ALL"
+    ? yearPeriodsDesc.filter(p => p === state.recPeriodo)
+    : yearPeriodsDesc;
 
   const metaEl = document.getElementById("metaReconcil");
   if (metaEl) {
-    const yearLabel = state.year === "ALL" ? "Todos los años" : `Año ${state.year}`;
-    metaEl.textContent = `${yearLabel} • Períodos en orden descendente (${periodsDesc.length}): ${periodsDesc.join(" · ") || "—"}`;
+    const yearLabel = state.year === "ALL" ? "Todos los años" : `Año Maestro ${state.year}`;
+    const movModeTxt = state.recOnlyWithMov === true
+      ? "Solo cuentas con movimiento en el mes"
+      : (state.recOnlyWithMov === false ? "Solo cuentas sin movimiento" : "Todas las cuentas");
+    metaEl.textContent = `${yearLabel} • Períodos (${activePeriodsDesc.length}): ${activePeriodsDesc.join(" → ") || "—"} • ${movModeTxt}`;
   }
 
   // Construir filas verticales por Periodo (desc) -> Cuenta -> Moneda
   const verticalRows = [];
 
-  periodsDesc.forEach(per => {
+  activePeriodsDesc.forEach(per => {
     const chronoIdx = allPeriodsChrono.indexOf(per);
-    const prevPer = chronoIdx > 0 ? allPeriodsChrono[chronoIdx - 1] : null;
+    const prevPer = chronoIdx > 0 ? allPeriodsChrono[chronoIdx - 1] : getPrevPeriodoStr(per);
 
     [...allSeriesMap.values()].forEach(ser => {
       if (state.account !== "ALL" && normAccountKey(state.account) !== ser.accountKey) return;
+      if (state.recAccount !== "ALL" && state.recAccount !== ser.accountKey) return;
       if ([...state.excludedAccounts].some(ex => normAccountKey(ex) === ser.accountKey)) return;
       if (state.recCurrFilter !== "ALL" && ser.currency !== state.recCurrFilter) return;
+
+      const movEntry = movByAccountCurrPeriod.get(`${ser.accountKey}||${ser.currency}||${per}`) || { sum: 0, ops: 0 };
+      const hasMovInMonth = movEntry.ops > 0;
+
+      // Filtro de cuentas con/sin movimiento en el mes (por default: solo con movimiento)
+      if (state.recOnlyWithMov === true && !hasMovInMonth) return;
+      if (state.recOnlyWithMov === false && hasMovInMonth) return;
 
       const balCurr = saldos.balancesByKeyPeriod
         ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${per}`)
@@ -2840,9 +3001,7 @@ function renderReconciliationTab() {
         ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${prevPer}`)
         : null;
 
-      const movEntry = movByAccountCurrPeriod.get(`${ser.accountKey}||${ser.currency}||${per}`) || { sum: 0, ops: 0 };
       const movPlanilla = movEntry.sum;
-
       const hasBothSaldos = (typeof balCurr === "number" && isFinite(balCurr)) && (typeof balPrev === "number" && isFinite(balPrev));
       const movSaldos = hasBothSaldos ? (balCurr - balPrev) : null;
       const diff = hasBothSaldos ? (movSaldos - movPlanilla) : null;
@@ -2854,7 +3013,7 @@ function renderReconciliationTab() {
         if (typeof balCurr !== "number" && !prevPer) {
           diag = `Sin saldo en ${per} ni período previo`;
         } else if (typeof balCurr !== "number") {
-          diag = `Falta saldo de extracto en ${per}`;
+          diag = `Falta saldo de extracto en ${per} (hoja SALDOS)`;
         } else {
           diag = `Falta saldo del mes anterior (${prevPer}) para calcular Δ`;
         }
@@ -2887,7 +3046,7 @@ function renderReconciliationTab() {
     });
   });
 
-  // KPIs sobre el universo del año filtrado (antes de búsqueda textual / filtro estado)
+  // KPIs sobre el universo filtrado
   const okRows = verticalRows.filter(x => x.status === "OK");
   const adjustRows = verticalRows.filter(x => x.status === "AJUSTAR");
   const pendRows = verticalRows.filter(x => x.status === "PENDIENTE");
@@ -2914,10 +3073,10 @@ function renderReconciliationTab() {
 
   document.getElementById("kpiRecAdjustCount").textContent = String(adjustRows.length);
   document.getElementById("kpiRecAdjustHint").textContent = adjustRows.length === 0
-    ? "Sin diferencias para ajustar en este año"
+    ? "Sin diferencias para ajustar en esta selección"
     : `${adjustRows.length} ${adjustRows.length === 1 ? "caso requiere" : "casos requieren"} revisión/ajuste`;
 
-  // Filtrar y ordenar: primero Período descendente, luego AJUSTAR primero para destacar dónde ajustar
+  // Filtrar por estado y búsqueda textual, ordenando por Período descendente y Semáforo
   const q = (state.recSearch || "").trim().toLowerCase();
   const statusRank = { AJUSTAR: 0, PENDIENTE: 1, OK: 2 };
 
@@ -4151,7 +4310,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("selAccount").addEventListener("change", e => {
     state.account = e.target.value;
-    if (state.account !== "ALL") state.stmtCuenta = state.account;
+    if (state.account !== "ALL") {
+      state.stmtCuenta = state.account;
+      state.recAccount = normAccountKey(state.account);
+    } else {
+      state.recAccount = "ALL";
+    }
     renderAll();
   });
   document.getElementById("selScope").addEventListener("change", e => {
@@ -4224,6 +4388,32 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Reconciliation controls
+  document.getElementById("selRecPeriodo").addEventListener("change", e => {
+    state.recPeriodo = e.target.value;
+    renderReconciliationTab();
+  });
+  document.getElementById("selRecAccount").addEventListener("change", e => {
+    state.recAccount = e.target.value;
+    renderReconciliationTab();
+  });
+  document.getElementById("selRecMovFilter").addEventListener("change", e => {
+    const val = e.target.value;
+    state.recOnlyWithMov = val === "WITH_MOV" ? true : (val === "NO_MOV" ? false : null);
+    renderReconciliationTab();
+  });
+  document.getElementById("btnResetRecFilters").addEventListener("click", () => {
+    state.recPeriodo = "ALL";
+    state.recAccount = "ALL";
+    state.recOnlyWithMov = true;
+    state.recCurrFilter = "ALL";
+    state.recStatusFilter = "ALL";
+    state.recSearch = "";
+    document.getElementById("selRecMovFilter").value = "WITH_MOV";
+    document.getElementById("txtRecSearch").value = "";
+    document.querySelectorAll("#recCurrencyFilter button").forEach(b => b.classList.toggle("active", b.dataset.rcurr === "ALL"));
+    document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.toggle("active", b.dataset.rfilter === "ALL"));
+    renderReconciliationTab();
+  });
   document.querySelectorAll("#recCurrencyFilter button").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#recCurrencyFilter button").forEach(b => b.classList.remove("active"));
