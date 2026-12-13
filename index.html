@@ -1499,18 +1499,40 @@ function syncOriginCurrencyUI() {
   });
 }
 
+function detectCsvDelimiter(headerLine) {
+  const clean = String(headerLine || "").replace(/^\uFEFF/, "");
+  let commas = 0, semis = 0, tabs = 0, inQuotes = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (ch === '"') {
+      if (inQuotes && clean[i + 1] === '"') { i++; }
+      else { inQuotes = !inQuotes; }
+    } else if (!inQuotes) {
+      if (ch === ",") commas++;
+      else if (ch === ";") semis++;
+      else if (ch === "\t") tabs++;
+    }
+  }
+  if (semis > commas && semis >= tabs) return ";";
+  if (tabs > commas && tabs > semis) return "\t";
+  return ",";
+}
+
 function parseCSV(text) {
+  const raw = String(text || "").replace(/^\uFEFF/, "");
+  const firstLine = raw.split(/\r?\n/)[0] || "";
+  const delim = detectCsvDelimiter(firstLine);
   const rows = [];
   let row = [], cell = "", inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i], next = text[i + 1];
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i], next = raw[i + 1];
     if (inQuotes) {
       if (ch === '"' && next === '"') { cell += '"'; i++; }
       else if (ch === '"') { inQuotes = false; }
       else { cell += ch; }
     } else {
       if (ch === '"') { inQuotes = true; }
-      else if (ch === ',') { row.push(cell); cell = ""; }
+      else if (ch === delim) { row.push(cell); cell = ""; }
       else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
       else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ""; }
       else { cell += ch; }
@@ -1518,6 +1540,11 @@ function parseCSV(text) {
   }
   if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
   return rows;
+}
+
+function looksLikeHtml(text) {
+  const head = String(text || "").trim().slice(0, 300).toLowerCase();
+  return head.startsWith("<!doctype html") || head.startsWith("<html") || head.includes("<head>") || head.includes("<body");
 }
 
 function normHeader(h) {
@@ -4701,17 +4728,21 @@ function renderTransactionsTable(rows) {
 }
 
 async function fetchSaldosSheet(saldosUrl) {
-  if (!saldosUrl) return parseSaldosMatrix(DEMO_SALDOS_MATRIX);
+  if (!saldosUrl) {
+    return { ...parseSaldosMatrix(DEMO_SALDOS_MATRIX), sourceStatus: "demo" };
+  }
   try {
     const sep = saldosUrl.includes("?") ? "&" : "?";
     const res = await fetch(`${saldosUrl}${sep}_ts=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
+    if (looksLikeHtml(text)) throw new Error("La URL de SALDOS devolvió HTML (verificá 'Publicar en la web' como CSV)");
     const parsed = parseSaldosMatrix(parseCSV(text));
-    return parsed.loaded ? parsed : parseSaldosMatrix(DEMO_SALDOS_MATRIX);
+    if (!parsed.loaded) throw new Error("SALDOS sin columnas/períodos válidos");
+    return { ...parsed, sourceStatus: "live" };
   } catch (err) {
     console.warn("No se pudo cargar pestaña SALDOS:", err);
-    return parseSaldosMatrix(DEMO_SALDOS_MATRIX);
+    return { ...parseSaldosMatrix(DEMO_SALDOS_MATRIX), sourceStatus: "error", errorMsg: err.message };
   }
 }
 
@@ -4725,10 +4756,15 @@ async function loadFromUrl(url, saldosUrl) {
       fetch(`${url}${sep}_ts=${Date.now()}`, { cache: "no-store" }),
       fetchSaldosSheet(saldosUrl)
     ]);
-    if (!resMov.ok) throw new Error(`HTTP ${resMov.status}`);
+    if (!resMov.ok) throw new Error(`Movimientos HTTP ${resMov.status}`);
     const text = await resMov.text();
+    if (looksLikeHtml(text)) {
+      throw new Error("La URL de Movimientos devolvió HTML en vez de CSV (revisá publicación en la web)");
+    }
     const { rows: parsed, tcErrors } = mapCsvRows(parseCSV(text));
-    if (parsed.length === 0) throw new Error("El CSV de Movimientos no contiene filas válidas.");
+    if (parsed.length === 0) {
+      throw new Error("El CSV de Movimientos no contiene filas válidas (revisá columnas Fecha, Tipo, Importe/USD/ARS)");
+    }
 
     state.rows = parsed;
     state.tcErrors = tcErrors;
@@ -4738,7 +4774,9 @@ async function loadFromUrl(url, saldosUrl) {
     statusDot.classList.add("live");
     const lastDate = parsed.map(r => r.fecha).sort().pop();
     const errSuffix = tcErrors.length > 0 ? ` • ⚠️ ${tcErrors.length} sin TC` : "";
-    const saldosSuffix = saldosData.loaded ? " • SALDOS OK" : " • SALDOS s/conectar";
+    const saldosSuffix = saldosData.sourceStatus === "live"
+      ? " • SALDOS OK"
+      : ` • SALDOS fallback (${saldosData.errorMsg || "sin conexión"})`;
     statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} mov. (Último: ${lastDate})${saldosSuffix}${errSuffix}`;
     renderTcErrorBanner();
     populateGlobalSelectors();
