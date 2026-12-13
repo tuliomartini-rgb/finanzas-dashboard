@@ -116,13 +116,6 @@
     }
     .segmented button.active { background: var(--primary); color: #fff; }
 
-    .btn-quick-ars {
-      background: var(--amber-soft); color: var(--amber);
-      border: 1px solid rgba(245, 158, 11, 0.45); font-size: 11.5px;
-      padding: 4px 10px; border-radius: 8px; font-weight: 700;
-    }
-    .btn-quick-ars:hover { background: var(--amber); color: #fff; border-color: var(--amber); }
-
     /* Filters Card */
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
@@ -226,8 +219,8 @@
     .semaforo-dot-diff { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; }
     .semaforo-dot-pend { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
 
-    td.diff-cell-ok { background: rgba(16, 185, 129, 0.07); }
-    td.diff-cell-err { background: rgba(244, 63, 94, 0.14); border-left: 3px solid var(--red); }
+    td.diff-cell-ok { background: rgba(16, 185, 129, 0.08); }
+    td.diff-cell-err { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45); }
     td.diff-cell-pend { background: rgba(245, 158, 11, 0.08); }
     tr.rec-row-diff td:first-child { border-left: 3px solid var(--red); }
     tr.rec-row-ok td:first-child { border-left: 3px solid var(--green); }
@@ -263,11 +256,32 @@
     .clickable { cursor: pointer; }
     .clickable:hover { color: var(--primary); text-decoration: underline; }
 
-    td.drill-cell { cursor: pointer; transition: background 0.14s, transform 0.1s; }
-    td.drill-cell:hover { background: var(--primary-soft) !important; color: var(--primary); text-decoration: underline; }
-    td.matrix-heat-cell { cursor: pointer; min-width: 82px; transition: background 0.14s; }
-    td.matrix-heat-cell:hover { background: var(--primary-soft) !important; outline: 1px solid var(--primary); }
-    .sub-delta { display: block; font-size: 10.5px; font-weight: 600; margin-top: 1px; opacity: 0.9; }
+    /* Interactive Drill-down Cells in Comparator */
+    td.drill-cell {
+      cursor: pointer;
+      transition: background 0.14s, transform 0.1s;
+    }
+    td.drill-cell:hover {
+      background: var(--primary-soft) !important;
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    td.matrix-heat-cell {
+      cursor: pointer;
+      min-width: 82px;
+      transition: background 0.14s;
+    }
+    td.matrix-heat-cell:hover {
+      background: var(--primary-soft) !important;
+      outline: 1px solid var(--primary);
+    }
+    .sub-delta {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      margin-top: 1px;
+      opacity: 0.9;
+    }
 
     /* Slide-over Drill-Down Panel */
     .drawer-backdrop {
@@ -284,28 +298,73 @@
       display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
       padding-bottom: 12px; border-bottom: 1px solid var(--border);
     }
-    .drawer-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
-    .drawer-kpi { background: var(--bg-card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .drawer-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px;
+    }
+    .drawer-kpi {
+      background: var(--bg-card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
     .drawer-kpi-lbl { font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
     .drawer-kpi-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
-    .drawer-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .drawer-sub-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
     @media (max-width: 720px) { .drawer-sub-grid { grid-template-columns: 1fr; } }
 
+    /* Priority 3M vs 6M Reconciliation Matrix Highlighting */
+    th.col-3m-prio, td.col-3m-prio {
+      background: rgba(59, 130, 246, 0.11);
+      border-left: 1px solid rgba(59, 130, 246, 0.35);
+      border-right: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    th.col-3m-prio {
+      color: var(--text);
+      border-top: 3px solid var(--primary);
+    }
+    th.col-6m-hist, td.col-6m-hist { opacity: 0.92; }
+    th.col-3m-prio:first-of-type { border-left: 2px solid var(--primary); }
+    th.col-3m-prio:last-of-type { border-right: 2px solid var(--primary); }
+    .prio-chip {
+      display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.4px;
+      padding: 1px 6px; border-radius: 999px; background: var(--primary); color: #fff;
+      margin-left: 5px; vertical-align: middle;
+    }
+    .hist-chip {
+      display: inline-block; font-size: 9.5px; font-weight: 700; padding: 1px 6px;
+      border-radius: 999px; background: var(--bg-card); color: var(--text-muted);
+      border: 1px solid var(--border); margin-left: 5px; vertical-align: middle;
+    }
+
+    /* Hierarchy Explorer */
     .hier-controls {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
       background: var(--bg-card-2); padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px;
     }
     .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; margin-bottom: 10px; }
-    .crumb { padding: 4px 10px; border-radius: 999px; background: var(--bg-card-2); border: 1px solid var(--border); cursor: pointer; font-weight: 600; }
+    .crumb {
+      padding: 4px 10px; border-radius: 999px; background: var(--bg-card-2);
+      border: 1px solid var(--border); cursor: pointer; font-weight: 600;
+    }
     .crumb.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .ext-bar-row { padding: 8px 10px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; transition: 0.15s; }
+    /* Extracto Bar List */
+    .ext-bar-row {
+      padding: 8px 10px; border-radius: 9px; border: 1px solid transparent;
+      cursor: pointer; transition: 0.15s;
+    }
     .ext-bar-row:hover { background: var(--bg-card-2); }
     .ext-bar-row.selected { background: var(--primary-soft); border-color: rgba(59, 130, 246, 0.45); }
-    .ext-bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; gap: 8px; }
-    .ext-bar-track { width: 100%; height: 7px; background: var(--bg-card-2); border-radius: 999px; overflow: hidden; }
+    .ext-bar-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; font-weight: 600; margin-bottom: 5px; gap: 8px;
+    }
+    .ext-bar-track {
+      width: 100%; height: 7px; background: var(--bg-card-2);
+      border-radius: 999px; overflow: hidden;
+    }
     .ext-bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
 
+    /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 100;
       display: none; place-items: center; padding: 16px;
@@ -334,6 +393,7 @@
     th.sortable:hover { color: var(--text); }
     tfoot td { background: var(--bg-card-2); font-weight: 800; border-top: 2px solid var(--border); }
 
+    /* Navigation Tabs */
     .tabs-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 10px; background: var(--bg-card); border: 1px solid var(--border);
@@ -350,7 +410,273 @@
     .tab-panel { display: none; flex-direction: column; gap: 18px; }
     .tab-panel.active { display: flex; }
     .tag-blue { background: var(--primary-soft); color: var(--primary); padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 11.5px; }
-    .curr-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+    .tag-purple { background: rgba(139, 92, 246, 0.16); color: #a78bfa; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 11.5px; }
+    .curr-pair { display: flex; flex-direction: column; gap: 2px; }
+    .curr-line-ars { font-size: 12px; font-weight: 700; }
+    .curr-line-usd { font-size: 11.5px; font-weight: 700; opacity: 0.92; }
+    .curr-sub { font-size: 10.5px; color: var(--text-muted); }
+
+    /* ==================== TAB 5: RECON DASHBOARD ==================== */
+    .recon-dash-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      color: var(--text);
+    }
+    .recon-dash-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .recon-dash-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .recon-dash-subtitle {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .recon-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .legend-chip .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .legend-chip.is-ok {
+      color: var(--green);
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .legend-chip.is-diff {
+      color: var(--red);
+      background: var(--red-soft);
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+    .legend-chip.is-open {
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .legend-chip.is-empty {
+      color: var(--text-muted);
+      background: var(--bg-card-2);
+      border-color: var(--border);
+    }
+    .recon-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .rkpi {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rkpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .rkpi-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .recon-filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr)) auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 16px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .rfilter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .rfilter-group label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .rfilter-group select,
+    .rfilter-group input[type="text"] {
+      height: 35px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    .rfilter-check {
+      padding-bottom: 6px;
+    }
+    .checkbox-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .checkbox-inline input {
+      width: auto;
+      accent-color: var(--primary);
+    }
+    .recon-matrix-wrap {
+      overflow: auto;
+      max-height: 620px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      padding: 6px;
+    }
+    .recon-matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 6px;
+    }
+    .recon-matrix th,
+    .recon-matrix td {
+      border-bottom: none;
+    }
+    .recon-matrix tr:hover td {
+      background: inherit;
+    }
+    .recon-matrix th.col-period {
+      position: sticky;
+      left: 0;
+      top: 0;
+      z-index: 4;
+      min-width: 118px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 132px;
+    }
+    .recon-matrix th.col-account {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      min-width: 58px;
+      height: 132px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      vertical-align: bottom;
+    }
+    .recon-matrix th.col-account .acct-vertical {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 auto;
+    }
+    .recon-matrix td.period-cell {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    /* Celda sin interacción ni cifras */
+    .recon-matrix td.status-cell {
+      height: 44px;
+      min-width: 58px;
+      border-radius: 10px;
+      text-align: center;
+      vertical-align: middle;
+      pointer-events: none;
+      user-select: none;
+    }
+    .status-cell .pill-dot {
+      display: inline-block;
+      width: 15px;
+      height: 8px;
+      border-radius: 999px;
+    }
+    .status-cell.st-ok {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+    .status-cell.st-ok .pill-dot { background: #10b981; }
+    .status-cell.st-diff {
+      background: rgba(244, 63, 94, 0.24);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+    }
+    .status-cell.st-diff .pill-dot { background: #f43f5e; }
+    .status-cell.st-open {
+      background: rgba(245, 158, 11, 0.24);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+    }
+    .status-cell.st-open .pill-dot { background: #f59e0b; }
+    .status-cell.st-empty {
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+    .status-cell.st-empty .pill-dot { background: #94a3b8; }
+    .status-cell.is-dimmed {
+      opacity: 0.15;
+    }
+    @media (max-width: 980px) {
+      .recon-kpis { grid-template-columns: repeat(2, 1fr); }
+      .recon-filters { grid-template-columns: repeat(2, 1fr); }
+    }
   </style>
 </head>
 <body>
@@ -367,7 +693,7 @@
         </div>
         <div class="status-line">
           <span class="dot" id="statusDot"></span>
-          <span id="statusText">Demo / Respaldo local (Conectá tu CSV de Movimientos y SALDOS)</span>
+          <span id="statusText">Demo / Respaldo local (Conectá tu CSV de Movimientos)</span>
         </div>
       </div>
     </div>
@@ -412,7 +738,21 @@
 
       <div class="field">
         <label for="selMonth">Mes del Año (Fecha)</label>
-        <select id="selMonth" data-sort-mode="chronological"></select>
+        <select id="selMonth" data-sort-mode="chronological">
+          <option value="ALL" data-order="0">Todos los meses</option>
+          <option value="1" data-order="1">01 - Enero</option>
+          <option value="2" data-order="2">02 - Febrero</option>
+          <option value="3" data-order="3">03 - Marzo</option>
+          <option value="4" data-order="4">04 - Abril</option>
+          <option value="5" data-order="5">05 - Mayo</option>
+          <option value="6" data-order="6">06 - Junio</option>
+          <option value="7" data-order="7">07 - Julio</option>
+          <option value="8" data-order="8">08 - Agosto</option>
+          <option value="9" data-order="9">09 - Septiembre</option>
+          <option value="10" data-order="10">10 - Octubre</option>
+          <option value="11" data-order="11">11 - Noviembre</option>
+          <option value="12" data-order="12">12 - Diciembre</option>
+        </select>
       </div>
 
       <div class="field">
@@ -459,7 +799,10 @@
         3. Extracto Mensual (Período / Cuenta)
       </button>
       <button type="button" class="tab-btn" data-tab="reconciliation" role="tab" aria-selected="false">
-        4. Reconciliación de Cuentas (SALDOS)
+        4. Reconciliación de Cuentas (3M / 6M)
+      </button>
+      <button type="button" class="tab-btn" data-tab="recon-dashboard" role="tab" aria-selected="false">
+        5. Recon Dashboard
       </button>
     </div>
     <span class="pill-muted" id="activeTabHint">Vista operativa: Ingresos, Gastos, Ahorro y Tendencia (3PMA)</span>
@@ -467,6 +810,7 @@
 
   <!-- ==================== TAB 1: FLUJO OPERATIVO ==================== -->
   <div class="tab-panel active" id="panel-flow" role="tabpanel">
+    <!-- KPIs -->
     <section class="kpi-grid">
       <div class="kpi">
         <div class="kpi-top"><span>INGRESOS</span><span class="tag-green">INGRESOS</span></div>
@@ -490,6 +834,7 @@
       </div>
     </section>
 
+    <!-- MAIN CHARTS -->
     <section class="grid-2">
       <div class="card">
         <div class="sec-head">
@@ -520,17 +865,15 @@
       </div>
     </section>
 
+    <!-- HIERARCHICAL ANALYSIS -->
     <section class="card">
       <div class="sec-head">
         <div>
           <div class="sec-title">Análisis Jerárquico: Macro-Categoría → Categoría → Etiqueta</div>
-          <div class="sec-sub">Explorá el big picture, filtrá por moneda de origen (ARS / USD), compará YoY/YTD y hacé clic en cualquier monto o mes para abrir transacciones</div>
+          <div class="sec-sub">Explorá el big picture, compará YoY/YTD y evolución mensual, y hacé clic en cualquier monto o mes para abrir el panel de transacciones</div>
           <div class="sec-meta" id="metaHierarchy">Fecha: -- • Cuentas: --</div>
         </div>
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-          <button type="button" id="btnSwitchGlobalToArsHier" class="btn-quick-ars" style="display:none;" title="Cambiar moneda global del dashboard a ARS ($)">💱 Ver montos globales en ARS ($)</button>
-          <button id="btnResetHier" style="font-size:12px;">↺ Reiniciar selección</button>
-        </div>
+        <button id="btnResetHier" style="font-size:12px;">↺ Reiniciar selección</button>
       </div>
 
       <div class="hier-controls">
@@ -547,18 +890,10 @@
           <select id="selTag"><option value="">Todas las Etiquetas</option></select>
         </div>
         <div class="field">
-          <label for="selHierType">4. Tipo a analizar</label>
+          <label for="selHierType">Tipo a analizar</label>
           <select id="selHierType">
             <option value="GASTO">Gastos</option>
             <option value="INGRESO">Ingresos</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="selHierOrigCurr">5. Moneda de Origen</label>
-          <select id="selHierOrigCurr">
-            <option value="ALL">Todas (ARS + USD)</option>
-            <option value="NATIVE_ARS">Solo nativos ARS ($)</option>
-            <option value="NATIVE_USD">Solo nativos USD (US$)</option>
           </select>
         </div>
       </div>
@@ -600,6 +935,7 @@
         <div class="chart-box-sm"><canvas id="chartHierEvo"></canvas></div>
       </div>
 
+      <!-- COMPARADOR MULTIANUAL Y EVOLUCIÓN MENSUAL POR MACRO / CATEGORÍA / ETIQUETA -->
       <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);" id="multiYearComparatorBox">
         <div class="sec-head" style="margin-bottom:10px;">
           <div>
@@ -607,12 +943,6 @@
             <div class="sec-sub" id="multiYearSubtitle">Comparativa anual neta (Año Completo o YTD), variación YoY ($ y %), ticket promedio y matriz mensual — clic en cualquier celda para abrir transacciones</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-            <div class="segmented" id="multiYearOrigCurr" title="Filtrar por moneda de origen de la operación">
-              <button type="button" data-omode="ALL" class="active">Todas</button>
-              <button type="button" data-omode="NATIVE_ARS">Nativos ARS</button>
-              <button type="button" data-omode="NATIVE_USD">Nativos USD</button>
-            </div>
-            <button type="button" id="btnSwitchGlobalToArsComp" class="btn-quick-ars" style="display:none;" title="Cambiar moneda global del dashboard a ARS ($)">💱 Ver en ARS ($)</button>
             <div class="segmented" id="multiYearGroupMode">
               <button type="button" data-ymode="MACRO">Macro-Cat.</button>
               <button type="button" data-ymode="CAT" class="active">Categoría</button>
@@ -650,6 +980,7 @@
       </div>
     </section>
 
+    <!-- INDIVIDUAL TRANSACTIONS -->
     <section class="card">
       <div class="sec-head">
         <div>
@@ -682,6 +1013,7 @@
       </div>
     </section>
 
+    <!-- MONTHLY BALANCE TABLE -->
     <section class="card">
       <div class="sec-head">
         <div>
@@ -730,14 +1062,17 @@
         </div>
       </div>
 
+      <!-- KPIs superiores -->
       <div class="cf-kpis" id="cf-kpis"></div>
 
+      <!-- Subsección 1: Flujo de Fondos por Cuenta (Genera vs Consume) -->
       <h3 style="font-size:14px; margin:0 0 8px 0;">Flujo de Fondos por Cuenta (Genera vs. Consume FF)</h3>
       <div class="cf-grid-2">
         <div class="cf-box" id="cf-ff-ars"></div>
         <div class="cf-box" id="cf-ff-usd"></div>
       </div>
 
+      <!-- Subsección 2: Balance de Transferencias por Cuenta -->
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin:4px 0 8px 0;">
         <h3 style="font-size:14px; margin:0;">Balance de Transferencias por Cuenta (Control hacia 0,00 + Pase FX)</h3>
         <div id="cf-fx-pill"></div>
@@ -747,6 +1082,7 @@
         <div class="cf-box" id="cf-tr-usd"></div>
       </div>
 
+      <!-- Subsección 3: Auditoría Cronológica y Detección de Transferencias Huérfanas -->
       <div class="cf-box" style="margin-top: 14px;">
         <div class="cf-box-title">
           <span>Auditoría Cronológica de Transferencias (Detección de Espejos y Huérfanas)</span>
@@ -831,6 +1167,7 @@
       </div>
     </section>
 
+    <!-- KPIs DEL EXTRACTO -->
     <section class="kpi-grid">
       <div class="kpi">
         <div class="kpi-top"><span>TOTAL DEL EXTRACTO</span><span class="tag-red" id="stmtCurrBadge">ARS</span></div>
@@ -854,6 +1191,7 @@
       </div>
     </section>
 
+    <!-- COMPOSICIÓN POR CATEGORÍA Y ETIQUETA / SUBCONCEPTO -->
     <section class="grid-2-eq">
       <div class="card">
         <div class="sec-head">
@@ -891,6 +1229,7 @@
       </div>
     </section>
 
+    <!-- TABLA ANALÍTICA DEL EXTRACTO -->
     <section class="card">
       <div class="sec-head">
         <div>
@@ -924,119 +1263,196 @@
     </section>
   </div>
 
-  <!-- ==================== TAB 4: RECONCILIACIÓN DE CUENTAS (SALDOS) ==================== -->
+  <!-- ==================== TAB 4: RECONCILIACIÓN DE CUENTAS (3M / 6M) ==================== -->
   <div class="tab-panel" id="panel-reconciliation" role="tabpanel">
     <section class="card">
       <div class="sec-head">
         <div>
-          <div class="sec-title">4. Reconciliación de Cuentas — Hoja de Control (SALDOS vs. Movimientos Col. M)</div>
-          <div class="sec-sub">Períodos basados en el <strong>Año maestro</strong> en orden descendente (último mes disponible hasta el más antiguo del año). Compara <strong>Mov. Saldos</strong> (<code>Saldo Mes - Saldo Mes -1</code> desde la pestaña <strong>SALDOS</strong>) vs. <strong>Mov. Planilla</strong> (suma de movimientos en <strong>Período Col. M</strong>).</div>
-          <div class="sec-meta" id="metaReconcil">Año Maestro: -- • Períodos (desc): --</div>
+          <div class="sec-title">4. Reconciliación de Cuentas — Control Saldos v2 (3M / 6M)</div>
+          <div class="sec-sub">Sincronizado con <strong>Control Saldos v2</strong> y movimientos agrupados por fecha real. Separa <strong>ARS $</strong> y <strong>USD US$</strong> en moneda original.</div>
+          <div class="sec-meta" id="metaReconcil">Mes en curso: -- • Períodos cerrados: --</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-          <span class="pill-muted" id="recSheetSourcePill">Pestaña SALDOS: Pendiente</span>
-          <button type="button" id="btnResetRecFilters" style="font-size:12px; padding:5px 10px;">↺ Limpiar filtros reconciliación</button>
-        </div>
-      </div>
-
-      <!-- FILTROS ESPECÍFICOS DE RECONCILIACIÓN -->
-      <div class="hier-controls" style="margin-bottom:14px;">
-        <div class="field">
-          <label for="selRecPeriodo">1. Período (Col. M · Año Maestro)</label>
-          <select id="selRecPeriodo"></select>
-        </div>
-
-        <div class="field">
-          <label for="selRecAccount">2. Cuenta</label>
-          <select id="selRecAccount"></select>
-        </div>
-
-        <div class="field">
-          <label>3. Moneda</label>
-          <div class="segmented" id="recCurrencyFilter" style="width:100%; justify-content:space-between;">
-            <button type="button" data-rcurr="ALL" class="active" style="flex:1; justify-content:center;">ARS + USD</button>
-            <button type="button" data-rcurr="ARS" style="flex:1; justify-content:center;">ARS ($)</button>
-            <button type="button" data-rcurr="USD" style="flex:1; justify-content:center;">USD (US$)</button>
+          <span class="pill-muted" id="recSheetSourcePill">Fuente: Cargando Control Saldos v2...</span>
+          <div class="segmented" id="recStatusFilter">
+            <button type="button" data-rfilter="ALL" class="active">Todas</button>
+            <button type="button" data-rfilter="DIFF_ONLY">Con Diferencia</button>
+            <button type="button" data-rfilter="ACTIVE_3M">Con Mov. Últimos 3M</button>
+            <button type="button" data-rfilter="STALE">Sin info en ultimos 3M</button>
           </div>
-        </div>
-
-        <div class="field">
-          <label for="selRecMovFilter">4. Actividad del Mes</label>
-          <select id="selRecMovFilter">
-            <option value="WITH_MOV" selected>Solo cuentas con movimiento en el mes (Default)</option>
-            <option value="ALL">Todas las cuentas (incl. sin movimiento)</option>
-            <option value="NO_MOV">Solo cuentas sin movimiento en el mes</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label>5. Semáforo</label>
-          <div class="segmented" id="recStatusFilter" style="width:100%; justify-content:space-between;">
-            <button type="button" data-rfilter="ALL" class="active" style="flex:1; justify-content:center;">Todos</button>
-            <button type="button" data-rfilter="DIFF_ONLY" style="flex:1; justify-content:center;">Ajustar</button>
-            <button type="button" data-rfilter="OK_ONLY" style="flex:1; justify-content:center;">OK</button>
-            <button type="button" data-rfilter="PEND_ONLY" style="flex:1; justify-content:center;">Pend.</button>
-          </div>
+          <button type="button" id="btnOpenRecDiffModal">⚖️ Ajuste Manual</button>
+          <input type="text" id="txtRecSearch" placeholder="Filtrar cuenta, observación o mes..." style="min-width:210px;" />
         </div>
       </div>
 
       <!-- KPIs RECONCILIACIÓN -->
       <div class="kpi-grid">
         <div class="kpi">
-          <div class="kpi-top"><span>SEMÁFORO DE CONTROL</span><span class="tag-green">OK</span> <span class="tag-red">AJUSTAR</span></div>
+          <div class="kpi-top"><span>SEMÁFORO CUENTAS (OK / DIFERENCIA)</span><span class="tag-green">OK</span> <span class="tag-red">DIFF</span></div>
           <div class="kpi-val" id="kpiRecSemaphoreSummary">--</div>
-          <div class="kpi-sub" id="kpiRecSemaphoreDetail">Filas (Cuenta · Moneda · Período) evaluadas</div>
+          <div class="kpi-sub" id="kpiRecSemaphoreDetail">Cuentas reconciliadas vs. con diferencias</div>
         </div>
         <div class="kpi">
-          <div class="kpi-top"><span>DIFERENCIA ACUMULADA ARS ($)</span><span class="tag-blue">ARS</span></div>
-          <div class="kpi-val" id="kpiRecDiffArsTotal">--</div>
-          <div class="kpi-sub" id="kpiRecDiffArsSub">Mov. Saldos ARS vs. Mov. Planilla (Col. M)</div>
+          <div class="kpi-top"><span>DIFERENCIA EN PESOS (ARS) — 3M CERRADOS</span><span class="tag-blue">ARS $</span></div>
+          <div class="kpi-val" id="kpiRecDiffArs3M">--</div>
+          <div class="kpi-sub" id="kpiRecDiffArs6M">Ventana 6M ARS: --</div>
         </div>
         <div class="kpi">
-          <div class="kpi-top"><span>DIFERENCIA ACUMULADA USD (US$)</span><span class="tag-blue">USD</span></div>
-          <div class="kpi-val" id="kpiRecDiffUsdTotal">--</div>
-          <div class="kpi-sub" id="kpiRecDiffUsdSub">Mov. Saldos USD vs. Mov. Planilla (Col. M)</div>
+          <div class="kpi-top"><span>DIFERENCIA EN DÓLARES (USD) — 3M CERRADOS</span><span class="tag-blue">USD US$</span></div>
+          <div class="kpi-val" id="kpiRecDiffUsd3M">--</div>
+          <div class="kpi-sub" id="kpiRecDiffUsd6M">Ventana 6M USD: --</div>
         </div>
         <div class="kpi">
-          <div class="kpi-top"><span>PUNTOS DE AJUSTE DETECTADOS</span><span class="tag-amber">ATENCIÓN</span></div>
-          <div class="kpi-val neg" id="kpiRecAdjustCount">0</div>
-          <div class="kpi-sub" id="kpiRecAdjustHint">Filas con diferencia distinta de cero</div>
+          <div class="kpi-top"><span>CUENTAS SIN INFO EN ÚLTIMOS 3M</span><span class="tag-amber">REVISAR</span></div>
+          <div class="kpi-val pat" id="kpiRecStaleCount">0</div>
+          <div class="kpi-sub" id="kpiRecStaleHint">Sin movimientos en los 3 meses cerrados</div>
         </div>
       </div>
 
-      <!-- TABLA VERTICAL DE CONTROL (SEMÁFORO) -->
+      <!-- MATRIZ MENSUAL DE DIFERENCIAS -->
       <div style="margin-top:16px;">
-        <div class="sec-head" style="margin-bottom:8px;">
+        <div class="sec-head" style="margin-bottom:6px;">
           <div>
-            <div class="sec-title" style="font-size:14.5px;">Tabla Vertical de Control por Período (Descendente), Cuenta y Moneda</div>
-            <div class="sec-sub">Ordenada desde el <strong>último período disponible hasta el más antiguo</strong> del año seleccionado, destacando primero los desvíos a ajustar.</div>
+            <div class="sec-title" style="font-size:14.5px;">Matriz Mensual de Diferencias de Reconciliación (Reciente → Antiguo · 6M Cerrados)</div>
+            <div class="sec-sub">Ordenada de izquierda a derecha desde el cierre más reciente al más antiguo. Las 3 columnas más recientes tienen prioridad <strong>3M</strong>.</div>
           </div>
-          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-            <span class="pill-muted" id="recMatrixLegend">🔴 AJUSTAR (Dif ≠ 0) · 🟢 OK (Dif = 0) · 🟡 PENDIENTE</span>
-            <input type="text" id="txtRecSearch" placeholder="Buscar cuenta, período o diagnóstico..." style="min-width:220px;" />
-          </div>
+          <span class="pill-muted" id="recMatrixLegend">Verde: OK · Rojo: Diferencia · Ámbar: Pendiente Extracto</span>
         </div>
 
-        <div class="table-wrap" style="max-height:640px; overflow:auto;">
+        <div class="table-wrap" style="max-height:520px; overflow:auto;">
           <table>
             <thead>
-              <tr>
-                <th>Semáforo</th>
-                <th>Período (Col. M)</th>
-                <th>Cuenta</th>
-                <th>Moneda</th>
-                <th class="num">Saldo Mes</th>
-                <th class="num">Saldo Mes -1</th>
-                <th class="num">Mov. Saldos (Δ)</th>
-                <th class="num">Mov. Planilla (Col. M)</th>
-                <th class="num">Diferencia (Saldos - Planilla)</th>
-                <th>Diagnóstico / Acción</th>
-              </tr>
+              <tr id="theadRecMatrix"></tr>
             </thead>
-            <tbody id="tbodyRecVertical"></tbody>
-            <tfoot id="tfootRecVertical"></tfoot>
+            <tbody id="tbodyRecMatrix"></tbody>
+            <tfoot id="tfootRecMatrix"></tfoot>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- DETALLE POR CUENTA -->
+    <section class="card">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Detalle de Reconciliación por Cuenta (Control Saldos v2 + Movimientos)</div>
+          <div class="sec-sub">Separa <strong>ARS</strong> y <strong>USD</strong> en moneda original de cada cuenta e identifica en qué meses se producen diferencias</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Semáforo</th>
+              <th>Cuenta</th>
+              <th>Monedas</th>
+              <th>Estado Hoja</th>
+              <th>Últ. Fecha Mov.</th>
+              <th>Meses con Diferencia</th>
+              <th class="num col-3m-prio">Dif. 3M (ARS / USD)</th>
+              <th class="num">Dif. 6M (ARS / USD)</th>
+              <th class="num">Dif. Total (ARS / USD)</th>
+              <th>Observaciones (Control Saldos v2)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyRecSummary"></tbody>
+          <tfoot id="tfootRecSummary"></tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== TAB 5: RECON DASHBOARD ==================== -->
+  <div class="tab-panel" id="panel-recon-dashboard" role="tabpanel">
+    <section class="recon-dash-card">
+      <div class="recon-dash-header">
+        <div>
+          <h2 class="recon-dash-title">5. Recon Dashboard — Matriz Períodos × Cuentas</h2>
+          <p class="recon-dash-subtitle">
+            Estado visual de conciliación por cuenta, moneda y período (sin cifras en celda).
+          </p>
+        </div>
+
+        <div class="recon-legend" aria-label="Leyenda de estados">
+          <span class="legend-chip is-ok"><i class="dot"></i>Conciliado (Dif = 0)</span>
+          <span class="legend-chip is-diff"><i class="dot"></i>Diferencia Pendiente</span>
+          <span class="legend-chip is-open"><i class="dot"></i>Sin Cierre / Parcial</span>
+          <span class="legend-chip is-empty"><i class="dot"></i>Sin Movimientos</span>
+        </div>
+      </div>
+
+      <div class="recon-kpis" id="reconDashKpis">
+        <div class="rkpi">
+          <span class="rkpi-label">Celdas Conciliadas</span>
+          <strong class="rkpi-value" id="rkpiOk">0 / 0</strong>
+        </div>
+        <div class="rkpi">
+          <span class="rkpi-label">Diferencias Pendientes</span>
+          <strong class="rkpi-value neg" id="rkpiDiff">0</strong>
+        </div>
+        <div class="rkpi">
+          <span class="rkpi-label">Sin Cierre / Parcial</span>
+          <strong class="rkpi-value pat" id="rkpiOpen">0</strong>
+        </div>
+        <div class="rkpi">
+          <span class="rkpi-label">Cobertura Cierre (Período)</span>
+          <strong class="rkpi-value" id="rkpiCoverage">0%</strong>
+        </div>
+      </div>
+
+      <div class="recon-filters" id="reconDashFilters">
+        <div class="rfilter-group">
+          <label for="rdFilterCurrency">Moneda</label>
+          <select id="rdFilterCurrency">
+            <option value="ALL">Todas</option>
+            <option value="ARS">ARS</option>
+            <option value="USD">USD</option>
+          </select>
+        </div>
+
+        <div class="rfilter-group">
+          <label for="rdFilterStatus">Estado</label>
+          <select id="rdFilterStatus">
+            <option value="ALL">Todos</option>
+            <option value="DIFF">Diferencia Pendiente</option>
+            <option value="OPEN">Sin Cierre / Parcial</option>
+            <option value="OK">Conciliado (Dif = 0)</option>
+            <option value="EMPTY">Sin Movimientos</option>
+          </select>
+        </div>
+
+        <div class="rfilter-group">
+          <label for="rdFilterPeriod">Período</label>
+          <select id="rdFilterPeriod">
+            <option value="ALL">Todos los períodos</option>
+          </select>
+        </div>
+
+        <div class="rfilter-group rfilter-grow">
+          <label for="rdFilterAccount">Cuenta</label>
+          <input id="rdFilterAccount" type="text" placeholder="Filtrar cuenta (ej. Galicia, Santander, MP...)" autocomplete="off" />
+        </div>
+
+        <div class="rfilter-group rfilter-check">
+          <label class="checkbox-inline">
+            <input id="rdOnlyActive" type="checkbox" />
+            <span>Solo con actividad / saldo</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="recon-matrix-wrap">
+        <table class="recon-matrix" id="reconMatrixTable" aria-label="Matriz de conciliación Períodos por Cuentas">
+          <thead>
+            <tr id="reconMatrixHead">
+              <th class="col-period sticky-corner">
+                <span>CUENTAS →</span>
+                <span>↓ PERÍODOS</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="reconMatrixBody"></tbody>
+        </table>
       </div>
     </section>
   </div>
@@ -1053,7 +1469,6 @@
         <div class="hint" id="drawerSubtitle" style="margin-top:2px;">--</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
-        <button type="button" id="btnSwitchGlobalToArsDrawer" class="btn-quick-ars" style="display:none;" title="Cambiar moneda global del dashboard a ARS ($)">💱 Ver en ARS ($)</button>
         <button type="button" id="btnApplyDrillToMainTx" style="font-size:12px;">↙ Filtrar tabla inferior</button>
         <button type="button" id="btnCloseDrawer" style="font-size:12px;">✕ Cerrar</button>
       </div>
@@ -1099,29 +1514,54 @@
 <div class="modal-backdrop" id="csvModal">
   <div class="modal">
     <h3>Conectar Google Sheets (CSV en vivo)</h3>
-    <p>Pegá los enlaces CSV publicados de tus pestañas <strong>Movimientos</strong> y <strong>SALDOS</strong> (<em>Archivo → Compartir → Publicar en la web → CSV</em>).</p>
+    <p>Enlaces CSV publicados de tus pestañas <strong>Movimientos</strong> y <strong>Control Saldos v2</strong> (<em>Archivo → Compartir → Publicar en la web → CSV</em>).</p>
     <div class="field">
       <label for="inputCsvUrl">1. Pestaña Movimientos (CSV)</label>
       <input type="text" id="inputCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=1&single=true&output=csv" />
     </div>
     <div class="field">
-      <label for="inputSaldosCsvUrl">2. Pestaña SALDOS — Matriz Períodos x Cuentas (CSV)</label>
-      <input type="text" id="inputSaldosCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
+      <label for="inputReconcilCsvUrl">2. Pestaña Control Saldos v2 (CSV)</label>
+      <input type="text" id="inputReconcilCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=1728947286&single=true&output=csv" />
     </div>
-    <div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px;">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span>Cargar CSV local de Movimientos:</span>
-        <input type="file" id="inputCsvFile" accept=".csv,text/csv" />
-      </div>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span>Cargar CSV local de SALDOS:</span>
-        <input type="file" id="inputSaldosCsvFile" accept=".csv,text/csv" />
-      </div>
+    <div style="display:flex; align-items:center; gap:10px; font-size:12.5px;">
+      <span>O cargar archivo local de Movimientos:</span>
+      <input type="file" id="inputCsvFile" accept=".csv,text/csv" />
     </div>
     <div class="modal-foot">
       <button id="btnClearSavedUrl">Restaurar URLs por defecto</button>
       <button id="btnCloseModal">Cancelar</button>
       <button class="primary" id="btnSaveCsvUrl">Guardar y Sincronizar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE DIFERENCIAS DE RECONCILIACIÓN POR CUENTA / MES / MONEDA -->
+<div class="modal-backdrop" id="recDiffModal">
+  <div class="modal">
+    <h3>Registrar / Editar Ajuste Manual de Reconciliación</h3>
+    <p>Las diferencias se leen automáticamente de <strong>Control Saldos v2</strong>. Si necesitás sobreescribir o simular un ajuste manual puntual para un mes cerrado, cargalo acá (<code>0</code> elimina el ajuste manual y vuelve al valor de la hoja).</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
+        <label for="recModalAccount">Cuenta</label>
+        <select id="recModalAccount"></select>
+      </div>
+      <div class="field">
+        <label for="recModalYm">Mes Cerrado</label>
+        <select id="recModalYm"></select>
+      </div>
+      <div class="field">
+        <label for="recModalDiffArs">Diferencia ARS ($)</label>
+        <input type="number" step="any" id="recModalDiffArs" value="0" />
+      </div>
+      <div class="field">
+        <label for="recModalDiffUsd">Diferencia USD (US$)</label>
+        <input type="number" step="any" id="recModalDiffUsd" value="0" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btnClearRecDiffs">Limpiar ajustes manuales</button>
+      <button type="button" id="btnCloseRecDiffModal">Cerrar</button>
+      <button type="button" class="primary" id="btnSaveRecDiff">Guardar Ajuste</button>
     </div>
   </div>
 </div>
@@ -1143,43 +1583,48 @@ const MONTHS_CHRONOLOGICAL = [
 ];
 const MONTH_NAMES = MONTHS_CHRONOLOGICAL.map(m => m.name);
 const MONTH_SHORT = MONTHS_CHRONOLOGICAL.map(m => m.short);
-
 const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1&single=true&output=csv";
-const DEFAULT_SALDOS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=737486333&single=true&output=csv";
+const DEFAULT_RECONCIL_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1728947286&single=true&output=csv";
 const STORAGE_URL_KEY = "finanzas_movimientos_csv_url_v1";
-const STORAGE_SALDOS_URL_KEY = "finanzas_saldos_matrix_csv_url_v2";
+const STORAGE_RECONCIL_URL_KEY = "finanzas_reconcil_csv_url_v1";
 const STORAGE_THEME_KEY = "finanzas_dashboard_theme_v1";
+const STORAGE_REC_DIFFS_KEY = "finanzas_rec_manual_diffs_v1";
 
 const PATRIMONIAL_TYPES = new Set(["ACTIVO", "INVERSION", "PASIVO", "TRANSFERENCIA", "PATRIMONIAL"]);
 
 const DEMO_ROWS = [
-  { fecha: "2026-09-10", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "INGRESO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Ingresos Laborales", cat: "Honorarios", tag: "Consultoría", desc: "Honorarios septiembre", monedaOrig: "ARS", origAmt: 22894800, usd: 19079, ars: 22894800, tc: 1200, hasTcError: false },
-  { fecha: "2026-09-15", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "GASTO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Expensas y consumos", monedaOrig: "ARS", origAmt: -10650000, usd: -8875, ars: -10650000, tc: 1200, hasTcError: false },
-  { fecha: "2026-09-16", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "ACTIVO", cuenta: "Cuenta USD Exterior", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "ACTIVO", tag: "AUTOMOVIL", desc: "Pago unidad vehículo", monedaOrig: "USD", origAmt: -12000, usd: -12000, ars: -18000000, tc: 1500, hasTcError: false },
-  { fecha: "2026-08-20", year: 2026, month: 8, ym: "2026-08", periodo: "2026-08", tipo: "INGRESO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Ingresos Laborales", cat: "Honorarios", tag: "Consultoría", desc: "Honorarios agosto", monedaOrig: "ARS", origAmt: 18000000, usd: 15000, ars: 18000000, tc: 1200, hasTcError: false },
-  { fecha: "2026-08-25", year: 2026, month: 8, ym: "2026-08", periodo: "2026-08", tipo: "GASTO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Expensas agosto", monedaOrig: "ARS", origAmt: -8000000, usd: -6666.67, ars: -8000000, tc: 1200, hasTcError: false }
+  { fecha: "2026-09-10", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "INGRESO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Ingresos Laborales", cat: "Honorarios", tag: "Consultoría", desc: "Honorarios septiembre", monedaOrig: "ARS", origAmt: 22894800, diffArsCsv: 0, diffUsdCsv: 0, usd: 19079, ars: 22894800, tc: 1200, hasTcError: false },
+  { fecha: "2026-09-15", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "GASTO", cuenta: "Banco Galicia", tipoCuenta: "Caja de Ahorros", macro: "Vivienda y Servicios", cat: "Expensas", tag: "Depto Belgrano", desc: "Expensas y consumos", monedaOrig: "ARS", origAmt: -10650000, diffArsCsv: 0, diffUsdCsv: 0, usd: -8875, ars: -10650000, tc: 1200, hasTcError: false },
+  { fecha: "2026-09-16", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "ACTIVO", cuenta: "Cuenta USD Exterior", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "ACTIVO", tag: "AUTOMOVIL", desc: "Pago unidad vehículo", monedaOrig: "USD", origAmt: -12000, diffArsCsv: 0, diffUsdCsv: 0, usd: -12000, ars: -18000000, tc: 1500, hasTcError: false },
+  { fecha: "2026-09-18", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "INVERSION", cuenta: "Galicia Inversiones", tipoCuenta: "Cuenta Inversion", macro: "Patrimonio y Transferencias", cat: "INVERSIONES", tag: "FCI", desc: "Suscripción FCI renta", monedaOrig: "USD", origAmt: -2500, diffArsCsv: 0, diffUsdCsv: 0, usd: -2500, ars: -3750000, tc: 1500, hasTcError: false },
+  { fecha: "2026-09-19", year: 2026, month: 9, ym: "2026-09", periodo: "2026-09", tipo: "TRANSFERENCIA", cuenta: "MercadoPago", tipoCuenta: "Caja de Ahorros", macro: "Patrimonio y Transferencias", cat: "TRANSFER", tag: "TRANSFER", desc: "Pase interno entre cuentas", monedaOrig: "ARS", origAmt: 2250000, diffArsCsv: 0, diffUsdCsv: 0, usd: 1500, ars: 2250000, tc: 1500, hasTcError: false }
 ];
 
-const DEMO_SALDOS_MATRIX = [
-  ["Periodo", "Banco Galicia ARS", "Banco Galicia USD", "Cuenta USD Exterior USD"],
-  ["2026-07", "2000000", "5000", "50000"],
-  ["2026-08", "12000000", "5000", "50000"],
-  ["2026-09", "24244800", "5000", "38000"]
-];
+function loadSavedManualDiffs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_REC_DIFFS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveManualDiffs(obj) {
+  try {
+    localStorage.setItem(STORAGE_REC_DIFFS_KEY, JSON.stringify(obj));
+  } catch (_) {}
+}
 
 let state = {
   rows: [],
   tcErrors: [],
-  saldosMatrixData: { loaded: false, series: [], periods: [] },
+  reconcilSheetData: { loaded: false, banner: "", byAccount: {}, allYms: [] },
+  manualRecDiffs: loadSavedManualDiffs(),
   isLive: false,
   activeTab: "flow",
   cfPeriodo: "GLOBAL",
   cfVentanaDias: 7,
-  recPeriodo: "ALL",
-  recAccount: "ALL",
-  recOnlyWithMov: true,
-  recCurrFilter: "ALL",
-  recStatusFilter: "ALL",
+  recFilter: "ALL",
   recSearch: "",
   currency: "USD",
   year: "ALL",
@@ -1192,7 +1637,6 @@ let state = {
   cat: "",
   tag: "",
   hierType: "GASTO",
-  origCurrency: "ALL",
   show3pma: true,
   multiYearGroup: "CAT",
   multiYearView: "YEARS",
@@ -1216,47 +1660,6 @@ let state = {
 };
 
 let charts = { evo: null, macro: null, hier: null, hierEvo: null };
-
-function matchesOriginCurrency(r, origMode = state.origCurrency) {
-  if (origMode === "NATIVE_ARS") return r.monedaOrig === "ARS";
-  if (origMode === "NATIVE_USD") return r.monedaOrig === "USD";
-  return true;
-}
-
-function getOriginCurrencyLabel(origMode = state.origCurrency) {
-  if (origMode === "NATIVE_ARS") return "Solo nativos ARS ($)";
-  if (origMode === "NATIVE_USD") return "Solo nativos USD (US$)";
-  return "Todas las monedas de origen";
-}
-
-function setGlobalCurrency(curr) {
-  state.currency = curr;
-  document.querySelectorAll("#currencyToggle button").forEach(b => {
-    b.classList.toggle("active", b.dataset.curr === curr);
-  });
-  renderAll();
-  if (document.getElementById("drillDrawer").classList.contains("open")) {
-    renderDrillDownPanel();
-  }
-}
-
-function syncOriginCurrencyUI() {
-  const selH = document.getElementById("selHierOrigCurr");
-  if (selH) selH.value = state.origCurrency;
-
-  const seg = document.getElementById("multiYearOrigCurr");
-  if (seg) {
-    seg.querySelectorAll("button").forEach(b => {
-      b.classList.toggle("active", b.dataset.omode === state.origCurrency);
-    });
-  }
-
-  const showQuickArs = state.origCurrency === "NATIVE_ARS" && state.currency !== "ARS";
-  ["btnSwitchGlobalToArsHier", "btnSwitchGlobalToArsComp", "btnSwitchGlobalToArsDrawer"].forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) btn.style.display = showQuickArs ? "inline-flex" : "none";
-  });
-}
 
 function parseCSV(text) {
   const rows = [];
@@ -1293,7 +1696,7 @@ function normAccountKey(name) {
 
 function parseSheetNumber(raw) {
   const s = String(raw ?? "").trim();
-  if (!s || s === "-" || s === "—" || s === "–") return null;
+  if (!s || s === "-" || s === "—" || s === "–") return 0;
   let clean = s.replace(/[US$ARS\s]/gi, "");
   let neg = false;
   if (clean.startsWith("(") && clean.endsWith(")")) {
@@ -1312,14 +1715,13 @@ function parseSheetNumber(raw) {
     else clean = clean.replace(/,/g, "");
   }
   const n = parseFloat(clean);
-  if (!isFinite(n)) return null;
+  if (!isFinite(n)) return 0;
   return neg ? -Math.abs(n) : n;
 }
 
 function parseNum(val) {
   if (typeof val === "number") return isFinite(val) ? val : 0;
-  const n = parseSheetNumber(val);
-  return n === null ? 0 : n;
+  return parseSheetNumber(val);
 }
 
 function parseDateISO(raw) {
@@ -1338,9 +1740,9 @@ function parseDateISO(raw) {
   return null;
 }
 
-function normalizePeriodToken(rawVal) {
+function normalizePeriodoColM(rawVal, fallbackYm) {
   const s = String(rawVal ?? "").trim();
-  if (!s) return null;
+  if (!s) return fallbackYm;
   let m = s.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/]\d{1,2})?$/);
   if (m) return `${m[1]}-${String(Number(m[2])).padStart(2, "0")}`;
   m = s.match(/^(\d{1,2})[-\/](\d{4})$/);
@@ -1351,205 +1753,131 @@ function normalizePeriodToken(rawVal) {
     const mo = p1 > 12 ? p2 : (p2 > 12 ? p1 : p2);
     if (mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, "0")}`;
   }
+  return s;
+}
+
+function parseMonthHeaderToYm(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m) return `${m[1]}-${String(Number(m[2])).padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) {
+    const p1 = Number(m[1]), p2 = Number(m[2]), y = Number(m[3]);
+    const mo = p1 > 12 ? p2 : p1;
+    if (mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, "0")}`;
+  }
   const monthMap = {
     jan: 1, ene: 1, feb: 2, mar: 3, apr: 4, abr: 4, may: 5,
     jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, oct: 10, nov: 11, dec: 12, dic: 12
   };
-  m = s.toLowerCase().match(/^([a-z]{3,})[\s\-\/]+(\d{4})$/);
-  if (m && monthMap[m[1].slice(0, 3)]) {
-    return `${m[2]}-${String(monthMap[m[1].slice(0, 3)]).padStart(2, "0")}`;
+  m = s.toLowerCase().match(/^([a-z]{3,})\s+(\d{4})$/);
+  if (m) {
+    const key3 = m[1].slice(0, 3);
+    if (monthMap[key3]) return `${m[2]}-${String(monthMap[key3]).padStart(2, "0")}`;
   }
   return null;
 }
 
-function normalizePeriodoColM(rawVal, fallbackYm) {
-  const norm = normalizePeriodToken(rawVal);
-  return norm || (String(rawVal ?? "").trim() || fallbackYm);
-}
+function parseControlSaldosV2(matrix) {
+  const result = { loaded: false, banner: "", byAccount: {}, allYms: [] };
+  if (!matrix || matrix.length < 7) return result;
 
-function parseAccountCurrencyHeader(rawHeader) {
-  const raw = String(rawHeader || "").trim();
-  if (!raw) return null;
-  const low = raw.toLowerCase();
-  if (["periodo", "período", "fecha", "mes", "ym", "period", "date", "month"].includes(low)) return null;
-
-  let currency = null;
-  if (/\busd\b|\bu\$s\b|\bdolar(?:es)?\b|\buss\b/i.test(raw)) {
-    currency = "USD";
-  } else if (/\bars\b|\bpeso(?:s)?\b|\$\b/i.test(raw)) {
-    currency = "ARS";
-  }
-
-  let accountName = raw
-    .replace(/[\(\[\-–—|\/]+\s*(ARS|USD|U\$S|USS|PESOS?|D[ÓO]LARES?)\s*[\)\]]*$/i, "")
-    .replace(/\s+(ARS|USD|U\$S|USS|PESOS?|D[ÓO]LARES?)$/i, "")
-    .trim();
-
-  if (!accountName) accountName = raw;
-  return {
-    rawHeader: raw,
-    accountName,
-    accountKey: normAccountKey(accountName),
-    currency
-  };
-}
-
-/**
- * Parser directo de la pestaña SALDOS:
- * Matriz donde los períodos (filas) están en una columna (usualmente col 0)
- * y las cuentas / monedas están en columnas.
- */
-function parseSaldosMatrix(matrix) {
-  const result = { loaded: false, series: [], periods: [], balancesByKeyPeriod: new Map(), format: "UNKNOWN" };
-  if (!matrix || matrix.length < 2) return result;
-
-  // Detectar si la pestaña SALDOS viene en formato tabular vertical (Periodo | Cuenta | Moneda | Saldo)
-  let tabularHeaderIdx = -1;
-  let colPer = -1, colAcc = -1, colCurr = -1, colBal = -1, colBalArs = -1, colBalUsd = -1;
-
-  for (let r = 0; r < Math.min(8, matrix.length); r++) {
-    const normRow = (matrix[r] || []).map(normHeader);
-    const pIdx = normRow.findIndex(h => ["periodo", "período", "mes", "ym", "period", "fecha"].includes(h));
-    const aIdx = normRow.findIndex(h => ["cuenta", "account", "medio", "entidad"].includes(h));
-    if (pIdx !== -1 && aIdx !== -1) {
-      tabularHeaderIdx = r;
-      colPer = pIdx;
-      colAcc = aIdx;
-      colCurr = normRow.findIndex(h => ["moneda", "currency", "divisa"].includes(h));
-      colBal = normRow.findIndex(h => ["saldo", "saldo_mes", "saldo_cierre", "balance", "importe", "monto", "valor"].includes(h));
-      colBalArs = normRow.findIndex(h => ["saldo_ars", "ars", "pesos"].includes(h));
-      colBalUsd = normRow.findIndex(h => ["saldo_usd", "usd", "dolares"].includes(h));
+  let subHeaderRowIdx = -1;
+  for (let r = 0; r < Math.min(12, matrix.length); r++) {
+    const rowNorm = matrix[r].map(c => normHeader(c));
+    if (rowNorm.includes("cuenta") && rowNorm.includes("moneda") && rowNorm.includes("diferencia")) {
+      subHeaderRowIdx = r;
       break;
     }
   }
+  if (subHeaderRowIdx === -1) return result;
 
-  if (tabularHeaderIdx !== -1 && (colBal !== -1 || colBalArs !== -1 || colBalUsd !== -1)) {
-    const seriesMap = new Map();
-    const periodsSet = new Set();
-    const balancesByKeyPeriod = new Map();
-
-    const addEntry = (accNameRaw, currRaw, per, val) => {
-      if (!accNameRaw || !per || val === null) return;
-      const accName = String(accNameRaw).trim();
-      const accKey = normAccountKey(accName);
-      const curr = String(currRaw || "ARS").trim().toUpperCase().includes("USD") ? "USD" : "ARS";
-      const sKey = `${accKey}||${curr}`;
-      periodsSet.add(per);
-      if (!seriesMap.has(sKey)) {
-        seriesMap.set(sKey, { seriesKey: sKey, accountKey: accKey, accountName: accName, currency: curr });
-      }
-      balancesByKeyPeriod.set(`${accKey}||${curr}||${per}`, val);
-    };
-
-    for (let r = tabularHeaderIdx + 1; r < matrix.length; r++) {
-      const row = matrix[r] || [];
-      const per = normalizePeriodToken(row[colPer]);
-      const acc = String(row[colAcc] || "").trim();
-      if (!per || !acc) continue;
-
-      if (colBal !== -1) {
-        const val = parseSheetNumber(row[colBal]);
-        const rawCurr = colCurr !== -1 ? String(row[colCurr] ?? "").trim() : "ARS";
-        if (colCurr !== -1 && !rawCurr) continue;
-        addEntry(acc, rawCurr || "ARS", per, val);
-      }
-      if (colBalArs !== -1) {
-        addEntry(acc, "ARS", per, parseSheetNumber(row[colBalArs]));
-      }
-      if (colBalUsd !== -1) {
-        addEntry(acc, "USD", per, parseSheetNumber(row[colBalUsd]));
-      }
+  for (let r = 0; r < subHeaderRowIdx; r++) {
+    const firstCell = String(matrix[r][0] || "").trim();
+    if (firstCell.toLowerCase().startsWith("período") || firstCell.toLowerCase().startsWith("periodo")) {
+      result.banner = firstCell;
     }
-
-    result.series = [...seriesMap.values()];
-    result.periods = [...periodsSet].sort();
-    result.balancesByKeyPeriod = balancesByKeyPeriod;
-    result.loaded = result.series.length > 0 && result.periods.length > 0;
-    result.format = "TABULAR";
-    if (result.loaded) return result;
   }
 
-  // Formato Matriz: Períodos en una columna (filas) y Cuentas (+ Moneda) en columnas
-  let headerRowIdx = -1;
-  let periodColIdx = 0;
+  const subHeaders = matrix[subHeaderRowIdx].map(c => normHeader(c));
+  const iCuenta = subHeaders.indexOf("cuenta");
+  const iTipoCuenta = subHeaders.indexOf("tipo_cuenta");
+  const iMoneda = subHeaders.indexOf("moneda");
+  const iEstadoHoy = subHeaders.indexOf("estado_hoy");
+  const iObs = subHeaders.indexOf("observaciones");
 
-  for (let r = 0; r < Math.min(8, matrix.length); r++) {
-    const row = matrix[r] || [];
-    for (let c = 0; c < Math.min(4, row.length); c++) {
-      const h = normHeader(row[c]);
-      if (["periodo", "período", "fecha", "mes", "ym", "period", "date", "month"].includes(h)) {
-        headerRowIdx = r;
-        periodColIdx = c;
-        break;
-      }
-    }
-    if (headerRowIdx !== -1) break;
-  }
+  const monthBlocks = [];
+  const ymsFound = new Set();
 
-  if (headerRowIdx === -1) {
-    for (let r = 0; r < matrix.length; r++) {
-      const row = matrix[r] || [];
-      for (let c = 0; c < Math.min(3, row.length); c++) {
-        if (normalizePeriodToken(row[c])) {
-          headerRowIdx = Math.max(0, r - 1);
-          periodColIdx = c;
-          break;
+  for (let c = 0; c < subHeaders.length; c++) {
+    if (subHeaders[c] === "saldo_extracto") {
+      let ym = null;
+      for (let rr = subHeaderRowIdx - 1; rr >= 0; rr--) {
+        if (matrix[rr] && matrix[rr][c]) {
+          ym = parseMonthHeaderToYm(matrix[rr][c]);
+          if (ym) break;
         }
       }
-      if (headerRowIdx !== -1) break;
+      if (ym) {
+        const cPlan = subHeaders[c + 1] === "saldo_planilla" ? c + 1 : -1;
+        const cDiff = subHeaders[c + 2] === "diferencia" ? c + 2 : -1;
+        monthBlocks.push({ ym, cExt: c, cPlan, cDiff });
+        ymsFound.add(ym);
+      }
     }
   }
 
-  if (headerRowIdx === -1) return result;
+  for (let r = subHeaderRowIdx + 1; r < matrix.length; r++) {
+    const row = matrix[r];
+    if (!row || !row.length) continue;
+    const cuenta = String(row[iCuenta] || "").trim();
+    if (!cuenta) continue;
+    const moneda = String(row[iMoneda] || "ARS").trim().toUpperCase();
+    const tipoCuenta = iTipoCuenta !== -1 ? String(row[iTipoCuenta] || "").trim() : "";
+    const estadoHoy = iEstadoHoy !== -1 ? String(row[iEstadoHoy] || "").trim() : "";
+    const obs = iObs !== -1 ? String(row[iObs] || "").trim() : "";
 
-  const headerRow = matrix[headerRowIdx] || [];
-  const colDefs = [];
-  for (let c = 0; c < headerRow.length; c++) {
-    if (c === periodColIdx) continue;
-    const parsedCol = parseAccountCurrencyHeader(headerRow[c]);
-    if (parsedCol) {
-      colDefs.push({ colIdx: c, ...parsedCol });
+    const key = normAccountKey(cuenta);
+    if (!result.byAccount[key]) {
+      result.byAccount[key] = {
+        cuenta,
+        tipoCuenta: tipoCuenta || "—",
+        currencies: new Set(),
+        estadoByCurr: {},
+        obsByCurr: {},
+        months: {}
+      };
     }
-  }
+    const accObj = result.byAccount[key];
+    if (tipoCuenta) accObj.tipoCuenta = tipoCuenta;
+    if (moneda === "ARS" || moneda === "USD") accObj.currencies.add(moneda);
+    if (estadoHoy) accObj.estadoByCurr[moneda] = estadoHoy;
+    if (obs) accObj.obsByCurr[moneda] = obs;
 
-  const seriesMap = new Map();
-  const periodsSet = new Set();
-  const balancesByKeyPeriod = new Map();
+    monthBlocks.forEach(blk => {
+      const rawExt = blk.cExt !== -1 ? String(row[blk.cExt] ?? "").trim() : "";
+      const rawPlan = blk.cPlan !== -1 ? String(row[blk.cPlan] ?? "").trim() : "";
+      const rawDiff = blk.cDiff !== -1 ? String(row[blk.cDiff] ?? "").trim() : "";
 
-  const dataStartRow = normalizePeriodToken((matrix[headerRowIdx] || [])[periodColIdx]) ? headerRowIdx : headerRowIdx + 1;
+      const hasExtracto = rawExt !== "";
+      const extVal = parseSheetNumber(rawExt);
+      const planVal = parseSheetNumber(rawPlan);
+      const diffVal = rawDiff !== "" ? parseSheetNumber(rawDiff) : (hasExtracto ? (extVal - planVal) : 0);
 
-  for (let r = dataStartRow; r < matrix.length; r++) {
-    const row = matrix[r] || [];
-    const per = normalizePeriodToken(row[periodColIdx]);
-    if (!per) continue;
-    periodsSet.add(per);
-
-    colDefs.forEach(cd => {
-      const val = parseSheetNumber(row[cd.colIdx]);
-      const curr = cd.currency || "ARS";
-      const sKey = `${cd.accountKey}||${curr}`;
-      if (!seriesMap.has(sKey)) {
-        seriesMap.set(sKey, {
-          seriesKey: sKey,
-          accountKey: cd.accountKey,
-          accountName: cd.accountName,
-          currency: curr
-        });
-      }
-      const cellKey = `${cd.accountKey}||${curr}||${per}`;
-      if (val !== null) {
-        balancesByKeyPeriod.set(cellKey, val);
-      } else if (!balancesByKeyPeriod.has(cellKey)) {
-        balancesByKeyPeriod.set(cellKey, null);
-      }
+      if (!accObj.months[blk.ym]) accObj.months[blk.ym] = {};
+      accObj.months[blk.ym][moneda] = {
+        hasExtracto,
+        rawExt,
+        extVal,
+        planVal,
+        diffVal
+      };
     });
   }
 
-  result.series = [...seriesMap.values()];
-  result.periods = [...periodsSet].sort();
-  result.balancesByKeyPeriod = balancesByKeyPeriod;
-  result.loaded = result.series.length > 0 && result.periods.length > 0;
-  result.format = "MATRIX";
+  result.allYms = [...ymsFound].sort();
+  result.loaded = Object.keys(result.byAccount).length > 0;
   return result;
 }
 
@@ -1594,6 +1922,10 @@ function mapCsvRows(matrix) {
   let iPeriodo = idx(["periodo", "period"]);
   if (iPeriodo === -1 && matrix[0].length > 12) iPeriodo = 12;
 
+  const iDiff = idx(["diferencia", "diff", "diferencia_reconciliacion", "dif_reconciliacion"]);
+  const iDiffArs = idx(["diferencia_ars", "dif_ars", "diff_ars"]);
+  const iDiffUsd = idx(["diferencia_usd", "dif_usd", "diff_usd"]);
+
   const out = [];
   const tcErrors = [];
 
@@ -1635,11 +1967,23 @@ function mapCsvRows(matrix) {
     if (moneda === "USD") {
       usd = usdCol !== 0 ? usdCol : rawImporte;
       origAmt = usd;
-      ars = arsCol !== 0 ? arsCol : (tcRaw > 0 ? usd * tcRaw : 0);
+      if (arsCol !== 0) {
+        ars = arsCol;
+      } else if (tcRaw > 0) {
+        ars = usd * tcRaw;
+      } else {
+        ars = 0;
+      }
     } else if (moneda === "ARS") {
       ars = arsCol !== 0 ? arsCol : rawImporte;
       origAmt = ars;
-      usd = usdCol !== 0 ? usdCol : (tcRaw > 0 ? ars / tcRaw : 0);
+      if (usdCol !== 0) {
+        usd = usdCol;
+      } else if (tcRaw > 0) {
+        usd = ars / tcRaw;
+      } else {
+        usd = 0;
+      }
     } else {
       ars = arsCol !== 0 ? arsCol : rawImporte;
       usd = usdCol !== 0 ? usdCol : (tcRaw > 0 && ars !== 0 ? ars / tcRaw : 0);
@@ -1653,6 +1997,14 @@ function mapCsvRows(matrix) {
         monedaOrig = "ARS";
         origAmt = 0;
       }
+    }
+
+    const genDiff = iDiff !== -1 ? parseNum(row[iDiff]) : 0;
+    let diffArsCsv = iDiffArs !== -1 ? parseNum(row[iDiffArs]) : 0;
+    let diffUsdCsv = iDiffUsd !== -1 ? parseNum(row[iDiffUsd]) : 0;
+    if (genDiff !== 0 && diffArsCsv === 0 && diffUsdCsv === 0) {
+      if (monedaOrig === "USD") diffUsdCsv = genDiff;
+      else diffArsCsv = genDiff;
     }
 
     out.push({
@@ -1670,6 +2022,8 @@ function mapCsvRows(matrix) {
       desc: descStr,
       monedaOrig,
       origAmt,
+      diffArsCsv,
+      diffUsdCsv,
       tc: tcRaw,
       hasTcError,
       usd,
@@ -1716,6 +2070,28 @@ function fmtSignedMoney(val, curr = state.currency) {
   return fmtMoney(n, curr);
 }
 
+function fmtOrigDualDiff(diffArs, diffUsd, currenciesSet, cellInfoByCurr = null) {
+  const hasArs = currenciesSet ? currenciesSet.has("ARS") : true;
+  const hasUsd = currenciesSet ? currenciesSet.has("USD") : true;
+  const parts = [];
+  if (hasArs || Math.abs(diffArs) > 0.005) {
+    const pendArs = cellInfoByCurr && cellInfoByCurr.ARS && !cellInfoByCurr.ARS.hasExtracto && Math.abs(diffArs) <= 0.005;
+    const cls = Math.abs(diffArs) > 0.005 ? "neg" : (pendArs ? "pat" : "pos");
+    const txt = pendArs ? "Pendiente" : fmtSignedMoney(diffArs, "ARS");
+    parts.push(`<span class="curr-line-ars ${cls}">ARS: ${txt}</span>`);
+  }
+  if (hasUsd || Math.abs(diffUsd) > 0.005) {
+    const pendUsd = cellInfoByCurr && cellInfoByCurr.USD && !cellInfoByCurr.USD.hasExtracto && Math.abs(diffUsd) <= 0.005;
+    const cls = Math.abs(diffUsd) > 0.005 ? "neg" : (pendUsd ? "pat" : "pos");
+    const txt = pendUsd ? "Pendiente" : fmtSignedMoney(diffUsd, "USD");
+    parts.push(`<span class="curr-line-usd ${cls}">USD: ${txt}</span>`);
+  }
+  if (parts.length === 0) {
+    parts.push(`<span class="curr-line-ars pos">ARS: $0</span>`);
+  }
+  return `<div class="curr-pair">${parts.join("")}</div>`;
+}
+
 function amt(r) {
   return state.currency === "USD" ? r.usd : r.ars;
 }
@@ -1726,6 +2102,35 @@ function expenseMag(r) {
 
 function isPatrimonialType(tipo) {
   return PATRIMONIAL_TYPES.has(tipo);
+}
+
+function getCurrentYm() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getClosedMonths6M(allRows) {
+  const currentYm = getCurrentYm();
+  const sheetYms = (state.reconcilSheetData && state.reconcilSheetData.allYms) || [];
+  const combinedYms = [...new Set([...allRows.map(r => r.ym), ...sheetYms])].filter(ym => ym < currentYm).sort();
+
+  let anchorYm = combinedYms[combinedYms.length - 1];
+  if (!anchorYm) {
+    const [cy, cm] = currentYm.split("-").map(Number);
+    const prev = new Date(cy, cm - 2, 1);
+    anchorYm = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  const [ay, am] = anchorYm.split("-").map(Number);
+  const months6Chrono = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(ay, am - 1 - i, 1);
+    months6Chrono.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  const priority3 = new Set(months6Chrono.slice(-3));
+  const months6Desc = [...months6Chrono].reverse();
+  const months3Desc = months6Desc.slice(0, 3);
+  return { currentYm, anchorYm, months6Chrono, months6Desc, months3Desc, priority3 };
 }
 
 function renderChronologicalMonthSelect(selMonth, yearLabel, selectedValue) {
@@ -1750,11 +2155,7 @@ function renderChronologicalMonthSelect(selMonth, yearLabel, selectedValue) {
 }
 
 function populateGlobalSelectors() {
-  const saldosPeriods = (state.saldosMatrixData && state.saldosMatrixData.periods) || [];
-  const yearsFromRows = state.rows.map(r => r.year);
-  const yearsFromSaldos = saldosPeriods.map(p => Number(String(p).slice(0, 4))).filter(y => y >= 2000);
-  const years = [...new Set([...yearsFromRows, ...yearsFromSaldos])].sort((a, b) => b - a);
-
+  const years = [...new Set(state.rows.map(r => r.year))].sort((a, b) => b - a);
   const selYear = document.getElementById("selYear");
   const prevYear = state.year;
   selYear.innerHTML = `<option value="ALL">Todos los años</option>` +
@@ -1772,10 +2173,7 @@ function populateGlobalSelectors() {
   const yearLabel = state.year === "ALL" ? "Todos los años" : state.year;
   renderChronologicalMonthSelect(selMonth, yearLabel, state.month);
 
-  const saldosAccounts = (state.saldosMatrixData && state.saldosMatrixData.series)
-    ? state.saldosMatrixData.series.map(s => s.accountName)
-    : [];
-  const accounts = [...new Set([...state.rows.map(r => r.cuenta), ...saldosAccounts])].sort((a, b) => a.localeCompare(b, "es"));
+  const accounts = [...new Set(state.rows.map(r => r.cuenta))].sort((a, b) => a.localeCompare(b, "es"));
   const selAccount = document.getElementById("selAccount");
   selAccount.innerHTML = `<option value="ALL">Todas las cuentas</option>` +
     accounts.map(c => `<option value="${c}">${c}</option>`).join("");
@@ -1863,6 +2261,14 @@ function getBaseFilteredRows(ignorePeriod = false, includePatrimonial = false) {
   });
 }
 
+function getReconciliationAllRows() {
+  return state.rows.filter(r => {
+    if (state.account !== "ALL" && r.cuenta !== state.account) return false;
+    if (state.excludedAccounts.has(r.cuenta)) return false;
+    return true;
+  });
+}
+
 function getPeriodAndAccountSummary() {
   let periodStr = "";
   if (state.year === "ALL" && state.month === "ALL") periodStr = "Todas las fechas";
@@ -1883,7 +2289,7 @@ function syncHierarchySelectors(rows) {
   document.getElementById("selHierType").value = state.hierType;
   document.getElementById("selHierType").disabled = (state.scope !== "ALL");
 
-  const typedRows = rows.filter(r => r.tipo === state.hierType && matchesOriginCurrency(r));
+  const typedRows = rows.filter(r => r.tipo === state.hierType);
 
   const macros = [...new Set(typedRows.map(r => r.macro))].sort((a, b) => a.localeCompare(b, "es"));
   if (state.macro && !macros.includes(state.macro)) { state.macro = ""; state.cat = ""; state.tag = ""; }
@@ -1939,7 +2345,6 @@ function getDrawerMatchingRows(ctx) {
     if (state.account !== "ALL" && r.cuenta !== state.account) return false;
     if (state.excludedAccounts.has(r.cuenta)) return false;
     if (ctx.tipo && r.tipo !== ctx.tipo) return false;
-    if (!matchesOriginCurrency(r, ctx.origCurrency || state.origCurrency)) return false;
     if (state.macro && r.macro !== state.macro) return false;
     if (state.cat && r.cat !== state.cat) return false;
     if (state.tag && r.tag !== state.tag) return false;
@@ -1980,7 +2385,7 @@ function renderDrillDownPanel() {
 
   document.getElementById("drawerBadge").textContent = ctx.badge || (isExpense ? "GASTOS" : "INGRESOS");
   document.getElementById("drawerTitle").textContent = ctx.title || "Detalle de Movimientos";
-  document.getElementById("drawerSubtitle").textContent = `${ctx.subtitle || ""} • Origen: ${getOriginCurrencyLabel()} • Moneda activa: ${state.currency}`;
+  document.getElementById("drawerSubtitle").textContent = `${ctx.subtitle || ""} • Moneda activa: ${state.currency}`;
 
   let deltaHtml = `<div class="drawer-kpi-val" style="color:var(--text-muted);">—</div>`;
   let deltaSub = "Sin período base";
@@ -2053,14 +2458,13 @@ function renderDrillDownPanel() {
 }
 
 function renderAll() {
-  syncOriginCurrencyUI();
   const rows = getBaseFilteredRows(false, false);
   const rowsWithPat = getBaseFilteredRows(false, true);
   const metaText = getPeriodAndAccountSummary();
 
   document.getElementById("badgeCurrency").textContent = state.currency;
   document.getElementById("pillCount").textContent = `${rowsWithPat.length.toLocaleString("es-AR")} registros`;
-  document.getElementById("metaHierarchy").textContent = `${metaText} • Origen: ${getOriginCurrencyLabel()}`;
+  document.getElementById("metaHierarchy").textContent = metaText;
   document.getElementById("metaBalance").textContent = metaText;
   document.getElementById("metaTx").textContent = metaText;
 
@@ -2124,12 +2528,13 @@ function renderAll() {
   const ymFechaActivo = state.cfPeriodo !== "GLOBAL"
     ? state.cfPeriodo
     : (state.year !== "ALL" && state.month !== "ALL"
-        ? `${state.year}-${String(Number(state.month)).padStart(2, "0")}`
-        : "");
+      ? `${state.year}-${String(Number(state.month)).padStart(2, "0")}`
+      : "");
   renderCashFlowSection(state.rows, ymFechaActivo);
 
   renderStatementTab();
   renderReconciliationTab();
+  if (typeof window.renderReconDashboard === "function") window.renderReconDashboard();
 }
 
 // ==================== SECCIÓN 2: CASH FLOW ====================
@@ -2368,8 +2773,8 @@ function renderAuditoriaTransferenciasCF_(filas) {
     const badge = x.estado === "ESPEJO"
       ? `<span class="cf-badge cf-badge-ok">✓ Espejo</span>`
       : (x.estado === "FX"
-          ? `<span class="cf-badge cf-badge-fx">💱 Pase FX</span>`
-          : `<span class="cf-badge cf-badge-warn">⚠️ Huérfana</span>`);
+        ? `<span class="cf-badge cf-badge-fx">💱 Pase FX</span>`
+        : `<span class="cf-badge cf-badge-warn">⚠️ Huérfana</span>`);
     const clsAmt = x.importe >= 0 ? "cf-num-pos" : "cf-num-neg";
     const descExtra = x.desc ? ` <span class="hint">(${escapeHtmlCF_(x.desc)})</span>` : "";
 
@@ -2567,7 +2972,7 @@ function escapeHtmlCF_(str) {
     .replace(/"/g, "&quot;");
 }
 
-// ==================== TAB 3: EXTRACTO MENSUAL ====================
+// ==================== TAB 3: EXTRACTO MENSUAL (ÚNICO REPORTE POR COLUMNA M: PERÍODO) ====================
 function getPrevPeriodoStr(periodo) {
   const m = String(periodo || "").match(/^(\d{4})-(\d{2})$/);
   if (!m) return "";
@@ -2850,326 +3255,460 @@ function renderStatementTab() {
   }
 }
 
-// ==================== TAB 4: RECONCILIACIÓN DE CUENTAS (SALDOS) ====================
-function renderReconciliationTab() {
-  const saldos = state.saldosMatrixData || { loaded: false, series: [], periods: [], balancesByKeyPeriod: new Map() };
-  const srcPill = document.getElementById("recSheetSourcePill");
+// ==================== TAB 4: RECONCILIACIÓN DE CUENTAS ====================
+function getDiffForAccountMonth(cuenta, ym, csvDiffArs, csvDiffUsd) {
+  const key = `${cuenta}||${ym}`;
+  const manual = state.manualRecDiffs && state.manualRecDiffs[key];
+  if (manual) {
+    return {
+      diffArs: Number(manual.ars) || 0,
+      diffUsd: Number(manual.usd) || 0,
+      source: "manual",
+      byCurr: null
+    };
+  }
 
+  const sheetAcc = state.reconcilSheetData && state.reconcilSheetData.byAccount
+    ? state.reconcilSheetData.byAccount[normAccountKey(cuenta)]
+    : null;
+
+  if (sheetAcc && sheetAcc.months && sheetAcc.months[ym]) {
+    const mData = sheetAcc.months[ym];
+    const diffArs = mData.ARS ? (Number(mData.ARS.diffVal) || 0) : 0;
+    const diffUsd = mData.USD ? (Number(mData.USD.diffVal) || 0) : 0;
+    return {
+      diffArs,
+      diffUsd,
+      source: "sheet",
+      byCurr: mData
+    };
+  }
+
+  return {
+    diffArs: Number(csvDiffArs) || 0,
+    diffUsd: Number(csvDiffUsd) || 0,
+    source: (Math.abs(csvDiffArs) > 0.005 || Math.abs(csvDiffUsd) > 0.005) ? "csv" : "none",
+    byCurr: null
+  };
+}
+
+function renderReconciliationTab() {
+  const allRecRows = getReconciliationAllRows();
+  const { currentYm, anchorYm, months6Desc, months3Desc, priority3 } = getClosedMonths6M(allRecRows);
+  const months3Chrono = [...months3Desc].reverse();
+
+  const srcPill = document.getElementById("recSheetSourcePill");
   if (srcPill) {
-    if (saldos.loaded) {
-      srcPill.textContent = `Pestaña SALDOS (${saldos.format || "OK"}): ${saldos.series.length} series · ${saldos.periods.length} períodos`;
+    if (state.reconcilSheetData && state.reconcilSheetData.loaded) {
+      const sheetAccCount = Object.keys(state.reconcilSheetData.byAccount).length;
+      srcPill.textContent = `Control Saldos v2: En vivo (${sheetAccCount} cuentas)`;
       srcPill.style.color = "var(--green)";
       srcPill.style.borderColor = "rgba(16, 185, 129, 0.4)";
     } else {
-      srcPill.textContent = "Pestaña SALDOS: Sin datos cargados";
+      srcPill.textContent = "Control Saldos v2: Sin datos cargados";
       srcPill.style.color = "var(--amber)";
     }
   }
 
-  // Suma de todos los movimientos por cuenta, moneda de origen y período (Columna M)
-  const movByAccountCurrPeriod = new Map(); // `${accountKey}||${curr}||${periodo}` -> { sum, ops, accountName }
-  const periodsFromMovColM = new Set();
-  const seriesFromMov = new Map();
-
-  state.rows.forEach(r => {
-    const per = String(r.periodo || r.ym || "").trim();
-    if (!per) return;
-    if (/^\d{4}-\d{2}$/.test(per)) periodsFromMovColM.add(per);
-
-    const accKey = normAccountKey(r.cuenta);
-    const curr = r.monedaOrig === "USD" ? "USD" : "ARS";
-    const sKey = `${accKey}||${curr}`;
-    if (!seriesFromMov.has(sKey)) {
-      seriesFromMov.set(sKey, {
-        seriesKey: sKey,
-        accountKey: accKey,
-        accountName: r.cuenta,
-        currency: curr
-      });
-    }
-
-    const mKey = `${accKey}||${curr}||${per}`;
-    if (!movByAccountCurrPeriod.has(mKey)) {
-      movByAccountCurrPeriod.set(mKey, { sum: 0, ops: 0, accountName: r.cuenta });
-    }
-    const entry = movByAccountCurrPeriod.get(mKey);
-    entry.sum += (Number(r.origAmt) || 0);
-    entry.ops += 1;
-  });
-
-  // Unir series de SALDOS y de Movimientos (priorizando el nombre canónico de Movimientos si coincide accountKey)
-  const canonicalNameByKey = new Map();
-  seriesFromMov.forEach(s => canonicalNameByKey.set(s.accountKey, s.accountName));
-
-  const allSeriesMap = new Map();
-  (saldos.series || []).forEach(s => {
-    allSeriesMap.set(s.seriesKey, {
-      ...s,
-      accountName: canonicalNameByKey.get(s.accountKey) || s.accountName
-    });
-  });
-  seriesFromMov.forEach((s, k) => {
-    if (!allSeriesMap.has(k)) allSeriesMap.set(k, { ...s });
-  });
-
-  // Períodos ordenados cronológicamente (incluye años anteriores como 2025-12 para calcular Δ de Ene 2026)
-  const allPeriodsChrono = [...new Set([
-    ...(saldos.periods || []),
-    ...periodsFromMovColM
-  ])].sort();
-
-  // Períodos filtrados por el Año Maestro en orden descendente (último mes disponible -> más antiguo)
-  const yearPeriodsChrono = allPeriodsChrono.filter(per => {
-    if (state.year === "ALL") return true;
-    return per.startsWith(`${state.year}-`);
-  });
-  const yearPeriodsDesc = [...yearPeriodsChrono].reverse();
-
-  // Poblar selector de Período de Reconciliación (basado en Año Maestro, orden descendente)
-  const selRecPer = document.getElementById("selRecPeriodo");
-  if (selRecPer) {
-    const yearLabel = state.year === "ALL" ? "Todos los años" : `Año ${state.year}`;
-    const rangeLabel = yearPeriodsDesc.length > 0
-      ? `Todos (${yearPeriodsDesc[0]} → ${yearPeriodsDesc[yearPeriodsDesc.length - 1]})`
-      : `Todos los períodos (${yearLabel})`;
-    selRecPer.innerHTML = `<option value="ALL">${rangeLabel}</option>` +
-      yearPeriodsDesc.map((p, i) => `<option value="${p}">${p}${i === 0 ? " (Último disponible)" : ""}</option>`).join("");
-
-    if (state.recPeriodo !== "ALL" && !yearPeriodsDesc.includes(state.recPeriodo)) {
-      state.recPeriodo = "ALL";
-    }
-    selRecPer.value = state.recPeriodo;
-  }
-
-  // Poblar selector de Cuenta de Reconciliación
-  const selRecAcc = document.getElementById("selRecAccount");
-  if (selRecAcc) {
-    const uniqueAccMap = new Map();
-    [...allSeriesMap.values()].forEach(s => {
-      if (!uniqueAccMap.has(s.accountKey)) uniqueAccMap.set(s.accountKey, s.accountName);
-    });
-    const sortedAccs = [...uniqueAccMap.entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
-    selRecAcc.innerHTML = `<option value="ALL">Todas las cuentas (${sortedAccs.length})</option>` +
-      sortedAccs.map(([k, name]) => `<option value="${k}">${escapeHtmlCF_(name)}</option>`).join("");
-
-    if (state.account !== "ALL") {
-      const globalKey = normAccountKey(state.account);
-      if (uniqueAccMap.has(globalKey)) state.recAccount = globalKey;
-    } else if (state.recAccount !== "ALL" && !uniqueAccMap.has(state.recAccount)) {
-      state.recAccount = "ALL";
-    }
-    selRecAcc.value = state.recAccount;
-  }
-
-  // Períodos efectivamente activos para la tabla
-  const activePeriodsDesc = state.recPeriodo !== "ALL"
-    ? yearPeriodsDesc.filter(p => p === state.recPeriodo)
-    : yearPeriodsDesc;
-
   const metaEl = document.getElementById("metaReconcil");
   if (metaEl) {
-    const yearLabel = state.year === "ALL" ? "Todos los años" : `Año Maestro ${state.year}`;
-    const movModeTxt = state.recOnlyWithMov === true
-      ? "Solo cuentas con movimiento en el mes"
-      : (state.recOnlyWithMov === false ? "Solo cuentas sin movimiento" : "Todas las cuentas");
-    metaEl.textContent = `${yearLabel} • Períodos (${activePeriodsDesc.length}): ${activePeriodsDesc.join(" → ") || "—"} • ${movModeTxt}`;
+    metaEl.textContent = `Mes en curso: ${currentYm} (excluido) • Último cierre: ${anchorYm} • Prioridad 3M: ${months3Chrono.join(", ")} • Vista 6M (reciente → antiguo): ${months6Desc.join(" · ")}`;
   }
 
-  // Construir filas verticales por Periodo (desc) -> Cuenta -> Moneda
-  const verticalRows = [];
+  const accMap = new Map();
 
-  activePeriodsDesc.forEach(per => {
-    const chronoIdx = allPeriodsChrono.indexOf(per);
-    const prevPer = getPrevPeriodoStr(per) || (chronoIdx > 0 ? allPeriodsChrono[chronoIdx - 1] : "");
+  if (state.reconcilSheetData && state.reconcilSheetData.loaded) {
+    Object.entries(state.reconcilSheetData.byAccount).forEach(([normKey, sAcc]) => {
+      if (state.account !== "ALL" && normAccountKey(state.account) !== normKey) return;
+      if ([...state.excludedAccounts].some(ex => normAccountKey(ex) === normKey)) return;
 
-    [...allSeriesMap.values()].forEach(ser => {
-      if (state.account !== "ALL" && normAccountKey(state.account) !== ser.accountKey) return;
-      if (state.recAccount !== "ALL" && state.recAccount !== ser.accountKey) return;
-      if ([...state.excludedAccounts].some(ex => normAccountKey(ex) === ser.accountKey)) return;
-      if (state.recCurrFilter !== "ALL" && ser.currency !== state.recCurrFilter) return;
+      const estados = Object.entries(sAcc.estadoByCurr || {}).map(([c, st]) =>
+        sAcc.currencies.size > 1 ? `${c}: ${st}` : st
+      );
+      const obsList = Object.entries(sAcc.obsByCurr || {}).map(([c, txt]) =>
+        sAcc.currencies.size > 1 ? `[${c}] ${txt}` : txt
+      );
 
-      const movEntry = movByAccountCurrPeriod.get(`${ser.accountKey}||${ser.currency}||${per}`) || { sum: 0, ops: 0 };
-      const hasMovInMonth = movEntry.ops > 0;
-
-      // Filtro de cuentas con/sin movimiento en el mes (por default: solo con movimiento)
-      if (state.recOnlyWithMov === true && !hasMovInMonth) return;
-      if (state.recOnlyWithMov === false && hasMovInMonth) return;
-
-      const balCurr = saldos.balancesByKeyPeriod
-        ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${per}`)
-        : null;
-      const balPrev = (prevPer && saldos.balancesByKeyPeriod)
-        ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${prevPer}`)
-        : null;
-
-      const movPlanilla = movEntry.sum;
-      const hasBothSaldos = (typeof balCurr === "number" && isFinite(balCurr)) && (typeof balPrev === "number" && isFinite(balPrev));
-      const movSaldos = hasBothSaldos ? (balCurr - balPrev) : null;
-      const diff = hasBothSaldos ? (movSaldos - movPlanilla) : null;
-
-      let status = "PENDIENTE";
-      let diag = "";
-      if (!hasBothSaldos) {
-        status = "PENDIENTE";
-        if (typeof balCurr !== "number" && !prevPer) {
-          diag = `Sin saldo en ${per} ni período previo`;
-        } else if (typeof balCurr !== "number") {
-          diag = `Falta saldo de extracto en ${per} (hoja SALDOS)`;
-        } else {
-          diag = `Falta saldo del mes anterior (${prevPer}) para calcular Δ`;
-        }
-      } else if (Math.abs(diff) <= 0.01) {
-        status = "OK";
-        diag = `Conciliado (${movEntry.ops} mov. en Col. M ${per})`;
-      } else {
-        status = "AJUSTAR";
-        diag = diff > 0
-          ? `Saldo subió más que Planilla (+${fmtMoney(diff, ser.currency)}) · Revisar cargados/ajustes`
-          : `Planilla supera variación de Saldos (${fmtMoney(diff, ser.currency)}) · Revisar extracto/movimientos`;
-      }
-
-      verticalRows.push({
-        period: per,
-        prevPeriod: prevPer,
-        accountKey: ser.accountKey,
-        accountName: ser.accountName,
-        currency: ser.currency,
-        opsCount: movEntry.ops,
-        balCurr,
-        balPrev,
-        hasBothSaldos,
-        movSaldos,
-        movPlanilla,
-        diff,
-        status,
-        diag
+      accMap.set(normKey, {
+        cuenta: sAcc.cuenta,
+        tipoCuenta: sAcc.tipoCuenta || "—",
+        ops: 0,
+        lastFecha: "",
+        lastClosedYmWithMov: "",
+        currencies: new Set(sAcc.currencies),
+        sheetEstado: estados.join(" · ") || "—",
+        sheetObs: obsList.join(" | ") || "—",
+        inControlSheet: true,
+        csvDiffByYm: {},
+        origNetByYmCurr: {}
       });
     });
+  }
+
+  allRecRows.forEach(r => {
+    const normKey = normAccountKey(r.cuenta);
+    if (!accMap.has(normKey)) {
+      accMap.set(normKey, {
+        cuenta: r.cuenta,
+        tipoCuenta: r.tipoCuenta || "—",
+        ops: 0,
+        lastFecha: "",
+        lastClosedYmWithMov: "",
+        currencies: new Set(),
+        sheetEstado: "No en hoja",
+        sheetObs: "Cuenta presente en Movimientos (no listada en Control Saldos v2)",
+        inControlSheet: false,
+        csvDiffByYm: {},
+        origNetByYmCurr: {}
+      });
+    }
+    const entry = accMap.get(normKey);
+    if (r.tipoCuenta && r.tipoCuenta !== "—" && entry.tipoCuenta === "—") entry.tipoCuenta = r.tipoCuenta;
+    entry.ops += 1;
+    if (r.monedaOrig === "USD" || r.monedaOrig === "ARS") {
+      entry.currencies.add(r.monedaOrig);
+    }
+    if (!entry.lastFecha || r.fecha > entry.lastFecha) entry.lastFecha = r.fecha;
+    if (r.ym < currentYm && (!entry.lastClosedYmWithMov || r.ym > entry.lastClosedYmWithMov)) {
+      entry.lastClosedYmWithMov = r.ym;
+    }
+    if (!entry.csvDiffByYm[r.ym]) entry.csvDiffByYm[r.ym] = { ars: 0, usd: 0 };
+    entry.csvDiffByYm[r.ym].ars += (Number(r.diffArsCsv) || 0);
+    entry.csvDiffByYm[r.ym].usd += (Number(r.diffUsdCsv) || 0);
+
+    if (!entry.origNetByYmCurr[r.ym]) entry.origNetByYmCurr[r.ym] = { ARS: 0, USD: 0, hasMov: false };
+    entry.origNetByYmCurr[r.ym].hasMov = true;
+    if (r.monedaOrig === "USD") entry.origNetByYmCurr[r.ym].USD += (Number(r.origAmt) || 0);
+    else entry.origNetByYmCurr[r.ym].ARS += (Number(r.origAmt) || 0);
   });
 
-  // KPIs sobre el universo filtrado
-  const okRows = verticalRows.filter(x => x.status === "OK");
-  const adjustRows = verticalRows.filter(x => x.status === "AJUSTAR");
-  const pendRows = verticalRows.filter(x => x.status === "PENDIENTE");
+  const sheetAllYms = (state.reconcilSheetData && state.reconcilSheetData.allYms) || [];
+  const allClosedYmsSorted = [...new Set([
+    ...allRecRows.map(r => r.ym),
+    ...sheetAllYms
+  ].filter(ym => ym < currentYm))].sort();
 
-  let sumDiffArs = 0;
-  let sumDiffUsd = 0;
-  adjustRows.forEach(x => {
-    if (x.currency === "USD") sumDiffUsd += (x.diff || 0);
-    else sumDiffArs += (x.diff || 0);
+  const months3Set = new Set(months3Desc);
+  const months6Set = new Set(months6Desc);
+
+  const rowsList = [...accMap.values()].map(acc => {
+    const monthCells = {};
+    let diffArs3M = 0, diffUsd3M = 0;
+    let diffArs6M = 0, diffUsd6M = 0;
+    let diffArsAll = 0, diffUsdAll = 0;
+    let opsIn3M = 0;
+    let hasPendingExtracto3M = false;
+    const diffMonthsAll = [];
+    const diffMonths3M = [];
+
+    const evalYms = [...new Set([...allClosedYmsSorted, ...months6Desc])].sort();
+    evalYms.forEach(ym => {
+      const csvD = acc.csvDiffByYm[ym] || { ars: 0, usd: 0 };
+      const dObj = getDiffForAccountMonth(acc.cuenta, ym, csvD.ars, csvD.usd);
+      const hasDiff = Math.abs(dObj.diffArs) > 0.005 || Math.abs(dObj.diffUsd) > 0.005;
+      const mInfo = acc.origNetByYmCurr[ym] || { ARS: 0, USD: 0, hasMov: false };
+
+      let isExtractoPending = false;
+      if (dObj.byCurr) {
+        const currs = [...acc.currencies];
+        const relevantCurrs = currs.length > 0 ? currs : Object.keys(dObj.byCurr);
+        isExtractoPending = relevantCurrs.some(c => dObj.byCurr[c] && !dObj.byCurr[c].hasExtracto);
+      }
+
+      if (months6Set.has(ym)) {
+        monthCells[ym] = {
+          diffArs: dObj.diffArs,
+          diffUsd: dObj.diffUsd,
+          hasDiff,
+          isExtractoPending,
+          byCurr: dObj.byCurr,
+          hasMov: mInfo.hasMov,
+          origArs: mInfo.ARS,
+          origUsd: mInfo.USD
+        };
+        diffArs6M += dObj.diffArs;
+        diffUsd6M += dObj.diffUsd;
+        if (months3Set.has(ym)) {
+          diffArs3M += dObj.diffArs;
+          diffUsd3M += dObj.diffUsd;
+          if (mInfo.hasMov) opsIn3M += 1;
+          if (hasDiff) diffMonths3M.push(ym);
+          if (isExtractoPending && !hasDiff) hasPendingExtracto3M = true;
+        }
+      }
+
+      diffArsAll += dObj.diffArs;
+      diffUsdAll += dObj.diffUsd;
+      if (hasDiff) diffMonthsAll.push(ym);
+    });
+
+    const hasReconcilDiff = Math.abs(diffArsAll) > 0.005 || Math.abs(diffUsdAll) > 0.005 || diffMonthsAll.length > 0;
+    const active3M = opsIn3M > 0;
+
+    return {
+      ...acc,
+      monthCells,
+      diffArs3M,
+      diffUsd3M,
+      diffArs6M,
+      diffUsd6M,
+      diffArsAll,
+      diffUsdAll,
+      diffMonthsAll,
+      diffMonths3M,
+      hasReconcilDiff,
+      hasPendingExtracto3M,
+      active3M
+    };
   });
+
+  const okCount = rowsList.filter(a => !a.hasReconcilDiff).length;
+  const diffAccCount = rowsList.filter(a => a.hasReconcilDiff).length;
+  const staleCount = rowsList.filter(a => !a.active3M).length;
+
+  const totDiffArs3M = rowsList.reduce((s, a) => s + a.diffArs3M, 0);
+  const totDiffUsd3M = rowsList.reduce((s, a) => s + a.diffUsd3M, 0);
+  const totDiffArs6M = rowsList.reduce((s, a) => s + a.diffArs6M, 0);
+  const totDiffUsd6M = rowsList.reduce((s, a) => s + a.diffUsd6M, 0);
 
   document.getElementById("kpiRecSemaphoreSummary").innerHTML =
-    `<span class="pos">${okRows.length} OK</span> / <span class="${adjustRows.length > 0 ? "neg" : ""}">${adjustRows.length} AJUSTAR</span>`;
+    `<span class="pos">${okCount} OK</span> / <span class="${diffAccCount > 0 ? "neg" : ""}">${diffAccCount} DIFF</span>`;
   document.getElementById("kpiRecSemaphoreDetail").textContent =
-    `${verticalRows.length} registros · ${pendRows.length} pendientes de saldo base`;
+    `${rowsList.length} cuentas evaluadas (${diffAccCount} con diferencia histórica/actual)`;
 
-  const elArs = document.getElementById("kpiRecDiffArsTotal");
-  elArs.textContent = fmtSignedMoney(sumDiffArs, "ARS");
-  elArs.className = "kpi-val " + (Math.abs(sumDiffArs) > 0.01 ? "neg" : "pos");
+  const elArs3 = document.getElementById("kpiRecDiffArs3M");
+  elArs3.textContent = fmtSignedMoney(totDiffArs3M, "ARS");
+  elArs3.className = "kpi-val " + (Math.abs(totDiffArs3M) > 0.005 ? "neg" : "pos");
+  document.getElementById("kpiRecDiffArs6M").textContent = `Ventana 6M ARS: ${fmtSignedMoney(totDiffArs6M, "ARS")}`;
 
-  const elUsd = document.getElementById("kpiRecDiffUsdTotal");
-  elUsd.textContent = fmtSignedMoney(sumDiffUsd, "USD");
-  elUsd.className = "kpi-val " + (Math.abs(sumDiffUsd) > 0.01 ? "neg" : "pos");
+  const elUsd3 = document.getElementById("kpiRecDiffUsd3M");
+  elUsd3.textContent = fmtSignedMoney(totDiffUsd3M, "USD");
+  elUsd3.className = "kpi-val " + (Math.abs(totDiffUsd3M) > 0.005 ? "neg" : "pos");
+  document.getElementById("kpiRecDiffUsd6M").textContent = `Ventana 6M USD: ${fmtSignedMoney(totDiffUsd6M, "USD")}`;
 
-  document.getElementById("kpiRecAdjustCount").textContent = String(adjustRows.length);
-  document.getElementById("kpiRecAdjustHint").textContent = adjustRows.length === 0
-    ? "Sin diferencias para ajustar en esta selección"
-    : `${adjustRows.length} ${adjustRows.length === 1 ? "caso requiere" : "casos requieren"} revisión/ajuste`;
+  document.getElementById("kpiRecStaleCount").textContent = String(staleCount);
+  document.getElementById("kpiRecStaleHint").textContent = staleCount === 0
+    ? "Todas las cuentas tienen info en los últimos 3M"
+    : `${staleCount} ${staleCount === 1 ? "cuenta sin mov." : "cuentas sin mov."} en ${months3Chrono.join(", ")}`;
 
-  // Filtrar por estado y búsqueda textual, ordenando por Período descendente y Semáforo
   const q = (state.recSearch || "").trim().toLowerCase();
-  const statusRank = { AJUSTAR: 0, PENDIENTE: 1, OK: 2 };
-
-  const visibleRows = verticalRows
-    .filter(x => {
-      if (state.recStatusFilter === "DIFF_ONLY" && x.status !== "AJUSTAR") return false;
-      if (state.recStatusFilter === "OK_ONLY" && x.status !== "OK") return false;
-      if (state.recStatusFilter === "PEND_ONLY" && x.status !== "PENDIENTE") return false;
+  const filteredAccounts = rowsList
+    .filter(a => {
+      if (state.recFilter === "DIFF_ONLY" && !a.hasReconcilDiff) return false;
+      if (state.recFilter === "ACTIVE_3M" && !a.active3M) return false;
+      if (state.recFilter === "STALE" && a.active3M) return false;
       if (q) {
-        const blob = `${x.period} ${x.accountName} ${x.currency} ${x.status} ${x.diag}`.toLowerCase();
+        const diffMonthsStr = a.diffMonthsAll.join(" ");
+        const blob = `${a.cuenta} ${a.tipoCuenta} ${a.sheetEstado} ${a.sheetObs} ${a.lastFecha} ${diffMonthsStr} ${a.hasReconcilDiff ? "diferencia diff rojo" : "ok verde"}`.toLowerCase();
         if (!blob.includes(q)) return false;
       }
       return true;
     })
     .sort((a, b) => {
-      const pCmp = b.period.localeCompare(a.period);
-      if (pCmp !== 0) return pCmp;
-      const sCmp = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
-      if (sCmp !== 0) return sCmp;
-      return Math.abs(b.diff || 0) - Math.abs(a.diff || 0) || a.accountName.localeCompare(b.accountName, "es");
+      if (a.hasReconcilDiff !== b.hasReconcilDiff) return a.hasReconcilDiff ? -1 : 1;
+      const magA = Math.abs(a.diffArs6M) + Math.abs(a.diffUsd6M) * 1000 + Math.abs(a.diffArsAll) * 0.01 + Math.abs(a.diffUsdAll) * 10;
+      const magB = Math.abs(b.diffArs6M) + Math.abs(b.diffUsd6M) * 1000 + Math.abs(b.diffArsAll) * 0.01 + Math.abs(b.diffUsdAll) * 10;
+      return magB - magA || a.cuenta.localeCompare(b.cuenta, "es");
     });
 
-  const tbody = document.getElementById("tbodyRecVertical");
-  const tfoot = document.getElementById("tfootRecVertical");
-
-  if (visibleRows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">No hay registros de reconciliación para los filtros seleccionados</td></tr>`;
-    tfoot.innerHTML = "";
-    return;
-  }
-
-  let visDiffArs = 0, visDiffUsd = 0, visMovPlanArs = 0, visMovPlanUsd = 0;
-
-  tbody.innerHTML = visibleRows.map(x => {
-    if (x.currency === "USD") {
-      visMovPlanUsd += x.movPlanilla;
-      if (typeof x.diff === "number") visDiffUsd += x.diff;
-    } else {
-      visMovPlanArs += x.movPlanilla;
-      if (typeof x.diff === "number") visDiffArs += x.diff;
+  const theadRec = document.getElementById("theadRecMatrix");
+  const monthHeadersHtml = months6Desc.map(ym => {
+    const [y, m] = ym.split("-").map(Number);
+    const label = `${MONTH_SHORT[m - 1]} ${String(y).slice(-2)}`;
+    if (priority3.has(ym)) {
+      return `<th class="num col-3m-prio" title="Período cerrado de prioridad (últimos 3 meses, orden reciente → antiguo)">${label} <span class="prio-chip">3M</span></th>`;
     }
-
-    const semHtml = x.status === "AJUSTAR"
-      ? `<span class="semaforo-diff"><span class="semaforo-dot-diff"></span>AJUSTAR</span>`
-      : (x.status === "OK"
-          ? `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`
-          : `<span class="semaforo-pend"><span class="semaforo-dot-pend"></span>PENDIENTE</span>`);
-
-    const rowCls = x.status === "AJUSTAR"
-      ? "rec-row-diff"
-      : (x.status === "OK" ? "rec-row-ok" : "rec-row-pend");
-
-    const diffCellCls = x.status === "AJUSTAR"
-      ? "diff-cell-err"
-      : (x.status === "OK" ? "diff-cell-ok" : "diff-cell-pend");
-
-    const balCurrTxt = typeof x.balCurr === "number" ? fmtMoney(x.balCurr, x.currency) : "—";
-    const balPrevTxt = typeof x.balPrev === "number"
-      ? `${fmtMoney(x.balPrev, x.currency)} <span class="curr-sub">(${x.prevPeriod})</span>`
-      : `— <span class="curr-sub">(${x.prevPeriod || "sin mes-1"})</span>`;
-
-    const movSaldosTxt = typeof x.movSaldos === "number"
-      ? `<span class="${x.movSaldos >= 0 ? "pos" : "neg"}">${fmtSignedMoney(x.movSaldos, x.currency)}</span>`
-      : `<span style="color:var(--text-muted);">—</span>`;
-
-    const movPlanTxt = `<span class="${x.movPlanilla >= 0 ? "pos" : "neg"}">${fmtSignedMoney(x.movPlanilla, x.currency)}</span>
-      <div class="curr-sub">${x.opsCount} ops</div>`;
-
-    const diffTxt = typeof x.diff === "number"
-      ? `<span class="${Math.abs(x.diff) <= 0.01 ? "pos" : "neg"}">${fmtSignedMoney(x.diff, x.currency)}</span>`
-      : `<span class="pat">Pendiente</span>`;
-
-    return `<tr class="${rowCls}">
-      <td>${semHtml}</td>
-      <td><strong>${x.period}</strong></td>
-      <td><strong>${escapeHtmlCF_(x.accountName)}</strong></td>
-      <td><span class="pill-muted">${x.currency}</span></td>
-      <td class="num">${balCurrTxt}</td>
-      <td class="num">${balPrevTxt}</td>
-      <td class="num">${movSaldosTxt}</td>
-      <td class="num">${movPlanTxt}</td>
-      <td class="num ${diffCellCls}">${diffTxt}</td>
-      <td style="white-space:normal; font-size:11.5px; color:var(--text-muted); max-width:340px;">${escapeHtmlCF_(x.diag)}</td>
-    </tr>`;
+    return `<th class="num col-6m-hist" title="Período cerrado de ventana 6M (orden reciente → antiguo)">${label} <span class="hist-chip">6M</span></th>`;
   }).join("");
 
-  tfoot.innerHTML = `<tr>
-    <td colspan="7">TOTAL DIFERENCIAS VISIBLES (${visibleRows.length} filas)</td>
-    <td class="num">ARS: ${fmtSignedMoney(visMovPlanArs, "ARS")} · USD: ${fmtSignedMoney(visMovPlanUsd, "USD")}</td>
-    <td class="num"><span class="${Math.abs(visDiffArs) > 0.01 ? "neg" : "pos"}">ARS: ${fmtSignedMoney(visDiffArs, "ARS")}</span> · <span class="${Math.abs(visDiffUsd) > 0.01 ? "neg" : "pos"}">USD: ${fmtSignedMoney(visDiffUsd, "USD")}</span></td>
-    <td>${adjustRows.length} filas para ajustar</td>
-  </tr>`;
+  theadRec.innerHTML = `
+    <th>Semáforo</th>
+    <th>Cuenta</th>
+    ${monthHeadersHtml}
+    <th class="num col-3m-prio">Dif. 3M (ARS / USD)</th>
+    <th class="num">Dif. 6M (ARS / USD)</th>
+    <th>Meses c/ Diferencia</th>
+  `;
+
+  const tbodyRec = document.getElementById("tbodyRecMatrix");
+  const tfootRec = document.getElementById("tfootRecMatrix");
+
+  if (filteredAccounts.length === 0) {
+    tbodyRec.innerHTML = `<tr><td colspan="${months6Desc.length + 5}" style="text-align:center; color:var(--text-muted);">No hay cuentas para los filtros seleccionados</td></tr>`;
+    tfootRec.innerHTML = "";
+  } else {
+    const colDiffArs = {};
+    const colDiffUsd = {};
+    months6Desc.forEach(ym => { colDiffArs[ym] = 0; colDiffUsd[ym] = 0; });
+    let footDiffArs3M = 0, footDiffUsd3M = 0;
+    let footDiffArs6M = 0, footDiffUsd6M = 0;
+
+    tbodyRec.innerHTML = filteredAccounts.map(acc => {
+      footDiffArs3M += acc.diffArs3M;
+      footDiffUsd3M += acc.diffUsd3M;
+      footDiffArs6M += acc.diffArs6M;
+      footDiffUsd6M += acc.diffUsd6M;
+
+      const semHtml = acc.hasReconcilDiff
+        ? `<span class="semaforo-diff"><span class="semaforo-dot-diff"></span>DIFERENCIA</span>`
+        : (acc.hasPendingExtracto3M
+          ? `<span class="semaforo-pend"><span class="semaforo-dot-pend"></span>PENDIENTE</span>`
+          : `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`);
+
+      const cellsHtml = months6Desc.map(ym => {
+        const mc = acc.monthCells[ym];
+        colDiffArs[ym] += mc.diffArs;
+        colDiffUsd[ym] += mc.diffUsd;
+        const prioClass = priority3.has(ym) ? "col-3m-prio" : "col-6m-hist";
+        const stateClass = mc.hasDiff ? "diff-cell-err" : (mc.isExtractoPending ? "diff-cell-pend" : "diff-cell-ok");
+        const statusText = mc.hasDiff
+          ? "⚠️ Diferencia"
+          : (mc.isExtractoPending ? "⏳ Falta extracto" : "✓ Conciliado");
+
+        let tooltipExtra = "";
+        if (mc.byCurr) {
+          const det = Object.entries(mc.byCurr).map(([c, info]) =>
+            `${c}: Ext=${info.hasExtracto ? fmtMoney(info.extVal, c) : "Pend."} | Plan=${fmtMoney(info.planVal, c)} | Dif=${fmtSignedMoney(info.diffVal, c)}`
+          ).join(" · ");
+          tooltipExtra = ` | ${det}`;
+        }
+
+        return `<td class="num ${prioClass} ${stateClass}" title="${acc.cuenta} · ${ym}${tooltipExtra}">
+          ${fmtOrigDualDiff(mc.diffArs, mc.diffUsd, acc.currencies, mc.byCurr)}
+          <div class="curr-sub">${statusText}</div>
+        </td>`;
+      }).join("");
+
+      const monthsListText = acc.diffMonthsAll.length > 0
+        ? `<span class="neg" style="font-size:11.5px;">${[...acc.diffMonthsAll].sort().reverse().join(", ")}</span>`
+        : `<span class="pos" style="font-size:11.5px;">Ninguno (OK)</span>`;
+
+      const rowClass = acc.hasReconcilDiff ? "rec-row-diff" : (acc.hasPendingExtracto3M ? "rec-row-pend" : "rec-row-ok");
+
+      return `<tr class="${rowClass}">
+        <td>${semHtml}</td>
+        <td><strong>${acc.cuenta}</strong><div class="curr-sub">${acc.tipoCuenta}</div></td>
+        ${cellsHtml}
+        <td class="num col-3m-prio ${Math.abs(acc.diffArs3M) > 0.005 || Math.abs(acc.diffUsd3M) > 0.005 ? "diff-cell-err" : "diff-cell-ok"}">
+          ${fmtOrigDualDiff(acc.diffArs3M, acc.diffUsd3M, acc.currencies)}
+        </td>
+        <td class="num ${Math.abs(acc.diffArs6M) > 0.005 || Math.abs(acc.diffUsd6M) > 0.005 ? "diff-cell-err" : "diff-cell-ok"}">
+          ${fmtOrigDualDiff(acc.diffArs6M, acc.diffUsd6M, acc.currencies)}
+        </td>
+        <td>${monthsListText}</td>
+      </tr>`;
+    }).join("");
+
+    const footCellsHtml = months6Desc.map(ym => {
+      const prioClass = priority3.has(ym) ? "col-3m-prio" : "col-6m-hist";
+      const hasColDiff = Math.abs(colDiffArs[ym]) > 0.005 || Math.abs(colDiffUsd[ym]) > 0.005;
+      return `<td class="num ${prioClass} ${hasColDiff ? "diff-cell-err" : ""}">
+        ${fmtOrigDualDiff(colDiffArs[ym], colDiffUsd[ym], new Set(["ARS", "USD"]))}
+      </td>`;
+    }).join("");
+
+    const allDiffMonthsSet = new Set();
+    filteredAccounts.forEach(a => a.diffMonthsAll.forEach(m => allDiffMonthsSet.add(m)));
+    const sortedAllDiffMonths = [...allDiffMonthsSet].sort().reverse();
+
+    tfootRec.innerHTML = `<tr>
+      <td>DIF. TOTAL</td>
+      <td>${filteredAccounts.length} cuentas</td>
+      ${footCellsHtml}
+      <td class="num col-3m-prio">${fmtOrigDualDiff(footDiffArs3M, footDiffUsd3M, new Set(["ARS", "USD"]))}</td>
+      <td class="num">${fmtOrigDualDiff(footDiffArs6M, footDiffUsd6M, new Set(["ARS", "USD"]))}</td>
+      <td>${sortedAllDiffMonths.length > 0 ? `<span class="neg">${sortedAllDiffMonths.join(", ")}</span>` : `<span class="pos">Sin diferencias</span>`}</td>
+    </tr>`;
+  }
+
+  const tbodySum = document.getElementById("tbodyRecSummary");
+  const tfootSum = document.getElementById("tfootRecSummary");
+  if (filteredAccounts.length === 0) {
+    tbodySum.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">Sin cuentas para mostrar</td></tr>`;
+    tfootSum.innerHTML = "";
+  } else {
+    let tArs3 = 0, tUsd3 = 0, tArs6 = 0, tUsd6 = 0, tArsAll = 0, tUsdAll = 0;
+    tbodySum.innerHTML = filteredAccounts.map(acc => {
+      tArs3 += acc.diffArs3M;
+      tUsd3 += acc.diffUsd3M;
+      tArs6 += acc.diffArs6M;
+      tUsd6 += acc.diffUsd6M;
+      tArsAll += acc.diffArsAll;
+      tUsdAll += acc.diffUsdAll;
+
+      const semHtml = acc.hasReconcilDiff
+        ? `<span class="semaforo-diff"><span class="semaforo-dot-diff"></span>DIFERENCIA</span>`
+        : (acc.hasPendingExtracto3M
+          ? `<span class="semaforo-pend"><span class="semaforo-dot-pend"></span>PENDIENTE</span>`
+          : `<span class="semaforo-ok"><span class="semaforo-dot-ok"></span>OK</span>`);
+
+      const estadoHojaCls = acc.sheetEstado.includes("OK") && !acc.sheetEstado.includes("PENDIENTE")
+        ? "tag-green"
+        : (acc.sheetEstado.includes("PENDIENTE") ? "tag-amber" : "pill-muted");
+      const stHojaBadge = `<span class="${estadoHojaCls}">${acc.sheetEstado}</span>`;
+
+      const currList = acc.currencies.size > 0 ? [...acc.currencies].join(" + ") : "ARS";
+      const monthsDiffBadge = acc.diffMonthsAll.length > 0
+        ? [...acc.diffMonthsAll].sort().reverse().map(m => `<span class="tag-red" style="margin-right:4px;">${m}</span>`).join("")
+        : `<span class="tag-green">Sin diferencias</span>`;
+
+      const rowClass = acc.hasReconcilDiff ? "rec-row-diff" : (acc.hasPendingExtracto3M ? "rec-row-pend" : "rec-row-ok");
+
+      return `<tr class="${rowClass}">
+        <td>${semHtml}</td>
+        <td><strong>${acc.cuenta}</strong><div class="curr-sub">${acc.tipoCuenta}</div></td>
+        <td><span class="pill-muted">${currList}</span></td>
+        <td>${stHojaBadge}</td>
+        <td><strong>${acc.lastFecha || "—"}</strong></td>
+        <td>${monthsDiffBadge}</td>
+        <td class="num col-3m-prio">${fmtOrigDualDiff(acc.diffArs3M, acc.diffUsd3M, acc.currencies)}</td>
+        <td class="num">${fmtOrigDualDiff(acc.diffArs6M, acc.diffUsd6M, acc.currencies)}</td>
+        <td class="num">${fmtOrigDualDiff(acc.diffArsAll, acc.diffUsdAll, acc.currencies)}</td>
+        <td style="max-width:340px; white-space:normal; font-size:11.5px; color:var(--text-muted);">${acc.sheetObs}</td>
+      </tr>`;
+    }).join("");
+
+    tfootSum.innerHTML = `<tr>
+      <td colspan="6">TOTAL DIFERENCIAS (${filteredAccounts.length} cuentas)</td>
+      <td class="num col-3m-prio">${fmtOrigDualDiff(tArs3, tUsd3, new Set(["ARS", "USD"]))}</td>
+      <td class="num">${fmtOrigDualDiff(tArs6, tUsd6, new Set(["ARS", "USD"]))}</td>
+      <td class="num">${fmtOrigDualDiff(tArsAll, tUsdAll, new Set(["ARS", "USD"]))}</td>
+      <td>—</td>
+    </tr>`;
+  }
+}
+
+function openRecDiffModal() {
+  const allRecRows = getReconciliationAllRows();
+  const sheetAccounts = (state.reconcilSheetData && state.reconcilSheetData.loaded)
+    ? Object.values(state.reconcilSheetData.byAccount).map(a => a.cuenta)
+    : [];
+  const accounts = [...new Set([...sheetAccounts, ...allRecRows.map(r => r.cuenta)])].sort((a, b) => a.localeCompare(b, "es"));
+  const { months6Desc } = getClosedMonths6M(allRecRows);
+
+  const selAcc = document.getElementById("recModalAccount");
+  const selYm = document.getElementById("recModalYm");
+  selAcc.innerHTML = accounts.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+  selYm.innerHTML = months6Desc.map(ym => `<option value="${ym}">${ym}</option>`).join("");
+
+  const syncModalInputs = () => {
+    const k = `${selAcc.value}||${selYm.value}`;
+    const manual = state.manualRecDiffs && state.manualRecDiffs[k];
+    if (manual) {
+      document.getElementById("recModalDiffArs").value = manual.ars ?? 0;
+      document.getElementById("recModalDiffUsd").value = manual.usd ?? 0;
+    } else {
+      const dObj = getDiffForAccountMonth(selAcc.value, selYm.value, 0, 0);
+      document.getElementById("recModalDiffArs").value = dObj.diffArs ?? 0;
+      document.getElementById("recModalDiffUsd").value = dObj.diffUsd ?? 0;
+    }
+  };
+
+  selAcc.onchange = syncModalInputs;
+  selYm.onchange = syncModalInputs;
+  syncModalInputs();
+
+  document.getElementById("recDiffModal").classList.add("open");
 }
 
 function getEvolutionTargetYms(allUnfilteredPeriod) {
@@ -3284,8 +3823,9 @@ function renderEvolutionChart() {
       responsive: true, maintainAspectRatio: false,
       onClick: (event, els, chart) => {
         let idx = -1;
-        if (els && els.length > 0) idx = els[0].index;
-        else {
+        if (els && els.length > 0) {
+          idx = els[0].index;
+        } else {
           const pts = chart.getElementsAtEventForMode(event, "index", { intersect: false }, true);
           if (pts && pts.length > 0) idx = pts[0].index;
         }
@@ -3351,7 +3891,10 @@ function renderDonutChart(rows) {
     options: {
       responsive: true, maintainAspectRatio: false, cutout: "62%",
       onClick: (_, els) => {
-        if (els.length > 0) selectMacroFilter(sorted[els[0].index][0]);
+        if (els.length > 0) {
+          const clickedMacro = sorted[els[0].index][0];
+          selectMacroFilter(clickedMacro);
+        }
       },
       plugins: {
         legend: {
@@ -3390,7 +3933,7 @@ function renderDonutChart(rows) {
 }
 
 function renderHierarchySection(rows) {
-  let filtered = rows.filter(r => r.tipo === state.hierType && matchesOriginCurrency(r));
+  let filtered = rows.filter(r => r.tipo === state.hierType);
   if (state.macro) filtered = filtered.filter(r => r.macro === state.macro);
   if (state.cat) filtered = filtered.filter(r => r.cat === state.cat);
   if (state.tag) filtered = filtered.filter(r => r.tag === state.tag);
@@ -3401,7 +3944,7 @@ function renderHierarchySection(rows) {
   else if (state.tag) { levelKey = "desc"; levelTitle = "Detalle / Descripción"; }
 
   document.getElementById("hierColName").textContent = levelTitle;
-  document.getElementById("hierChartTitle").textContent = `Desglose por ${levelTitle} (${state.hierType === "GASTO" ? "Gastos" : "Ingresos"} · ${getOriginCurrencyLabel()})`;
+  document.getElementById("hierChartTitle").textContent = `Desglose por ${levelTitle} (${state.hierType === "GASTO" ? "Gastos" : "Ingresos"})`;
 
   const bc = document.getElementById("hierBreadcrumbs");
   let crumbs = [`<span class="crumb ${!state.macro ? "active" : ""}" data-lvl="0">Todas las Macro-Categorías</span>`];
@@ -3528,7 +4071,7 @@ function renderHierarchyExpenseEvolutionChart() {
   const subEl = document.getElementById("hierEvoSubtitle");
   const winEl = document.getElementById("hierEvoWindow");
   if (titleEl) titleEl.textContent = `Evolución Mensual (${modeLabel}) — ${scopeLabel}`;
-  if (subEl) subEl.textContent = `Horizonte sincronizado: ${subtitle} • Origen: ${getOriginCurrencyLabel()}`;
+  if (subEl) subEl.textContent = `Horizonte sincronizado: ${subtitle}`;
   if (winEl) winEl.textContent = windowPill;
 
   const mapGas = {};
@@ -3539,7 +4082,6 @@ function renderHierarchyExpenseEvolutionChart() {
   });
 
   allRowsBase.forEach(r => {
-    if (!matchesOriginCurrency(r)) return;
     if (state.macro && r.macro !== state.macro) return;
     if (state.cat && r.cat !== state.cat) return;
     if (state.tag && r.tag !== state.tag) return;
@@ -3727,16 +4269,13 @@ function renderMultiYearComparator() {
 
   const isExpense = state.hierType === "GASTO";
   const currLabel = state.currency === "ARS" ? "ARS ($)" : "USD (US$)";
-  const origTag = state.origCurrency === "NATIVE_ARS"
-    ? " · Solo nativos ARS ($)"
-    : (state.origCurrency === "NATIVE_USD" ? " · Solo nativos USD (US$)" : "");
   const groupField = state.multiYearGroup === "MACRO" ? "macro" : (state.multiYearGroup === "TAG" ? "tag" : "cat");
   const groupLabel = state.multiYearGroup === "MACRO" ? "Macro-Categoría" : (state.multiYearGroup === "TAG" ? "Etiqueta" : "Categoría");
 
   if (titleEl) {
     titleEl.textContent = state.multiYearView === "MONTHS"
-      ? `Evolución Mensual por ${groupLabel} (${state.currency}${origTag})`
-      : `Comparador Multianual por ${groupLabel} (${state.currency}${origTag})`;
+      ? `Evolución Mensual por ${groupLabel} (${state.currency})`
+      : `Comparador Multianual por ${groupLabel} (${state.currency})`;
   }
 
   const descQ = (state.multiYearDesc || "").trim().toLowerCase();
@@ -3745,7 +4284,6 @@ function renderMultiYearComparator() {
     if (state.account !== "ALL" && r.cuenta !== state.account) return false;
     if (state.excludedAccounts.has(r.cuenta)) return false;
     if (r.tipo !== state.hierType) return false;
-    if (!matchesOriginCurrency(r)) return false;
     if (state.macro && r.macro !== state.macro) return false;
     if (state.cat && r.cat !== state.cat) return false;
     if (state.tag && r.tag !== state.tag) return false;
@@ -3790,12 +4328,12 @@ function renderMultiYearComparator() {
       : MONTHS_CHRONOLOGICAL;
 
     if (subEl) {
-      subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} mes a mes en ${matYear} (${currLabel}${origTag}) • Clic en celda para abrir transacciones`;
+      subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} mes a mes en ${matYear} (${currLabel}) • Clic en celda para abrir transacciones`;
     }
     if (cutoffPill) {
       cutoffPill.textContent = state.multiYearPeriod === "YTD"
-        ? `Año ${matYear} · YTD Ene–${MONTH_SHORT[cutoffMonth - 1]} • ${state.currency}${origTag}`
-        : `Año ${matYear} · Todos los meses • ${state.currency}${origTag}`;
+        ? `Año ${matYear} · YTD Ene–${MONTH_SHORT[cutoffMonth - 1]} • ${state.currency}`
+        : `Año ${matYear} · Todos los meses • ${state.currency}`;
     }
 
     thead.innerHTML = `
@@ -3858,7 +4396,7 @@ function renderMultiYearComparator() {
         <td class="num">${item.ops}</td>
         ${monthCellsHtml}
         <td class="num drill-cell" data-mname="${item.name.replace(/"/g, "&quot;")}" data-myear="${matYear}"
-            title="Ver todas las transacciones de ${item.name} en ${matYear}"><strong>${formatCompAmount(item.total)}</strong></td>
+          title="Ver todas las transacciones de ${item.name} en ${matYear}"><strong>${formatCompAmount(item.total)}</strong></td>
         <td class="num" style="color:var(--text-muted);">${formatCompAmount(avgMo)}</td>
       </tr>`;
     }).join("");
@@ -3895,6 +4433,7 @@ function renderMultiYearComparator() {
     return;
   }
 
+  // Vista Comparativa Multianual (Año Completo o YTD)
   const filteredRows = baseRows.filter(r => {
     if (state.multiYearPeriod === "YTD") return r.month <= cutoffMonth;
     return true;
@@ -3927,12 +4466,12 @@ function renderMultiYearComparator() {
       ? `YTD (Enero a ${MONTH_NAMES[cutoffMonth - 1]})`
       : "Año Completo";
     const descTxt = descQ ? ` • Desc: "${state.multiYearDesc.trim()}"` : "";
-    subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} en ${currLabel}${origTag} • ${modeTxt}${descTxt} • Clic en celda para abrir transacciones`;
+    subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} en ${currLabel} • ${modeTxt}${descTxt} • Clic en celda para abrir transacciones`;
   }
   if (cutoffPill) {
     cutoffPill.textContent = state.multiYearPeriod === "YTD"
-      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth}) • ${state.currency}${origTag}`
-      : `Ventana: Año calendario completo • ${state.currency}${origTag}`;
+      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth}) • ${state.currency}`
+      : `Ventana: Año calendario completo • ${state.currency}`;
   }
 
   const varHeader = prevYear ? `<th class="num">Var. ${lastYear} vs ${prevYear}${ytdSuffix}</th>` : "";
@@ -4064,7 +4603,6 @@ function renderMultiYearComparator() {
 function renderTransactionsTable(rows) {
   const q = state.search.trim().toLowerCase();
   let list = rows.filter(r => {
-    if (!matchesOriginCurrency(r)) return false;
     if (state.macro && r.macro !== state.macro) return false;
     if (state.cat && r.cat !== state.cat) return false;
     if (state.tag && r.tag !== state.tag) return false;
@@ -4185,30 +4723,29 @@ function renderTransactionsTable(rows) {
   }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay transacciones que coincidan con el filtro</td></tr>`;
 }
 
-async function fetchSaldosSheet(saldosUrl) {
-  if (!saldosUrl) return parseSaldosMatrix(DEMO_SALDOS_MATRIX);
+async function fetchReconcilSheet(reconcilUrl) {
+  if (!reconcilUrl) return { loaded: false, banner: "", byAccount: {}, allYms: [] };
   try {
-    const sep = saldosUrl.includes("?") ? "&" : "?";
-    const res = await fetch(`${saldosUrl}${sep}_ts=${Date.now()}`, { cache: "no-store" });
+    const sep = reconcilUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${reconcilUrl}${sep}_ts=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    const parsed = parseSaldosMatrix(parseCSV(text));
-    return parsed.loaded ? parsed : parseSaldosMatrix(DEMO_SALDOS_MATRIX);
+    return parseControlSaldosV2(parseCSV(text));
   } catch (err) {
-    console.warn("No se pudo cargar pestaña SALDOS:", err);
-    return parseSaldosMatrix(DEMO_SALDOS_MATRIX);
+    console.warn("No se pudo cargar Control Saldos v2:", err);
+    return { loaded: false, banner: "", byAccount: {}, allYms: [] };
   }
 }
 
-async function loadFromUrl(url, saldosUrl) {
+async function loadFromUrl(url, reconcilUrl) {
   const statusText = document.getElementById("statusText");
   const statusDot = document.getElementById("statusDot");
-  statusText.textContent = "Sincronizando con Google Sheets (Movimientos + SALDOS)...";
+  statusText.textContent = "Sincronizando con Google Sheets (Movimientos + Control Saldos v2)...";
   try {
     const sep = url.includes("?") ? "&" : "?";
-    const [resMov, saldosData] = await Promise.all([
+    const [resMov, recSheetData] = await Promise.all([
       fetch(`${url}${sep}_ts=${Date.now()}`, { cache: "no-store" }),
-      fetchSaldosSheet(saldosUrl)
+      fetchReconcilSheet(reconcilUrl)
     ]);
     if (!resMov.ok) throw new Error(`HTTP ${resMov.status}`);
     const text = await resMov.text();
@@ -4217,14 +4754,14 @@ async function loadFromUrl(url, saldosUrl) {
 
     state.rows = parsed;
     state.tcErrors = tcErrors;
-    state.saldosMatrixData = saldosData;
+    state.reconcilSheetData = recSheetData;
     state.isLive = true;
 
     statusDot.classList.add("live");
     const lastDate = parsed.map(r => r.fecha).sort().pop();
     const errSuffix = tcErrors.length > 0 ? ` • ⚠️ ${tcErrors.length} sin TC` : "";
-    const saldosSuffix = saldosData.loaded ? " • SALDOS OK" : " • SALDOS s/conectar";
-    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} mov. (Último: ${lastDate})${saldosSuffix}${errSuffix}`;
+    const recSuffix = recSheetData.loaded ? " • Saldos v2 OK" : " • Saldos v2 s/conectar";
+    statusText.textContent = `En vivo • ${parsed.length.toLocaleString("es-AR")} mov. (Último: ${lastDate})${recSuffix}${errSuffix}`;
     renderTcErrorBanner();
     populateGlobalSelectors();
     renderAll();
@@ -4233,7 +4770,6 @@ async function loadFromUrl(url, saldosUrl) {
     statusText.textContent = `Error al cargar CSV (${err.message}) — usando respaldo local`;
     if (state.rows.length === 0) {
       state.rows = DEMO_ROWS;
-      state.saldosMatrixData = parseSaldosMatrix(DEMO_SALDOS_MATRIX);
       state.tcErrors = [];
       renderTcErrorBanner();
       populateGlobalSelectors();
@@ -4253,21 +4789,25 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Tabs navigation
   const tabHints = {
     flow: "Vista operativa: Ingresos, Gastos, Ahorro y Tendencia (3PMA)",
     cashflow: "Liquidez por cuenta (Genera / Consume FF), balance de transferencias y auditoría",
     statement: "Extracto mensual filtrado por Período (Columna M) y Cuenta (resúmenes / tarjetas)",
-    reconciliation: "Hoja de control: períodos del año descendentes, ARS y USD por separado, Mov. Saldos vs. Mov. Planilla (Col. M)"
+    reconciliation: "Semáforo de cuentas, diferencias en moneda original (ARS / USD) y matriz 6M (prioridad 3M)",
+    "recon-dashboard": "Matriz visual Períodos × Cuentas (Cuenta · Moneda) con semáforo de conciliación"
   };
 
   document.querySelectorAll("#currencyToggle button").forEach(btn => {
     btn.addEventListener("click", () => {
-      setGlobalCurrency(btn.dataset.curr);
+      document.querySelectorAll("#currencyToggle button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.currency = btn.dataset.curr;
+      renderAll();
+      if (document.getElementById("drillDrawer").classList.contains("open")) {
+        renderDrillDownPanel();
+      }
     });
-  });
-
-  ["btnSwitchGlobalToArsHier", "btnSwitchGlobalToArsComp", "btnSwitchGlobalToArsDrawer"].forEach(id => {
-    document.getElementById(id)?.addEventListener("click", () => setGlobalCurrency("ARS"));
   });
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -4296,6 +4836,8 @@ document.addEventListener("DOMContentLoaded", () => {
         renderStatementTab();
       } else if (targetTab === "reconciliation") {
         renderReconciliationTab();
+      } else if (targetTab === "recon-dashboard") {
+        if (typeof window.renderReconDashboard === "function") window.renderReconDashboard();
       }
     });
   });
@@ -4311,12 +4853,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("selAccount").addEventListener("change", e => {
     state.account = e.target.value;
-    if (state.account !== "ALL") {
-      state.stmtCuenta = state.account;
-      state.recAccount = normAccountKey(state.account);
-    } else {
-      state.recAccount = "ALL";
-    }
+    if (state.account !== "ALL") state.stmtCuenta = state.account;
     renderAll();
   });
   document.getElementById("selScope").addEventListener("change", e => {
@@ -4389,50 +4926,42 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Reconciliation controls
-  document.getElementById("selRecPeriodo").addEventListener("change", e => {
-    state.recPeriodo = e.target.value;
-    renderReconciliationTab();
-  });
-  document.getElementById("selRecAccount").addEventListener("change", e => {
-    state.recAccount = e.target.value;
-    renderReconciliationTab();
-  });
-  document.getElementById("selRecMovFilter").addEventListener("change", e => {
-    const val = e.target.value;
-    state.recOnlyWithMov = val === "WITH_MOV" ? true : (val === "NO_MOV" ? false : null);
-    renderReconciliationTab();
-  });
-  document.getElementById("btnResetRecFilters").addEventListener("click", () => {
-    state.recPeriodo = "ALL";
-    state.recAccount = "ALL";
-    state.recOnlyWithMov = true;
-    state.recCurrFilter = "ALL";
-    state.recStatusFilter = "ALL";
-    state.recSearch = "";
-    document.getElementById("selRecMovFilter").value = "WITH_MOV";
-    document.getElementById("txtRecSearch").value = "";
-    document.querySelectorAll("#recCurrencyFilter button").forEach(b => b.classList.toggle("active", b.dataset.rcurr === "ALL"));
-    document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.toggle("active", b.dataset.rfilter === "ALL"));
-    renderReconciliationTab();
-  });
-  document.querySelectorAll("#recCurrencyFilter button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#recCurrencyFilter button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.recCurrFilter = btn.dataset.rcurr;
-      renderReconciliationTab();
-    });
-  });
   document.querySelectorAll("#recStatusFilter button").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#recStatusFilter button").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      state.recStatusFilter = btn.dataset.rfilter;
+      state.recFilter = btn.dataset.rfilter;
       renderReconciliationTab();
     });
   });
   document.getElementById("txtRecSearch").addEventListener("input", e => {
     state.recSearch = e.target.value;
+    renderReconciliationTab();
+  });
+  document.getElementById("btnOpenRecDiffModal").addEventListener("click", openRecDiffModal);
+  document.getElementById("btnCloseRecDiffModal").addEventListener("click", () => {
+    document.getElementById("recDiffModal").classList.remove("open");
+  });
+  document.getElementById("btnSaveRecDiff").addEventListener("click", () => {
+    const acc = document.getElementById("recModalAccount").value;
+    const ym = document.getElementById("recModalYm").value;
+    const ars = parseFloat(document.getElementById("recModalDiffArs").value) || 0;
+    const usd = parseFloat(document.getElementById("recModalDiffUsd").value) || 0;
+    if (!acc || !ym) return;
+    const key = `${acc}||${ym}`;
+    if (Math.abs(ars) < 0.005 && Math.abs(usd) < 0.005) {
+      delete state.manualRecDiffs[key];
+    } else {
+      state.manualRecDiffs[key] = { ars, usd };
+    }
+    saveManualDiffs(state.manualRecDiffs);
+    document.getElementById("recDiffModal").classList.remove("open");
+    renderReconciliationTab();
+  });
+  document.getElementById("btnClearRecDiffs").addEventListener("click", () => {
+    state.manualRecDiffs = {};
+    saveManualDiffs({});
+    document.getElementById("recDiffModal").classList.remove("open");
     renderReconciliationTab();
   });
 
@@ -4456,7 +4985,6 @@ document.addEventListener("DOMContentLoaded", () => {
     state.excludedAccounts.clear(); state.scope = "ALL";
     state.cfPeriodo = "GLOBAL";
     state.macro = ""; state.cat = ""; state.tag = ""; state.search = "";
-    state.origCurrency = "ALL";
     state.multiYearDesc = "";
     document.getElementById("txtSearch").value = "";
     const myDesc = document.getElementById("txtMultiYearDesc");
@@ -4486,6 +5014,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderHierarchyExpenseEvolutionChart();
   });
 
+  // Evolution mode
   document.querySelectorAll("#evoModeToggle button").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#evoModeToggle button").forEach(b => b.classList.remove("active"));
@@ -4496,6 +5025,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Hierarchy selectors
   document.getElementById("selMacro").addEventListener("change", e => {
     state.macro = e.target.value; state.cat = ""; state.tag = ""; renderAll();
   });
@@ -4508,22 +5038,11 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("selHierType").addEventListener("change", e => {
     state.hierType = e.target.value; state.macro = ""; state.cat = ""; state.tag = ""; renderAll();
   });
-  document.getElementById("selHierOrigCurr").addEventListener("change", e => {
-    state.origCurrency = e.target.value;
-    renderAll();
-    if (document.getElementById("drillDrawer").classList.contains("open")) renderDrillDownPanel();
-  });
   document.getElementById("btnResetHier").addEventListener("click", () => {
-    state.macro = ""; state.cat = ""; state.tag = ""; state.origCurrency = "ALL"; renderAll();
+    state.macro = ""; state.cat = ""; state.tag = ""; renderAll();
   });
 
-  document.querySelectorAll("#multiYearOrigCurr button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.origCurrency = btn.dataset.omode;
-      renderAll();
-      if (document.getElementById("drillDrawer").classList.contains("open")) renderDrillDownPanel();
-    });
-  });
+  // Multi-year comparator controls
   document.querySelectorAll("#multiYearGroupMode button").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#multiYearGroupMode button").forEach(b => b.classList.remove("active"));
@@ -4557,6 +5076,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderMultiYearComparator();
   });
 
+  // Drill-down drawer controls
   document.getElementById("btnCloseDrawer").addEventListener("click", closeDrillDownPanel);
   document.getElementById("drillDrawer").addEventListener("click", e => {
     if (e.target.id === "drillDrawer") closeDrillDownPanel();
@@ -4583,6 +5103,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("tbodyTx").scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
+  // Search & table sorting
   document.getElementById("txtSearch").addEventListener("input", e => {
     state.search = e.target.value;
     renderTransactionsTable(getBaseFilteredRows(false, true));
@@ -4598,6 +5119,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderTransactionsTable(getBaseFilteredRows(false, true));
   });
 
+  // Theme
   document.getElementById("btnTheme").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
@@ -4608,20 +5130,20 @@ document.addEventListener("DOMContentLoaded", () => {
   // CSV Modal
   const modal = document.getElementById("csvModal");
   const inputUrl = document.getElementById("inputCsvUrl");
-  const inputSaldosUrl = document.getElementById("inputSaldosCsvUrl");
+  const inputRecUrl = document.getElementById("inputReconcilCsvUrl");
 
   const getActiveCsvUrl = () => {
     const saved = localStorage.getItem(STORAGE_URL_KEY);
     return (saved && saved.trim()) ? saved.trim() : DEFAULT_CSV_URL;
   };
-  const getActiveSaldosCsvUrl = () => {
-    const saved = localStorage.getItem(STORAGE_SALDOS_URL_KEY);
-    return (saved && saved.trim()) ? saved.trim() : DEFAULT_SALDOS_CSV_URL;
+  const getActiveReconcilCsvUrl = () => {
+    const saved = localStorage.getItem(STORAGE_RECONCIL_URL_KEY);
+    return (saved && saved.trim()) ? saved.trim() : DEFAULT_RECONCIL_CSV_URL;
   };
 
   document.getElementById("btnOpenCsv").addEventListener("click", () => {
     inputUrl.value = getActiveCsvUrl();
-    inputSaldosUrl.value = getActiveSaldosCsvUrl();
+    inputRecUrl.value = getActiveReconcilCsvUrl();
     modal.classList.add("open");
   });
   document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
@@ -4629,20 +5151,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnSaveCsvUrl").addEventListener("click", () => {
     const u = inputUrl.value.trim();
-    const su = inputSaldosUrl.value.trim();
+    const ru = inputRecUrl.value.trim();
     if (u) localStorage.setItem(STORAGE_URL_KEY, u);
-    if (su) localStorage.setItem(STORAGE_SALDOS_URL_KEY, su);
+    if (ru) localStorage.setItem(STORAGE_RECONCIL_URL_KEY, ru);
     modal.classList.remove("open");
-    loadFromUrl(u || DEFAULT_CSV_URL, su || DEFAULT_SALDOS_CSV_URL);
+    loadFromUrl(u || DEFAULT_CSV_URL, ru || DEFAULT_RECONCIL_CSV_URL);
   });
 
   document.getElementById("btnClearSavedUrl").addEventListener("click", () => {
     localStorage.removeItem(STORAGE_URL_KEY);
-    localStorage.removeItem(STORAGE_SALDOS_URL_KEY);
+    localStorage.removeItem(STORAGE_RECONCIL_URL_KEY);
     inputUrl.value = DEFAULT_CSV_URL;
-    inputSaldosUrl.value = DEFAULT_SALDOS_CSV_URL;
+    inputRecUrl.value = DEFAULT_RECONCIL_CSV_URL;
     modal.classList.remove("open");
-    loadFromUrl(DEFAULT_CSV_URL, DEFAULT_SALDOS_CSV_URL);
+    loadFromUrl(DEFAULT_CSV_URL, DEFAULT_RECONCIL_CSV_URL);
   });
 
   document.getElementById("inputCsvFile").addEventListener("change", e => {
@@ -4667,33 +5189,299 @@ document.addEventListener("DOMContentLoaded", () => {
     reader.readAsText(file);
   });
 
-  document.getElementById("inputSaldosCsvFile").addEventListener("change", e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const parsedSaldos = parseSaldosMatrix(parseCSV(String(ev.target.result || "")));
-      if (parsedSaldos.loaded) {
-        state.saldosMatrixData = parsedSaldos;
-        populateGlobalSelectors();
-        renderAll();
-        modal.classList.remove("open");
-      }
-    };
-    reader.readAsText(file);
-  });
-
   document.getElementById("btnSync").addEventListener("click", () => {
-    loadFromUrl(getActiveCsvUrl(), getActiveSaldosCsvUrl());
+    loadFromUrl(getActiveCsvUrl(), getActiveReconcilCsvUrl());
   });
 
   // Initial load
   state.rows = DEMO_ROWS;
-  state.saldosMatrixData = parseSaldosMatrix(DEMO_SALDOS_MATRIX);
   populateGlobalSelectors();
   renderAll();
-  loadFromUrl(getActiveCsvUrl(), getActiveSaldosCsvUrl());
+  loadFromUrl(getActiveCsvUrl(), getActiveReconcilCsvUrl());
 });
+</script>
+
+<script>
+window.getReconciliationMatrix = function() {
+  const allRecRows = getReconciliationAllRows();
+  const currentYm = getCurrentYm();
+  const sheetData = state.reconcilSheetData || { loaded: false, byAccount: {}, allYms: [] };
+
+  const periodsSet = new Set([
+    ...allRecRows.map(r => r.ym).filter(Boolean),
+    ...(sheetData.allYms || [])
+  ]);
+  const periodsDesc = [...periodsSet].sort((a, b) => b.localeCompare(a));
+  const latestPeriod = periodsDesc.includes(currentYm)
+    ? currentYm
+    : (periodsDesc[0] || currentYm);
+
+  const seriesMap = new Map();
+  const addSeries = (cuenta, currency) => {
+    const curr = (currency === "USD" || currency === "ARS") ? currency : "ARS";
+    const normKey = normAccountKey(cuenta);
+    const id = `${normKey}__${curr}`;
+    if (!seriesMap.has(id)) {
+      seriesMap.set(id, {
+        id,
+        normKey,
+        account: cuenta,
+        currency: curr,
+        label: `${cuenta} ${curr}`
+      });
+    }
+  };
+
+  if (sheetData.loaded) {
+    Object.entries(sheetData.byAccount).forEach(([normKey, sAcc]) => {
+      if (state.account !== "ALL" && normAccountKey(state.account) !== normKey) return;
+      if ([...state.excludedAccounts].some(ex => normAccountKey(ex) === normKey)) return;
+      const currs = sAcc.currencies && sAcc.currencies.size > 0 ? [...sAcc.currencies] : ["ARS"];
+      currs.forEach(c => addSeries(sAcc.cuenta, c));
+    });
+  }
+
+  const csvAgg = {};
+  allRecRows.forEach(r => {
+    const curr = r.monedaOrig === "USD" ? "USD" : "ARS";
+    addSeries(r.cuenta, curr);
+    const normKey = normAccountKey(r.cuenta);
+    const cellKey = `${r.ym}__${normKey}__${curr}`;
+    if (!csvAgg[cellKey]) {
+      csvAgg[cellKey] = { hasActivity: false, diffArs: 0, diffUsd: 0 };
+    }
+    csvAgg[cellKey].hasActivity = true;
+    csvAgg[cellKey].diffArs += (Number(r.diffArsCsv) || 0);
+    csvAgg[cellKey].diffUsd += (Number(r.diffUsdCsv) || 0);
+  });
+
+  const series = [...seriesMap.values()].sort((a, b) => {
+    const cCmp = a.account.localeCompare(b.account, "es");
+    if (cCmp !== 0) return cCmp;
+    return a.currency.localeCompare(b.currency);
+  });
+
+  const cells = {};
+  for (const p of periodsDesc) {
+    const isClosedPeriod = p < currentYm;
+    for (const s of series) {
+      const mInfo = csvAgg[`${p}__${s.normKey}__${s.currency}`] || { hasActivity: false, diffArs: 0, diffUsd: 0 };
+      const dObj = getDiffForAccountMonth(s.account, p, mInfo.diffArs, mInfo.diffUsd);
+      const diff = s.currency === "USD" ? dObj.diffUsd : dObj.diffArs;
+
+      let hasSheetRow = false;
+      let hasExtracto = false;
+      if (dObj.byCurr && dObj.byCurr[s.currency]) {
+        hasSheetRow = true;
+        hasExtracto = Boolean(dObj.byCurr[s.currency].hasExtracto);
+      }
+
+      const hasActivity = mInfo.hasActivity || hasSheetRow;
+      let hasClosing = false;
+      if (dObj.source === "manual") {
+        hasClosing = true;
+      } else if (hasSheetRow) {
+        hasClosing = isClosedPeriod && hasExtracto;
+      } else {
+        hasClosing = isClosedPeriod && mInfo.hasActivity;
+      }
+
+      cells[`${p}__${s.id}`] = {
+        hasActivity,
+        hasClosing,
+        diff
+      };
+    }
+  }
+
+  return { periodsDesc, latestPeriod, series, cells };
+};
+
+(() => {
+  const els = {
+    currency: document.getElementById('rdFilterCurrency'),
+    status: document.getElementById('rdFilterStatus'),
+    period: document.getElementById('rdFilterPeriod'),
+    account: document.getElementById('rdFilterAccount'),
+    onlyActive: document.getElementById('rdOnlyActive'),
+    head: document.getElementById('reconMatrixHead'),
+    body: document.getElementById('reconMatrixBody'),
+    kpiOk: document.getElementById('rkpiOk'),
+    kpiDiff: document.getElementById('rkpiDiff'),
+    kpiOpen: document.getElementById('rkpiOpen'),
+    kpiCov: document.getElementById('rkpiCoverage'),
+  };
+
+  if (!els.body) return;
+
+  function buildReconMatrixData() {
+    if (typeof window.getReconciliationMatrix === 'function') {
+      return window.getReconciliationMatrix();
+    }
+    return { periodsDesc: [], latestPeriod: '', series: [], cells: {} };
+  }
+
+  /**
+   * Reglas:
+   * - Sin movimientos y sin cierre/diferencia -> 'empty' (gris)
+   * - Último mes no cerrado con diferencia (o sin cierre) -> 'open' (ámbar)
+   * - Sin cierre / parcial -> 'open' (ámbar)
+   * - Diferencia existente (|diff| > eps) -> 'diff' (rojo)
+   * - Conciliado (diff === 0) -> 'ok' (verde)
+   */
+  function classifyCell(cell, isLatestPeriod) {
+    const eps = 0.005;
+    const hasDiff = typeof cell.diff === 'number' && Math.abs(cell.diff) > eps;
+
+    if (!cell.hasActivity && !cell.hasClosing && !hasDiff) {
+      return 'empty';
+    }
+    if (isLatestPeriod && (hasDiff || !cell.hasClosing)) {
+      return 'open';
+    }
+    if (!cell.hasClosing) {
+      return 'open';
+    }
+    if (hasDiff) {
+      return 'diff';
+    }
+    return 'ok';
+  }
+
+  function populatePeriodSelect(periodsDesc) {
+    const current = els.period.value || 'ALL';
+    els.period.innerHTML = '<option value="ALL">Todos los períodos</option>';
+    for (const p of periodsDesc) {
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      els.period.appendChild(opt);
+    }
+    els.period.value = periodsDesc.includes(current) ? current : 'ALL';
+  }
+
+  function render() {
+    const data = buildReconMatrixData();
+    const periodsDesc = [...data.periodsDesc].sort((a, b) => b.localeCompare(a));
+    populatePeriodSelect(periodsDesc);
+
+    const selectedCurr = els.currency.value;
+    const selectedStatus = els.status.value;
+    const selectedPeriod = els.period.value;
+    const acctQuery = (els.account.value || '').trim().toLowerCase();
+    const onlyActive = Boolean(els.onlyActive.checked);
+
+    const visibleSeries = data.series.filter((s) => {
+      if (selectedCurr !== 'ALL' && s.currency !== selectedCurr) return false;
+      if (acctQuery && !s.label.toLowerCase().includes(acctQuery) && !s.account.toLowerCase().includes(acctQuery)) {
+        return false;
+      }
+      if (onlyActive) {
+        const hasAnyActivePeriod = periodsDesc.some((p) => {
+          const raw = data.cells[`${p}__${s.id}`] || { hasActivity: false, hasClosing: false, diff: 0 };
+          const st = classifyCell(raw, p === data.latestPeriod);
+          return raw.hasActivity || raw.hasClosing || st !== 'empty';
+        });
+        if (!hasAnyActivePeriod) return false;
+      }
+      return true;
+    });
+
+    const visiblePeriods = periodsDesc.filter((p) =>
+      selectedPeriod === 'ALL' ? true : p === selectedPeriod
+    );
+
+    // Encabezado de columnas (Cuenta + Moneda)
+    els.head.innerHTML = `
+      <th class="col-period sticky-corner">
+        <span>CUENTAS →</span>
+        <span>↓ PERÍODOS</span>
+      </th>
+    `;
+    for (const s of visibleSeries) {
+      const th = document.createElement('th');
+      th.className = 'col-account';
+      th.innerHTML = `<div class="acct-vertical">${escapeHtmlCF_(s.label)}</div>`;
+      els.head.appendChild(th);
+    }
+
+    // Filas y KPIs
+    let totalEvaluated = 0;
+    let okCount = 0;
+    let diffCount = 0;
+    let openCount = 0;
+    let closedCount = 0;
+
+    els.body.innerHTML = '';
+
+    for (const p of visiblePeriods) {
+      const isLatest = p === data.latestPeriod;
+      const rowCells = [];
+      let rowHasAnyNonEmpty = false;
+      let rowHasVisibleMatch = false;
+
+      for (const s of visibleSeries) {
+        const raw = data.cells[`${p}__${s.id}`] || { hasActivity: false, hasClosing: false, diff: 0 };
+        const status = classifyCell(raw, isLatest);
+
+        if (status !== 'empty') {
+          rowHasAnyNonEmpty = true;
+          totalEvaluated += 1;
+          if (status === 'ok') {
+            okCount += 1;
+            closedCount += 1;
+          } else if (status === 'diff') {
+            diffCount += 1;
+            closedCount += 1;
+          } else if (status === 'open') {
+            openCount += 1;
+          }
+        }
+
+        const matchesStatus = selectedStatus === 'ALL' || status === selectedStatus;
+        if (matchesStatus) rowHasVisibleMatch = true;
+
+        rowCells.push({ status, matchesStatus });
+      }
+
+      if (onlyActive && !rowHasAnyNonEmpty && visibleSeries.length > 0) {
+        continue;
+      }
+      if (selectedStatus !== 'ALL' && !rowHasVisibleMatch && visibleSeries.length > 0) {
+        continue;
+      }
+
+      const tr = document.createElement('tr');
+      const tdPeriod = document.createElement('td');
+      tdPeriod.className = 'period-cell';
+      tdPeriod.textContent = p;
+      tr.appendChild(tdPeriod);
+
+      for (const c of rowCells) {
+        const td = document.createElement('td');
+        td.className = `status-cell st-${c.status}${c.matchesStatus ? '' : ' is-dimmed'}`;
+        td.innerHTML = `<span class="pill-dot"></span>`;
+        tr.appendChild(td);
+      }
+
+      els.body.appendChild(tr);
+    }
+
+    els.kpiOk.textContent = `${okCount} / ${totalEvaluated}`;
+    els.kpiDiff.textContent = String(diffCount);
+    els.kpiOpen.textContent = String(openCount);
+    const cov = totalEvaluated > 0 ? Math.round((closedCount / totalEvaluated) * 100) : 0;
+    els.kpiCov.textContent = `${cov}%`;
+  }
+
+  [els.currency, els.status, els.period, els.account, els.onlyActive].forEach((ctrl) => {
+    ctrl.addEventListener('input', render);
+    ctrl.addEventListener('change', render);
+  });
+
+  window.renderReconDashboard = render;
+  render();
+})();
 </script>
 </body>
 </html>
