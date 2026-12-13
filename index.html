@@ -3876,4 +3876,1072 @@ function getEvolutionTargetYms(allUnfilteredPeriod) {
 
   if (hasSpecificMonth) {
     const [ay, am] = anchorYm.split("-").map(Number);
-    for (let i = 12; i >= 0; i
+    for (let i = 12; i >= 0; i--) {
+      const d = new Date(ay, am - 1 - i, 1);
+      targetYms.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+    windowPill = `Ventana 13M (hasta ${anchorYm}): ${targetYms[0]} a ${targetYms[12]}`;
+    subtitle = `${anchorYm} y los 12 meses anteriores (sin meses posteriores a ${anchorYm})`;
+  } else if (state.evoMode === "12M") {
+    const [ly, lm] = anchorYm.split("-").map(Number);
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(ly, lm - 1 - i, 1);
+      targetYms.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+    windowPill = `Ventana 12M: ${targetYms[0]} a ${targetYms[11]}`;
+    subtitle = `Últimos 12 meses anclados a ${anchorYm}`;
+  } else {
+    const y = hasSpecificYear ? Number(state.year) : Number(lastYm.split("-")[0]);
+    for (let m = 1; m <= 12; m++) targetYms.push(`${y}-${String(m).padStart(2, "0")}`);
+    windowPill = `Año calendario: ${y}`;
+    subtitle = `Evolución mensual Enero – Diciembre ${y}`;
+  }
+
+  return { targetYms, anchorYm, windowPill, subtitle };
+}
+
+function renderEvolutionChart() {
+  const allUnfilteredPeriod = getBaseFilteredRows(true, false);
+  const { targetYms, windowPill, subtitle } = getEvolutionTargetYms(allUnfilteredPeriod);
+
+  document.getElementById("pillWindow").textContent = windowPill;
+  document.getElementById("evoSubtitle").textContent = subtitle;
+
+  const map = {};
+  targetYms.forEach(ym => map[ym] = { ing: 0, gas: 0 });
+  allUnfilteredPeriod.forEach(r => {
+    if (map[r.ym]) {
+      if (r.tipo === "INGRESO") map[r.ym].ing += amt(r);
+      else if (r.tipo === "GASTO") map[r.ym].gas += expenseMag(r);
+    }
+  });
+
+  const labels = targetYms.map(ym => {
+    const [y, m] = ym.split("-").map(Number);
+    return `${MONTH_SHORT[m - 1]} ${y}`;
+  });
+  const dataIng = targetYms.map(ym => map[ym].ing);
+  const dataGas = targetYms.map(ym => map[ym].gas);
+  const dataNet = targetYms.map(ym => map[ym].ing - map[ym].gas);
+
+  const dataGas3pma = compute3PMA(dataGas);
+  const datasets = [];
+  if (state.scope === "ALL") {
+    datasets.push(
+      { type: "line", label: "Ahorro Operativo Neto", data: dataNet, borderColor: "#60a5fa", backgroundColor: "#60a5fa", tension: 0.25, borderWidth: 2.5, pointRadius: 3, order: 1 },
+      { type: "bar", label: "Ingresos", data: dataIng, backgroundColor: "rgba(16, 185, 129, 0.8)", borderRadius: 4, order: 2 },
+      { type: "bar", label: "Gastos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.8)", borderRadius: 4, order: 3 }
+    );
+    if (state.show3pma) {
+      datasets.push({ type: "line", label: "Gastos 3PMA", data: dataGas3pma, borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderDash: [5, 4], tension: 0.3, borderWidth: 2.2, pointRadius: 2.5, order: 0 });
+    }
+  } else if (state.scope === "INGRESO") {
+    datasets.push(
+      { type: "bar", label: "Ingresos", data: dataIng, backgroundColor: "rgba(16, 185, 129, 0.85)", borderRadius: 5 }
+    );
+  } else if (state.scope === "GASTO") {
+    datasets.push(
+      { type: "bar", label: "Gastos", data: dataGas, backgroundColor: "rgba(244, 63, 94, 0.85)", borderRadius: 5 }
+    );
+    if (state.show3pma) {
+      datasets.push({ type: "line", label: "Gastos 3PMA", data: dataGas3pma, borderColor: "#f59e0b", backgroundColor: "#f59e0b", borderDash: [5, 4], tension: 0.3, borderWidth: 2.2, pointRadius: 2.5, order: 0 });
+    }
+  }
+
+  const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
+  const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--border").trim();
+
+  if (charts.evo) charts.evo.destroy();
+  charts.evo = new Chart(document.getElementById("chartEvo"), {
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onClick: (event, els, chart) => {
+        let idx = -1;
+        if (els && els.length > 0) idx = els[0].index;
+        else {
+          const pts = chart.getElementsAtEventForMode(event, "index", { intersect: false }, true);
+          if (pts && pts.length > 0) idx = pts[0].index;
+        }
+        if (idx >= 0 && targetYms[idx]) {
+          const [yStr, mStr] = targetYms[idx].split("-");
+          const clickedYear = String(Number(yStr));
+          const clickedMonthNum = Number(mStr);
+          const isSameSingleMonth = state.months.size === 1 && state.months.has(clickedMonthNum) && (state.year === "ALL" || state.year === clickedYear);
+          if (isSameSingleMonth) {
+            state.months.clear();
+          } else {
+            state.year = clickedYear;
+            state.months = new Set([clickedMonthNum]);
+          }
+          populateGlobalSelectors();
+          renderAll();
+        }
+      },
+      plugins: {
+        legend: { labels: { color: textColor } },
+        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
+      },
+      scales: {
+        x: { ticks: { color: textColor }, grid: { display: false } },
+        y: { ticks: { color: textColor, callback: v => fmtMoney(v) }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+function renderDonutChart(rows) {
+  const targetType = state.scope === "INGRESO" ? "INGRESO" : "GASTO";
+  document.getElementById("donutTypeBadge").textContent = targetType === "INGRESO" ? "INGRESOS" : "GASTOS";
+
+  const agg = {};
+  rows.filter(r => r.tipo === targetType).forEach(r => {
+    const val = targetType === "GASTO" ? expenseMag(r) : amt(r);
+    agg[r.macro] = (agg[r.macro] || 0) + val;
+  });
+  const sorted = Object.entries(agg).sort((a, b) => b[1] - a[1]);
+  const palette = ["#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16", "#64748b"];
+  const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
+
+  const selectMacroFilter = (macroName) => {
+    state.hierType = targetType;
+    if (state.macro === macroName && !state.cat && !state.tag) {
+      state.macro = "";
+    } else {
+      state.macro = macroName;
+      state.cat = "";
+      state.tag = "";
+    }
+    renderAll();
+  };
+
+  if (charts.macro) charts.macro.destroy();
+  charts.macro = new Chart(document.getElementById("chartMacro"), {
+    type: "doughnut",
+    data: {
+      labels: sorted.map(x => x[0]),
+      datasets: [{ data: sorted.map(x => x[1]), backgroundColor: palette, borderWidth: 1 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: "62%",
+      onClick: (_, els) => {
+        if (els.length > 0) selectMacroFilter(sorted[els[0].index][0]);
+      },
+      plugins: {
+        legend: {
+          position: "right",
+          labels: { color: textColor, boxWidth: 12, font: { size: 11 } },
+          onClick: (_, legendItem) => {
+            const idx = legendItem.index;
+            if (sorted[idx]) selectMacroFilter(sorted[idx][0]);
+          }
+        },
+        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtMoney(ctx.parsed)}` } }
+      }
+    }
+  });
+
+  const canvasEl = document.getElementById("chartMacro");
+  let pillsContainer = document.getElementById("macroClickPills");
+  if (!pillsContainer) {
+    pillsContainer = document.createElement("div");
+    pillsContainer.id = "macroClickPills";
+    pillsContainer.className = "legend-pills";
+    canvasEl.parentElement.insertAdjacentElement("afterend", pillsContainer);
+  }
+  pillsContainer.innerHTML = sorted.map(([macroName, val], i) => {
+    const color = palette[i % palette.length];
+    const isSel = state.macro === macroName;
+    return `<button type="button" class="legend-pill ${isSel ? "selected" : ""}" data-macro="${macroName.replace(/"/g, "&quot;")}" title="Filtrar por ${macroName.replace(/"/g, "&quot;")}">
+      <span class="legend-swatch" style="background:${color};"></span>
+      <span>${macroName} (${fmtMoney(val)})</span>
+    </button>`;
+  }).join("");
+
+  pillsContainer.querySelectorAll(".legend-pill").forEach(btn => {
+    btn.addEventListener("click", () => selectMacroFilter(btn.dataset.macro));
+  });
+}
+
+function renderHierarchySection(rows) {
+  let filtered = rows.filter(r => r.tipo === state.hierType && matchesOriginCurrency(r));
+  if (state.macro) filtered = filtered.filter(r => r.macro === state.macro);
+  if (state.cat) filtered = filtered.filter(r => r.cat === state.cat);
+  if (state.tag) filtered = filtered.filter(r => r.tag === state.tag);
+
+  let levelKey = "macro", levelTitle = "Macro-Categoría";
+  if (state.macro && !state.cat) { levelKey = "cat"; levelTitle = "Categoría"; }
+  else if (state.macro && state.cat && !state.tag) { levelKey = "tag"; levelTitle = "Etiqueta"; }
+  else if (state.tag) { levelKey = "desc"; levelTitle = "Detalle / Descripción"; }
+
+  document.getElementById("hierColName").textContent = levelTitle;
+  document.getElementById("hierChartTitle").textContent = `Desglose por ${levelTitle} (${state.hierType === "GASTO" ? "Gastos" : "Ingresos"} · ${getOriginCurrencyLabel()})`;
+
+  const bc = document.getElementById("hierBreadcrumbs");
+  let crumbs = [`<span class="crumb ${!state.macro ? "active" : ""}" data-lvl="0">Todas las Macro-Categorías</span>`];
+  if (state.macro) crumbs.push(`<span>›</span><span class="crumb ${!state.cat ? "active" : ""}" data-lvl="1">${state.macro}</span>`);
+  if (state.cat) crumbs.push(`<span>›</span><span class="crumb ${!state.tag ? "active" : ""}" data-lvl="2">${state.cat}</span>`);
+  if (state.tag) crumbs.push(`<span>›</span><span class="crumb active" data-lvl="3">${state.tag}</span>`);
+  bc.innerHTML = crumbs.join("");
+  bc.querySelectorAll(".crumb").forEach(el => {
+    el.addEventListener("click", () => {
+      const lvl = Number(el.dataset.lvl);
+      if (lvl === 0) { state.macro = ""; state.cat = ""; state.tag = ""; }
+      else if (lvl === 1) { state.cat = ""; state.tag = ""; }
+      else if (lvl === 2) { state.tag = ""; }
+      renderAll();
+    });
+  });
+
+  const agg = {};
+  let total = 0;
+  filtered.forEach(r => {
+    const k = r[levelKey] || "Sin especificar";
+    if (!agg[k]) agg[k] = { sum: 0, ops: 0 };
+    const v = state.hierType === "GASTO" ? expenseMag(r) : amt(r);
+    agg[k].sum += v;
+    agg[k].ops += 1;
+    total += v;
+  });
+
+  const sorted = Object.entries(agg).sort((a, b) => b[1].sum - a[1].sum);
+
+  const tbody = document.getElementById("tbodyHier");
+  tbody.innerHTML = sorted.map(([name, obj]) => {
+    const pct = total > 0 ? ((obj.sum / total) * 100).toFixed(1) : "0.0";
+    const avgTicket = obj.ops > 0 ? obj.sum / obj.ops : 0;
+    const canDrill = levelKey !== "desc";
+    const attrName = name.replace(/"/g, "&quot;");
+    return `<tr>
+      <td class="${canDrill ? "clickable" : ""}" data-val="${attrName}" title="${canDrill ? "Clic para bajar un nivel en la jerarquía" : ""}">${name}</td>
+      <td class="num">${obj.ops.toLocaleString("es-AR")}</td>
+      <td class="num">${fmtMoney(avgTicket)}</td>
+      <td class="num drill-cell ${state.hierType === "INGRESO" ? "pos" : "neg"}" data-drill-name="${attrName}" title="Clic para abrir panel de transacciones">${fmtMoney(obj.sum)}</td>
+      <td class="num">${pct}%</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sin registros para esta selección</td></tr>`;
+
+  tbody.querySelectorAll("td.clickable").forEach(td => {
+    td.addEventListener("click", () => {
+      const val = td.dataset.val;
+      if (levelKey === "macro") { state.macro = val; state.cat = ""; state.tag = ""; }
+      else if (levelKey === "cat") { state.cat = val; state.tag = ""; }
+      else if (levelKey === "tag") { state.tag = val; }
+      renderAll();
+    });
+  });
+
+  tbody.querySelectorAll("td.drill-cell").forEach(td => {
+    td.addEventListener("click", e => {
+      e.stopPropagation();
+      const itemName = td.dataset.drillName;
+      openDrillDownPanel({
+        badge: `${levelTitle.toUpperCase()} · ${state.hierType}`,
+        title: `${itemName} (${getPeriodAndAccountSummary().split("•")[0].trim()})`,
+        subtitle: `Nivel ${levelTitle} · ${state.account === "ALL" ? "Todas las cuentas" : state.account}`,
+        tipo: state.hierType,
+        rowField: levelKey,
+        rowValue: itemName,
+        year: state.year !== "ALL" ? Number(state.year) : null,
+        months: getSelectedMonthsSorted()
+      });
+    });
+  });
+
+  const top10 = sorted.slice(0, 10);
+  const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
+  const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--border").trim();
+
+  if (charts.hier) charts.hier.destroy();
+  charts.hier = new Chart(document.getElementById("chartHier"), {
+    type: "bar",
+    data: {
+      labels: top10.map(x => x[0]),
+      datasets: [{
+        label: levelTitle,
+        data: top10.map(x => x[1].sum),
+        backgroundColor: state.hierType === "INGRESO" ? "rgba(16, 185, 129, 0.8)" : "rgba(59, 130, 246, 0.8)",
+        borderRadius: 5
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => fmtMoney(ctx.parsed.x) } }
+      },
+      scales: {
+        x: { ticks: { color: textColor, callback: v => fmtMoney(v) }, grid: { color: gridColor } },
+        y: { ticks: { color: textColor }, grid: { display: false } }
+      }
+    }
+  });
+
+  renderHierarchyExpenseEvolutionChart();
+}
+
+function renderHierarchyExpenseEvolutionChart() {
+  const allRowsBase = getBaseFilteredRows(true, false);
+  const { targetYms, windowPill, subtitle } = getEvolutionTargetYms(allRowsBase);
+
+  const scopeParts = [];
+  if (state.macro) scopeParts.push(state.macro);
+  if (state.cat) scopeParts.push(state.cat);
+  if (state.tag) scopeParts.push(state.tag);
+  const scopeLabel = scopeParts.length > 0 ? scopeParts.join(" → ") : "Selección completa";
+
+  const showIng = (state.scope === "INGRESO") || (state.scope === "ALL" && state.hierType === "INGRESO");
+  const showGas = (state.scope === "GASTO") || (state.scope === "ALL" && state.hierType === "GASTO");
+
+  const modeLabel = showIng && showGas
+    ? "Ingresos y Gastos"
+    : (showIng ? "Ingresos" : "Gastos");
+
+  const titleEl = document.getElementById("hierEvoTitle");
+  const subEl = document.getElementById("hierEvoSubtitle");
+  const winEl = document.getElementById("hierEvoWindow");
+  if (titleEl) titleEl.textContent = `Evolución Mensual (${modeLabel}) — ${scopeLabel}`;
+  if (subEl) subEl.textContent = `Horizonte sincronizado: ${subtitle} • Origen: ${getOriginCurrencyLabel()}`;
+  if (winEl) winEl.textContent = windowPill;
+
+  const mapGas = {};
+  const mapIng = {};
+  targetYms.forEach(ym => {
+    mapGas[ym] = 0;
+    mapIng[ym] = 0;
+  });
+
+  allRowsBase.forEach(r => {
+    if (!matchesOriginCurrency(r)) return;
+    if (state.macro && r.macro !== state.macro) return;
+    if (state.cat && r.cat !== state.cat) return;
+    if (state.tag && r.tag !== state.tag) return;
+    if (!Object.prototype.hasOwnProperty.call(mapGas, r.ym)) return;
+    if (r.tipo === "GASTO") mapGas[r.ym] += expenseMag(r);
+    else if (r.tipo === "INGRESO") mapIng[r.ym] += amt(r);
+  });
+
+  const labels = targetYms.map(ym => {
+    const [y, m] = ym.split("-").map(Number);
+    return `${MONTH_SHORT[m - 1]} ${y}`;
+  });
+  const dataGas = targetYms.map(ym => mapGas[ym]);
+  const dataIng = targetYms.map(ym => mapIng[ym]);
+
+  const datasets = [];
+  if (showGas) {
+    datasets.push({
+      type: "bar",
+      label: `Gasto (${scopeLabel})`,
+      data: dataGas,
+      backgroundColor: "rgba(244, 63, 94, 0.82)",
+      borderRadius: 5,
+      order: 2
+    });
+    if (state.show3pma) {
+      datasets.push({
+        type: "line",
+        label: `Gasto 3PMA (${scopeLabel})`,
+        data: compute3PMA(dataGas),
+        borderColor: "#f59e0b",
+        backgroundColor: "#f59e0b",
+        borderDash: [5, 4],
+        tension: 0.3,
+        borderWidth: 2.2,
+        pointRadius: 2.5,
+        order: 1
+      });
+    }
+  }
+  if (showIng) {
+    datasets.push({
+      type: "bar",
+      label: `Ingreso (${scopeLabel})`,
+      data: dataIng,
+      backgroundColor: "rgba(16, 185, 129, 0.82)",
+      borderRadius: 5,
+      order: 2
+    });
+  }
+
+  const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
+  const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--border").trim();
+
+  if (charts.hierEvo) charts.hierEvo.destroy();
+  charts.hierEvo = new Chart(document.getElementById("chartHierEvo"), {
+    type: "bar",
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onClick: (event, els, chart) => {
+        let idx = -1;
+        if (els && els.length > 0) idx = els[0].index;
+        else {
+          const pts = chart.getElementsAtEventForMode(event, "index", { intersect: false }, true);
+          if (pts && pts.length > 0) idx = pts[0].index;
+        }
+        if (idx >= 0 && targetYms[idx]) {
+          const [yStr, mStr] = targetYms[idx].split("-");
+          openDrillDownPanel({
+            badge: `MES · ${state.hierType}`,
+            title: `${scopeLabel} — ${MONTH_NAMES[Number(mStr) - 1]} ${yStr}`,
+            subtitle: `Evolución mensual (${targetYms[idx]})`,
+            tipo: state.hierType,
+            year: Number(yStr),
+            month: Number(mStr)
+          });
+        }
+      },
+      plugins: {
+        legend: { labels: { color: textColor } },
+        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
+      },
+      scales: {
+        x: { ticks: { color: textColor }, grid: { display: false } },
+        y: { ticks: { color: textColor, callback: v => fmtMoney(v) }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+function renderBalanceTable(rows) {
+  const filteredRows = rows.filter(r => {
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+    return true;
+  });
+
+  const metaEl = document.getElementById("metaBalance");
+  if (metaEl) {
+    const baseMeta = getPeriodAndAccountSummary();
+    const hierParts = [];
+    if (state.macro) hierParts.push(`Macro: ${state.macro}`);
+    if (state.cat) hierParts.push(`Categoría: ${state.cat}`);
+    if (state.tag) hierParts.push(`Etiqueta: ${state.tag}`);
+    metaEl.textContent = hierParts.length > 0 ? `${baseMeta} • ${hierParts.join(" › ")}` : baseMeta;
+  }
+
+  const byYm = {};
+  filteredRows.forEach(r => {
+    if (!byYm[r.ym]) byYm[r.ym] = { ing: 0, gas: 0, pat: 0 };
+    if (r.tipo === "INGRESO") byYm[r.ym].ing += amt(r);
+    else if (r.tipo === "GASTO") byYm[r.ym].gas += expenseMag(r);
+    else if (isPatrimonialType(r.tipo)) byYm[r.ym].pat += amt(r);
+  });
+
+  const yms = Object.keys(byYm).sort((a, b) => a.localeCompare(b));
+  const tbody = document.getElementById("tbodyBalance");
+
+  if (yms.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Sin movimientos en el período</td></tr>`;
+    return;
+  }
+
+  const gasSeries = yms.map(ym => byYm[ym].gas);
+  const gas3pmaSeries = compute3PMA(gasSeries);
+
+  let totIng = 0, totGas = 0, totPat = 0;
+  const rowsHtml = yms.map((ym, idx) => {
+    const [y, m] = ym.split("-").map(Number);
+    const { ing, gas, pat } = byYm[ym];
+    const g3 = gas3pmaSeries[idx];
+    const savOp = ing - gas;
+    const savRate = ing > 0 ? `${((savOp / ing) * 100).toFixed(1)}%` : "—";
+    const netTotal = savOp + pat;
+    totIng += ing;
+    totGas += gas;
+    totPat += pat;
+    return `<tr>
+      <td><strong>${MONTH_NAMES[m - 1]} ${y}</strong></td>
+      <td class="num pos">${fmtMoney(ing)}</td>
+      <td class="num neg">${fmtMoney(gas)}</td>
+      <td class="num" style="color:var(--amber); font-weight:700;">${fmtMoney(g3)}</td>
+      <td class="num ${savOp >= 0 ? "pos" : "neg"}">${fmtSignedMoney(savOp)}</td>
+      <td class="num">${savRate}</td>
+      <td class="num pat">${fmtSignedMoney(pat)}</td>
+      <td class="num ${netTotal >= 0 ? "pos" : "neg"}">${fmtMoney(netTotal)}</td>
+    </tr>`;
+  }).join("");
+
+  const totSavOp = totIng - totGas;
+  const totSavRate = totIng > 0 ? `${((totSavOp / totIng) * 100).toFixed(1)}%` : "—";
+  const totNetTotal = totSavOp + totPat;
+  const latest3pmaBal = gas3pmaSeries[gas3pmaSeries.length - 1] || 0;
+  const totalRowHtml = `<tfoot>
+    <tr>
+      <td>TOTAL / ÚLT. 3PMA</td>
+      <td class="num pos">${fmtMoney(totIng)}</td>
+      <td class="num neg">${fmtMoney(totGas)}</td>
+      <td class="num" style="color:var(--amber);">${fmtMoney(latest3pmaBal)}</td>
+      <td class="num ${totSavOp >= 0 ? "pos" : "neg"}">${fmtSignedMoney(totSavOp)}</td>
+      <td class="num">${totSavRate}</td>
+      <td class="num pat">${fmtSignedMoney(totPat)}</td>
+      <td class="num ${totNetTotal >= 0 ? "pos" : "neg"}">${fmtMoney(totNetTotal)}</td>
+    </tr>
+  </tfoot>`;
+
+  tbody.innerHTML = rowsHtml + totalRowHtml;
+}
+
+function formatCompAmount(val) {
+  return fmtMoney(val, state.currency);
+}
+
+function renderMultiYearComparator() {
+  const thead = document.getElementById("theadMultiYear");
+  const tbody = document.getElementById("tbodyMultiYear");
+  const tfoot = document.getElementById("tfootMultiYear");
+  const titleEl = document.getElementById("multiYearTitle");
+  const subEl = document.getElementById("multiYearSubtitle");
+  const cutoffPill = document.getElementById("multiYearCutoffPill");
+  const selMatYear = document.getElementById("selMatrixYear");
+  if (!thead || !tbody || !tfoot) return;
+
+  const isExpense = state.hierType === "GASTO";
+  const currLabel = state.currency === "ARS" ? "ARS ($)" : "USD (US$)";
+  const origTag = state.origCurrency === "NATIVE_ARS"
+    ? " · Solo nativos ARS ($)"
+    : (state.origCurrency === "NATIVE_USD" ? " · Solo nativos USD (US$)" : "");
+  const groupField = state.multiYearGroup === "MACRO" ? "macro" : (state.multiYearGroup === "TAG" ? "tag" : "cat");
+  const groupLabel = state.multiYearGroup === "MACRO" ? "Macro-Categoría" : (state.multiYearGroup === "TAG" ? "Etiqueta" : "Categoría");
+
+  if (titleEl) {
+    titleEl.textContent = state.multiYearView === "MONTHS"
+      ? `Evolución Mensual por ${groupLabel} (${state.currency}${origTag})`
+      : `Comparador Multianual por ${groupLabel} (${state.currency}${origTag})`;
+  }
+
+  const descQ = (state.multiYearDesc || "").trim().toLowerCase();
+  const baseRows = state.rows.filter(r => {
+    if (isPatrimonialType(r.tipo)) return false;
+    if (state.account !== "ALL" && r.cuenta !== state.account) return false;
+    if (state.excludedAccounts.has(r.cuenta)) return false;
+    if (r.tipo !== state.hierType) return false;
+    if (!matchesOriginCurrency(r)) return false;
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+    if (descQ && !String(r.desc || "").toLowerCase().includes(descQ)) return false;
+    return true;
+  });
+
+  const years = [...new Set(baseRows.map(r => r.year))].sort((a, b) => a - b);
+  if (years.length === 0) {
+    thead.innerHTML = `<th>${groupLabel}</th><th>Total ${state.currency}</th>`;
+    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Sin datos para la selección actual</td></tr>`;
+    tfoot.innerHTML = "";
+    if (cutoffPill) cutoffPill.textContent = "Corte: Sin datos";
+    return;
+  }
+
+  const refYear = state.year !== "ALL" ? Number(state.year) : years[years.length - 1];
+  const monthsInRefYear = baseRows.filter(r => r.year === refYear).map(r => r.month);
+  const maxMonthInRef = monthsInRefYear.length > 0 ? Math.max(...monthsInRefYear) : 12;
+  const selMonthsMy = getSelectedMonthsSorted();
+  const cutoffMonth = selMonthsMy.length > 0 ? selMonthsMy[selMonthsMy.length - 1] : maxMonthInRef;
+
+  if (selMatYear) {
+    selMatYear.style.display = state.multiYearView === "MONTHS" ? "inline-block" : "none";
+    const sortedDescYears = [...years].sort((a, b) => b - a);
+    selMatYear.innerHTML = sortedDescYears.map(y => `<option value="${y}">${y}</option>`).join("");
+    if (!state.matrixYear || !years.includes(Number(state.matrixYear))) {
+      state.matrixYear = String(refYear);
+    }
+    selMatYear.value = String(state.matrixYear);
+  }
+
+  const getRowMag = r => {
+    const rawVal = amt(r);
+    return isExpense ? -rawVal : rawVal;
+  };
+
+  if (state.multiYearView === "MONTHS") {
+    const matYear = Number(state.matrixYear || refYear);
+    const matRows = baseRows.filter(r => r.year === matYear);
+    const activeMonths = state.multiYearPeriod === "YTD"
+      ? MONTHS_CHRONOLOGICAL.filter(m => m.num <= cutoffMonth)
+      : MONTHS_CHRONOLOGICAL;
+
+    if (subEl) {
+      subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} mes a mes en ${matYear} (${currLabel}${origTag}) • Clic en celda para abrir transacciones`;
+    }
+    if (cutoffPill) {
+      cutoffPill.textContent = state.multiYearPeriod === "YTD"
+        ? `Año ${matYear} · YTD Ene–${MONTH_SHORT[cutoffMonth - 1]} • ${state.currency}${origTag}`
+        : `Año ${matYear} · Todos los meses • ${state.currency}${origTag}`;
+    }
+
+    thead.innerHTML = `
+      <th>${groupLabel}</th>
+      <th class="num">Ops</th>
+      ${activeMonths.map(m => `<th class="num">${m.short}</th>`).join("")}
+      <th class="num">Total ${matYear}</th>
+      <th class="num">Prom./Mes</th>
+    `;
+
+    const map = new Map();
+    matRows.forEach(r => {
+      const g = r[groupField] || "Sin especificar";
+      if (!map.has(g)) {
+        const byM = {};
+        for (let m = 1; m <= 12; m++) byM[m] = 0;
+        map.set(g, { name: g, byM, ops: 0, total: 0 });
+      }
+      const entry = map.get(g);
+      const mag = getRowMag(r);
+      entry.byM[r.month] = (entry.byM[r.month] || 0) + mag;
+      entry.ops += 1;
+      if (state.multiYearPeriod !== "YTD" || r.month <= cutoffMonth) {
+        entry.total += mag;
+      }
+    });
+
+    const ordered = [...map.values()].sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+    const maxCellMag = ordered.reduce((m, item) => {
+      const rowMax = activeMonths.reduce((rm, mo) => Math.max(rm, Math.abs(item.byM[mo.num] || 0)), 0);
+      return Math.max(m, rowMax);
+    }, 0) || 1;
+
+    const colMonthTotals = {};
+    activeMonths.forEach(m => { colMonthTotals[m.num] = 0; });
+    let grandTotal = 0;
+    let grandOps = 0;
+
+    tbody.innerHTML = ordered.map(item => {
+      grandOps += item.ops;
+      grandTotal += item.total;
+      const avgMo = activeMonths.length > 0 ? item.total / activeMonths.length : 0;
+
+      const monthCellsHtml = activeMonths.map(m => {
+        const val = item.byM[m.num] || 0;
+        colMonthTotals[m.num] += val;
+        const intensity = Math.min(0.28, (Math.abs(val) / maxCellMag) * 0.28);
+        const bgStyle = Math.abs(val) > 0.005
+          ? `style="background:${isExpense ? `rgba(244, 63, 94, ${intensity.toFixed(3)})` : `rgba(16, 185, 129, ${intensity.toFixed(3)})`};"`
+          : "";
+        const prevVal = m.num > 1 ? (item.byM[m.num - 1] || 0) : null;
+        return `<td class="num matrix-heat-cell" ${bgStyle}
+          data-drill-row="${item.name.replace(/"/g, "&quot;")}"
+          data-drill-year="${matYear}"
+          data-drill-month="${m.num}"
+          data-drill-prev="${prevVal !== null ? prevVal : ""}"
+          data-drill-prev-lbl="${m.num > 1 ? `${MONTH_SHORT[m.num - 2]} ${matYear}` : ""}">
+          ${Math.abs(val) > 0.005 ? formatCompAmount(val) : "—"}
+        </td>`;
+      }).join("");
+
+      return `<tr>
+        <td><strong>${item.name}</strong></td>
+        <td class="num">${item.ops.toLocaleString("es-AR")}</td>
+        ${monthCellsHtml}
+        <td class="num drill-cell ${isExpense ? "neg" : "pos"}"
+          data-drill-row="${item.name.replace(/"/g, "&quot;")}"
+          data-drill-year="${matYear}"
+          data-drill-month="">
+          ${formatCompAmount(item.total)}
+        </td>
+        <td class="num">${formatCompAmount(avgMo)}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="${activeMonths.length + 4}" style="text-align:center; color:var(--text-muted);">Sin registros</td></tr>`;
+
+    tfoot.innerHTML = ordered.length > 0 ? `<tr>
+      <td>TOTAL MENSUAL (${matYear})</td>
+      <td class="num">${grandOps.toLocaleString("es-AR")}</td>
+      ${activeMonths.map(m => `<td class="num">${formatCompAmount(colMonthTotals[m.num])}</td>`).join("")}
+      <td class="num ${isExpense ? "neg" : "pos"}">${formatCompAmount(grandTotal)}</td>
+      <td class="num">${formatCompAmount(activeMonths.length > 0 ? grandTotal / activeMonths.length : 0)}</td>
+    </tr>` : "";
+
+    tbody.querySelectorAll("[data-drill-row]").forEach(td => {
+      td.addEventListener("click", () => {
+        const rVal = td.dataset.drillRow;
+        const yNum = Number(td.dataset.drillYear);
+        const mNum = td.dataset.drillMonth ? Number(td.dataset.drillMonth) : null;
+        const pRaw = td.dataset.drillPrev;
+        openDrillDownPanel({
+          badge: `${groupLabel.toUpperCase()} · ${matYear}`,
+          title: mNum ? `${rVal} — ${MONTH_NAMES[mNum - 1]} ${yNum}` : `${rVal} — Total ${yNum}`,
+          subtitle: `${isExpense ? "Gastos" : "Ingresos"} · ${state.account === "ALL" ? "Todas las cuentas" : state.account}`,
+          tipo: state.hierType,
+          rowField: groupField,
+          rowValue: rVal,
+          year: yNum,
+          month: mNum,
+          ytdCutoffMonth: !mNum && state.multiYearPeriod === "YTD" ? cutoffMonth : null,
+          descFilter: descQ,
+          compareVal: pRaw !== undefined && pRaw !== "" ? Number(pRaw) : null,
+          compareLabel: td.dataset.drillPrevLbl || ""
+        });
+      });
+    });
+    return;
+  }
+
+  const inSelectedWindow = r => {
+    if (state.multiYearPeriod === "YTD") return r.month <= cutoffMonth;
+    return true;
+  };
+
+  const map = new Map();
+  baseRows.forEach(r => {
+    if (!inSelectedWindow(r)) return;
+    const g = r[groupField] || "Sin especificar";
+    if (!map.has(g)) {
+      const byYear = {};
+      years.forEach(y => { byYear[y] = 0; });
+      map.set(g, { name: g, byYear, ops: 0, total: 0 });
+    }
+    const entry = map.get(g);
+    const mag = getRowMag(r);
+    entry.byYear[r.year] = (entry.byYear[r.year] || 0) + mag;
+    entry.ops += 1;
+    entry.total += mag;
+  });
+
+  const ordered = [...map.values()].sort((a, b) => {
+    const valB = Math.abs(b.byYear[refYear] || 0);
+    const valA = Math.abs(a.byYear[refYear] || 0);
+    if (valB !== valA) return valB - valA;
+    return Math.abs(b.total) - Math.abs(a.total);
+  });
+
+  const ytdSuffix = state.multiYearPeriod === "YTD" ? ` (Ene–${MONTH_SHORT[cutoffMonth - 1]})` : "";
+  if (subEl) {
+    subEl.textContent = `${isExpense ? "Gastos Netos" : "Ingresos"} por ${groupLabel} en ${currLabel}${origTag} • Clic en cualquier monto para abrir transacciones`;
+  }
+  if (cutoffPill) {
+    cutoffPill.textContent = state.multiYearPeriod === "YTD"
+      ? `Ventana YTD: Ene–${MONTH_SHORT[cutoffMonth - 1]} (mes ${cutoffMonth}) • ${state.currency}${origTag}`
+      : `Ventana: Año Completo • ${state.currency}${origTag}`;
+  }
+
+  const prevYear = years.length >= 2 ? years[years.length - 2] : null;
+  const lastYear = years[years.length - 1];
+
+  thead.innerHTML = `
+    <th>${groupLabel}</th>
+    <th class="num">Ops</th>
+    ${years.map(y => `<th class="num">${y}${ytdSuffix}</th>`).join("")}
+    ${prevYear !== null ? `<th class="num">Var. YoY (${prevYear}→${lastYear})</th>` : ""}
+    <th class="num">Ticket Prom.</th>
+    <th class="num">Total Acum.</th>
+  `;
+
+  const colTotals = {};
+  years.forEach(y => { colTotals[y] = 0; });
+  let grandTotal = 0;
+  let grandOps = 0;
+
+  tbody.innerHTML = ordered.map(item => {
+    years.forEach(y => { colTotals[y] += (item.byYear[y] || 0); });
+    grandTotal += item.total;
+    grandOps += item.ops;
+
+    let yoyCell = "";
+    if (prevYear !== null) {
+      const vPrev = item.byYear[prevYear] || 0;
+      const vCurr = item.byYear[lastYear] || 0;
+      const diffAbs = vCurr - vPrev;
+      if (Math.abs(vPrev) < 0.005 && Math.abs(vCurr) < 0.005) {
+        yoyCell = `<td class="num" style="color:var(--text-muted);">—</td>`;
+      } else if (Math.abs(vPrev) < 0.005) {
+        yoyCell = `<td class="num ${isExpense ? "neg" : "pos"}">Nuevo<span class="sub-delta">${fmtSignedMoney(diffAbs)}</span></td>`;
+      } else {
+        const pct = ((vCurr - vPrev) / Math.abs(vPrev)) * 100;
+        const sign = pct > 0 ? "+" : "";
+        const cls = isExpense
+          ? (pct > 0.5 ? "neg" : (pct < -0.5 ? "pos" : ""))
+          : (pct > 0.5 ? "pos" : (pct < -0.5 ? "neg" : ""));
+        yoyCell = `<td class="num ${cls}">${sign}${pct.toFixed(1)}%<span class="sub-delta">${fmtSignedMoney(diffAbs)}</span></td>`;
+      }
+    }
+
+    const avgTicket = item.ops > 0 ? item.total / item.ops : 0;
+
+    return `<tr>
+      <td><strong>${item.name}</strong></td>
+      <td class="num">${item.ops.toLocaleString("es-AR")}</td>
+      ${years.map((y, idx) => {
+        const v = item.byYear[y] || 0;
+        const py = idx > 0 ? years[idx - 1] : null;
+        const pv = py !== null ? (item.byYear[py] || 0) : "";
+        return `<td class="num drill-cell"
+          data-comp-row="${item.name.replace(/"/g, "&quot;")}"
+          data-comp-year="${y}"
+          data-comp-prev="${pv}"
+          data-comp-prev-lbl="${py !== null ? `${py}${ytdSuffix}` : ""}"
+          title="Clic para ver transacciones de ${item.name.replace(/"/g, "&quot;")} en ${y}">
+          ${formatCompAmount(v)}
+        </td>`;
+      }).join("")}
+      ${yoyCell}
+      <td class="num">${formatCompAmount(avgTicket)}</td>
+      <td class="num ${isExpense ? "neg" : "pos"}">${formatCompAmount(item.total)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="${years.length + 5}" style="text-align:center; color:var(--text-muted);">Sin registros</td></tr>`;
+
+  if (ordered.length > 0) {
+    let footYoy = "";
+    if (prevYear !== null) {
+      const tPrev = colTotals[prevYear] || 0;
+      const tCurr = colTotals[lastYear] || 0;
+      const tDiff = tCurr - tPrev;
+      if (Math.abs(tPrev) < 0.005) {
+        footYoy = `<td class="num">—</td>`;
+      } else {
+        const pct = ((tCurr - tPrev) / Math.abs(tPrev)) * 100;
+        const sign = pct > 0 ? "+" : "";
+        const cls = isExpense ? (pct > 0 ? "neg" : "pos") : (pct >= 0 ? "pos" : "neg");
+        footYoy = `<td class="num ${cls}">${sign}${pct.toFixed(1)}%<span class="sub-delta">${fmtSignedMoney(tDiff)}</span></td>`;
+      }
+    }
+    const grandAvg = grandOps > 0 ? grandTotal / grandOps : 0;
+    tfoot.innerHTML = `<tr>
+      <td>TOTAL GENERAL (${ordered.length} ${groupLabel.toLowerCase()}s)</td>
+      <td class="num">${grandOps.toLocaleString("es-AR")}</td>
+      ${years.map(y => `<td class="num">${formatCompAmount(colTotals[y])}</td>`).join("")}
+      ${footYoy}
+      <td class="num">${formatCompAmount(grandAvg)}</td>
+      <td class="num ${isExpense ? "neg" : "pos"}">${formatCompAmount(grandTotal)}</td>
+    </tr>`;
+  } else {
+    tfoot.innerHTML = "";
+  }
+
+  tbody.querySelectorAll("[data-comp-row]").forEach(td => {
+    td.addEventListener("click", () => {
+      const rVal = td.dataset.compRow;
+      const yNum = Number(td.dataset.compYear);
+      const pRaw = td.dataset.compPrev;
+      openDrillDownPanel({
+        badge: `${groupLabel.toUpperCase()} · ${yNum}${ytdSuffix}`,
+        title: `${rVal} — Año ${yNum}${ytdSuffix}`,
+        subtitle: `${isExpense ? "Gastos" : "Ingresos"} · ${state.account === "ALL" ? "Todas las cuentas" : state.account}`,
+        tipo: state.hierType,
+        rowField: groupField,
+        rowValue: rVal,
+        year: yNum,
+        month: null,
+        ytdCutoffMonth: state.multiYearPeriod === "YTD" ? cutoffMonth : null,
+        descFilter: descQ,
+        compareVal: pRaw !== undefined && pRaw !== "" ? Number(pRaw) : null,
+        compareLabel: td.dataset.compPrevLbl || ""
+      });
+    });
+  });
+}
+
+function renderTransactionsTable(rows) {
+  const q = state.search.trim().toLowerCase();
+  const filtered = rows.filter(r => {
+    if (state.macro && r.macro !== state.macro) return false;
+    if (state.cat && r.cat !== state.cat) return false;
+    if (state.tag && r.tag !== state.tag) return false;
+    if (q) {
+      const blob = `${r.fecha} ${r.tipo} ${r.cuenta} ${r.macro} ${r.cat} ${r.tag} ${r.desc}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const dirMult = state.txSortDir === "asc" ? 1 : -1;
+  filtered.sort((a, b) => {
+    if (state.txSortField === "monto") {
+      const va = Math.abs(amt(a));
+      const vb = Math.abs(amt(b));
+      if (va !== vb) return (va - vb) * dirMult;
+      return b.fecha.localeCompare(a.fecha);
+    }
+    const cmp = a.fecha.localeCompare(b.fecha);
+    if (cmp !== 0) return cmp * dirMult;
+    return Math.abs(amt(b)) - Math.abs(amt(a));
+  });
+
+  const dateIcon = document.getElementById("sortDateIcon");
+  const amtIcon = document.getElementById("sortAmountIcon");
+  if (dateIcon && amtIcon) {
+    if (state.txSortField === "monto") {
+      dateIcon.textContent = "↕";
+      amtIcon.textContent = state.txSortDir === "desc" ? "↓" : "↑";
+    } else {
+      dateIcon.textContent = state.txSortDir === "desc" ? "↓" : "↑";
+      amtIcon.textContent = "↕";
+    }
+  }
+
+  let subNeto = 0;
+  let subMag = 0;
+  filtered.forEach(r => {
+    const val = amt(r);
+    subNeto += val;
+    subMag += r.tipo === "GASTO" ? expenseMag(r) : val;
+  });
+  const isSingleType = filtered.length > 0 && filtered.every(r => r.tipo === filtered[0].tipo);
+  const displaySub = isSingleType && filtered[0].tipo === "GASTO" ? subMag : subNeto;
+
+  const subPill = document.getElementById("txSubtotalPill");
+  if (subPill) {
+    const lbl = isSingleType && filtered[0].tipo === "GASTO" ? "Subtotal Gastos" : "Subtotal Neto";
+    subPill.textContent = `${lbl} (${filtered.length} ops): ${fmtMoney(displaySub)}`;
+  }
+
+  const tbody = document.getElementById("tbodyTx");
+  const tfoot = document.getElementById("tfootTx");
+  tbody.innerHTML = filtered.slice(0, 300).map(r => {
+    const badgeClass = r.tipo === "INGRESO" ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber");
+    const val = amt(r);
+    const tcBadge = r.hasTcError ? `<span class="badge-tc-err" title="TC faltante o ≤ 0 en CSV">⚠️ Sin TC</span>` : "";
+    return `<tr class="${r.hasTcError ? "row-tc-error" : ""}">
+      <td>${r.fecha}</td>
+      <td><span class="${badgeClass}">${r.tipo}</span>${tcBadge}</td>
+      <td>${r.cuenta}</td>
+      <td>${r.macro}</td>
+      <td>${r.cat}</td>
+      <td>${r.tag}</td>
+      <td style="max-width:340px; overflow:hidden; text-overflow:ellipsis;" title="${r.desc.replace(/"/g, "&quot;")}">${r.desc}</td>
+      <td class="num ${val >= 0 ? "pos" : "neg"}">${fmtMoney(val)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay transacciones que coincidan con el filtro</td></tr>`;
+
+  if (tfoot) {
+    tfoot.innerHTML = filtered.length > 0 ? `<tr>
+      <td colspan="7">SUBTOTAL FILTRADO (${filtered.length.toLocaleString("es-AR")} transacciones${filtered.length > 300 ? " · mostrando primeras 300" : ""})</td>
+      <td class="num ${displaySub >= 0 ? "pos" : "neg"}">${fmtMoney(displaySub)}</td>
+    </tr>` : "";
+  }
+}
+
+function getActiveCsvUrl() {
+  return localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_CSV_URL;
+}
+
+function getActiveSaldosCsvUrl() {
+  return localStorage.getItem(STORAGE_SALDOS_URL_KEY) || DEFAULT_SALDOS_CSV_URL;
+}
+
+async function fetchCsvWithProxyFallback(url) {
+  const fetchTargets = [
+    url,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    `https://corsproxy.io/?${encodeURIComponent(url)}`
+  ];
+  for (const target of fetchTargets) {
+    try {
+      const res = await fetch(target, { cache: "no-store" });
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (text && !text.trim().startsWith("<!DOCTYPE") && !text.trim().startsWith("<html")) {
+        return text;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function loadFromUrl(movUrl, saldosUrl = getActiveSaldosCsvUrl()) {
+  const statusText = document.getElementById("statusText");
+  const statusDot = document.getElementById("statusDot");
+  statusText.textContent = "Sincronizando Movimientos y SALDOS desde Google Sheets...";
+  statusDot.classList.remove("live");
+
+  const [movText, saldosText] = await Promise.all([
+    fetchCsvWithProxyFallback(movUrl),
+    saldosUrl ? fetchCsvWithProxyFallback(saldosUrl) : Promise.resolve(null)
+  ]);
+
+  if (saldosText) {
+    const parsedSaldos = parseSaldosMatrix(parseCSV(saldosText));
+    if (parsedSaldos.loaded) {
+      state.saldosMatrixData = parsedSaldos;
+    }
+  }
+
+  if (movText) {
+    const parsed = mapCsvRows(parseCSV(movText));
+    if (parsed.rows.length > 0) {
+      state.rows = parsed.rows;
+      state.tcErrors = parsed.tcErrors;
+      state.isLive = true;
+      statusDot.classList.add("live");
+      const saldosInfo = state.saldosMatrixData.loaded
+        ? ` + SALDOS (${state.saldosMatrixData.periods.length} períodos)`
+        : " (SALDOS pendiente)";
+      statusText.textContent = `Conectado en vivo (${parsed.rows.length.toLocaleString("es-AR")} mov.${saldosInfo}) • ${new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`;
+      renderTcErrorBanner();
+      populateGlobalSelectors();
+      renderAll();
+      return true;
+    }
+  }
+
+  state.rows = DEMO_ROWS;
+  state.tcErrors = [];
+  if (!state.saldosMatrixData.loaded) {
+    state.saldosMatrixData = parseSaldosMatrix(DEMO_SALDOS_MATRIX);
+  }
+  state.isLive = false;
+  statusText.textContent = "Respaldo local activo (Abrí el archivo desde servidor local o cargá tu CSV)";
+  renderTcErrorBanner();
+  populateGlobalSelectors();
+  renderAll();
+  return false;
+}
+
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll(".tab-panel").forEach(panel => {
+    panel.classList.toggle("active", panel.id === `panel-${tabName}`);
+  });
+  const hints = {
+    flow: "Vista operativa: Ingresos, Gastos, Ahorro y Tendencia (3PMA)",
+    cashflow: "Vista de liquidez por cuenta, Flujo de Fondos y Balance de Transferencias",
+    statement: "Vista de extracto filtrada por Período (Columna M) y Cuenta",
+    reconciliation: "Hoja de Control Vertical: Mov. Saldos (Mes - Mes -1) vs. Mov. Planilla (Col. M)",
+    recondashboard: "Matriz Semáforo Períodos × Cuentas con Total Neto por Columna"
+  };
+  const hintEl = document.getElementById("activeTabHint");
+  if (hintEl) hintEl.textContent = hints[tabName] || "";
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || "dark";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    const curr = document.documentElement.getAttribute("data-theme");
+    const next = curr === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(STORAGE_THEME_KEY, next);
+    renderAll();
+  });
+
+  document.querySelectorAll("#currencyToggle button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      setGlobalCurrency(btn.dataset.curr);
+    });
+  });
+
+  ["btnSwitchGlobalToArsHier", "btnSwitchGlobalToArsComp", "btnSwitchGlobalToArsDrawer"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener("click", () => setGlobalCurrency("ARS"));
+  });
+
+  document.getElementById("selYear").addEventListener("change", e => {
+    state.year = e.target.value;
+    const yearLabel = state.year === "ALL" ? "Todos los años" : state.year;
+    renderChronologicalMonthSelect(yearLabel);
+    renderAll();
+  });
+
+  const btnMonthToggle = document.getElementBy
