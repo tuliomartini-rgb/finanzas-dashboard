@@ -1212,11 +1212,59 @@
           <div class="sec-sub">Vista rápida del semáforo de conciliación (SALDOS vs. Movimientos Col. M) para detectar desvíos y priorizar dónde investigar diferencias.</div>
           <div class="sec-meta" id="metaReconDash">Año Maestro: -- • Períodos: --</div>
         </div>
-        <div class="recon-legend-pills">
-          <span class="recon-pill-ok"><span class="semaforo-dot-ok"></span> Conciliado (Dif = 0)</span>
-          <span class="recon-pill-diff"><span class="semaforo-dot-diff"></span> Diferencia Pendiente</span>
-          <span class="recon-pill-pend"><span class="semaforo-dot-pend"></span> Sin Cierre / Parcial</span>
-          <span class="recon-pill-nomov"><span class="recon-dot" style="width:8px;height:8px;background:var(--text-muted);"></span> Sin Movimientos</span>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <div class="recon-legend-pills">
+            <span class="recon-pill-ok"><span class="semaforo-dot-ok"></span> Conciliado (Dif = 0)</span>
+            <span class="recon-pill-diff"><span class="semaforo-dot-diff"></span> Diferencia Pendiente</span>
+            <span class="recon-pill-pend"><span class="semaforo-dot-pend"></span> Sin Cierre / Parcial</span>
+            <span class="recon-pill-nomov"><span class="recon-dot" style="width:8px;height:8px;background:var(--text-muted);"></span> Sin Movimientos</span>
+          </div>
+          <button type="button" id="btnResetRdFilters" style="font-size:12px; padding:5px 10px;">↺ Limpiar filtros matriz</button>
+        </div>
+      </div>
+
+      <!-- FILTROS ESPECÍFICOS DE LA MATRIZ RECON DASHBOARD -->
+      <div class="hier-controls" style="margin-bottom:16px;">
+        <div class="field">
+          <label for="selRdMovFilter">1. Actividad en el Período</label>
+          <select id="selRdMovFilter">
+            <option value="ALL" selected>Todas las cuentas (Default)</option>
+            <option value="WITH_MOV">Solo con movimiento en el período</option>
+            <option value="NO_MOV">Solo sin movimiento en el período</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>2. Moneda</label>
+          <div class="segmented" id="rdCurrencyFilter" style="width:100%; justify-content:space-between;">
+            <button type="button" data-rdcurr="ALL" class="active" style="flex:1; justify-content:center;">ARS + USD</button>
+            <button type="button" data-rdcurr="ARS" style="flex:1; justify-content:center;">ARS ($)</button>
+            <button type="button" data-rdcurr="USD" style="flex:1; justify-content:center;">USD (US$)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>3. Estado de Conciliación</label>
+          <div class="segmented" id="rdStatusFilter" style="width:100%; justify-content:space-between;">
+            <button type="button" data-rdstatus="ALL" class="active" style="flex:1; justify-content:center;">Todos</button>
+            <button type="button" data-rdstatus="DIFF_ONLY" style="flex:1; justify-content:center;" title="Cuentas con al menos una diferencia pendiente">Con Dif.</button>
+            <button type="button" data-rdstatus="OK_ONLY" style="flex:1; justify-content:center;" title="Cuentas 100% conciliadas en sus períodos activos">Solo OK</button>
+            <button type="button" data-rdstatus="PEND_ONLY" style="flex:1; justify-content:center;" title="Cuentas con períodos pendientes de cierre">Pend.</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="selRdSort">4. Orden de Columnas (Cuentas)</label>
+          <select id="selRdSort">
+            <option value="ALPHA" selected>Alfabético (A → Z)</option>
+            <option value="DIFF_FIRST">Prioridad: Con diferencias primero</option>
+            <option value="MAX_DIFF">Mayor desvío absoluto</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="txtRdAccountSearch">5. Buscar Cuenta</label>
+          <input type="text" id="txtRdAccountSearch" placeholder="Ej. Galicia, Visa, Insigneo..." />
         </div>
       </div>
 
@@ -1394,6 +1442,11 @@ let state = {
   recCurrFilter: "ALL",
   recStatusFilter: "ALL",
   recSearch: "",
+  rdMovFilter: "ALL",
+  rdCurrFilter: "ALL",
+  rdStatusFilter: "ALL",
+  rdSort: "ALPHA",
+  rdAccountSearch: "",
   currency: "USD",
   year: "ALL",
   month: "ALL",
@@ -1483,8 +1536,10 @@ function parseCSV(text) {
     } else {
       if (ch === '"') { inQuotes = true; }
       else if (ch === ',') { row.push(cell); cell = ""; }
-      else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
-      else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch === '' && next === '
+') { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
+      else if (ch === '
+' || ch === '') { row.push(cell); rows.push(row); row = []; cell = ""; }
       else { cell += ch; }
     }
   }
@@ -1494,13 +1549,13 @@ function parseCSV(text) {
 
 function normHeader(h) {
   return String(h || "").trim().toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "_");
 }
 
 function normAccountKey(name) {
   return String(name || "").trim().toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/\s+/g, " ");
 }
 
@@ -1587,9 +1642,9 @@ function parseAccountCurrencyHeader(rawHeader) {
   if (["periodo", "período", "fecha", "mes", "ym", "period", "date", "month"].includes(low)) return null;
 
   let currency = null;
-  if (/\busd\b|\bu\$s\b|\bdolar(?:es)?\b|\buss\b/i.test(raw)) {
+  if (/usd|u\$s|dolar(?:es)?|uss/i.test(raw)) {
     currency = "USD";
-  } else if (/\bars\b|\bpeso(?:s)?\b|\$\b/i.test(raw)) {
+  } else if (/ars|peso(?:s)?|\$/i.test(raw)) {
     currency = "ARS";
   }
 
@@ -1768,7 +1823,7 @@ function parseSaldosMatrix(matrix) {
 
 function normalizeTipo(rawTipo) {
   const t = String(rawTipo || "").trim().toUpperCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    .normalize("NFD").replace(/[̀-ͯ]/g, "");
   if (!t) return "";
   if (t.includes("TRANSFER")) return "TRANSFERENCIA";
   if (t.includes("INVERSION")) return "INVERSION";
@@ -3455,19 +3510,6 @@ function renderReconDashboardTab() {
     if (!allSeriesMap.has(k)) allSeriesMap.set(k, { ...s });
   });
 
-  // Filtrar series según filtros globales de cuenta/exclusión
-  const activeSeries = [...allSeriesMap.values()]
-    .filter(ser => {
-      if (state.account !== "ALL" && normAccountKey(state.account) !== ser.accountKey) return false;
-      if ([...state.excludedAccounts].some(ex => normAccountKey(ex) === ser.accountKey)) return false;
-      return true;
-    })
-    .sort((a, b) => {
-      const cmpName = a.accountName.localeCompare(b.accountName, "es");
-      if (cmpName !== 0) return cmpName;
-      return a.currency.localeCompare(b.currency);
-    });
-
   // Períodos ordenados cronológicamente para buscar Mes -1
   const allPeriodsChrono = [...new Set([
     ...(saldos.periods || []),
@@ -3483,15 +3525,124 @@ function renderReconDashboardTab() {
     })
     .reverse();
 
+  // Evaluar estado de cada serie (Cuenta + Moneda) en los períodos del corte
+  const accSearchQ = (state.rdAccountSearch || "").trim().toLowerCase();
+
+  const evaluatedSeries = [...allSeriesMap.values()]
+    .filter(ser => {
+      if (state.account !== "ALL" && normAccountKey(state.account) !== ser.accountKey) return false;
+      if ([...state.excludedAccounts].some(ex => normAccountKey(ex) === ser.accountKey)) return false;
+      if (state.rdCurrFilter !== "ALL" && ser.currency !== state.rdCurrFilter) return false;
+      if (accSearchQ && !`${ser.accountName} ${ser.currency}`.toLowerCase().includes(accSearchQ)) return false;
+      return true;
+    })
+    .map(ser => {
+      let serOpsTotal = 0;
+      let serDiffCount = 0;
+      let serOkCount = 0;
+      let serPendCount = 0;
+      let serMaxAbsDiff = 0;
+      const cellsByPer = new Map();
+
+      targetPeriodsDesc.forEach(per => {
+        const chronoIdx = allPeriodsChrono.indexOf(per);
+        const prevPer = getPrevPeriodoStr(per) || (chronoIdx > 0 ? allPeriodsChrono[chronoIdx - 1] : "");
+        const movEntry = movByAccCurrPer.get(`${ser.accountKey}||${ser.currency}||${per}`) || { sum: 0, ops: 0 };
+        const balCurr = saldos.balancesByKeyPeriod
+          ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${per}`)
+          : null;
+        const balPrev = (prevPer && saldos.balancesByKeyPeriod)
+          ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${prevPer}`)
+          : null;
+
+        const hasCurr = typeof balCurr === "number" && isFinite(balCurr);
+        const hasPrev = typeof balPrev === "number" && isFinite(balPrev);
+        const hasBothSaldos = hasCurr && hasPrev;
+        const movPlanilla = movEntry.sum;
+
+        serOpsTotal += movEntry.ops;
+
+        let status = "NOMOV";
+        let diff = null;
+        let movSaldos = null;
+
+        if (hasBothSaldos) {
+          movSaldos = balCurr - balPrev;
+          diff = movSaldos - movPlanilla;
+          if (Math.abs(diff) <= 0.01) {
+            status = "OK";
+            serOkCount++;
+          } else {
+            status = "DIFF";
+            serDiffCount++;
+            if (Math.abs(diff) > serMaxAbsDiff) serMaxAbsDiff = Math.abs(diff);
+          }
+        } else if (movEntry.ops > 0 || hasCurr) {
+          status = "PEND";
+          serPendCount++;
+        }
+
+        cellsByPer.set(per, {
+          status,
+          diff,
+          movSaldos,
+          movPlanilla,
+          ops: movEntry.ops,
+          hasCurr,
+          prevPer
+        });
+      });
+
+      const hasMovementInPeriod = serOpsTotal > 0;
+      return {
+        ...ser,
+        serOpsTotal,
+        hasMovementInPeriod,
+        serDiffCount,
+        serOkCount,
+        serPendCount,
+        serMaxAbsDiff,
+        cellsByPer
+      };
+    })
+    .filter(ser => {
+      // Filtro 1: Actividad en el período (Con movimiento / Sin movimiento)
+      if (state.rdMovFilter === "WITH_MOV" && !ser.hasMovementInPeriod) return false;
+      if (state.rdMovFilter === "NO_MOV" && ser.hasMovementInPeriod) return false;
+
+      // Filtro 3: Estado de conciliación de la cuenta en el período
+      if (state.rdStatusFilter === "DIFF_ONLY" && ser.serDiffCount === 0) return false;
+      if (state.rdStatusFilter === "OK_ONLY" && !(ser.serOkCount > 0 && ser.serDiffCount === 0 && ser.serPendCount === 0)) return false;
+      if (state.rdStatusFilter === "PEND_ONLY" && ser.serPendCount === 0) return false;
+
+      return true;
+    })
+    .sort((a, b) => {
+      if (state.rdSort === "DIFF_FIRST") {
+        if (b.serDiffCount !== a.serDiffCount) return b.serDiffCount - a.serDiffCount;
+        if (b.serMaxAbsDiff !== a.serMaxAbsDiff) return b.serMaxAbsDiff - a.serMaxAbsDiff;
+      } else if (state.rdSort === "MAX_DIFF") {
+        if (b.serMaxAbsDiff !== a.serMaxAbsDiff) return b.serMaxAbsDiff - a.serMaxAbsDiff;
+        if (b.serDiffCount !== a.serDiffCount) return b.serDiffCount - a.serDiffCount;
+      }
+      const cmpName = a.accountName.localeCompare(b.accountName, "es");
+      if (cmpName !== 0) return cmpName;
+      return a.currency.localeCompare(b.currency);
+    });
+
   const metaEl = document.getElementById("metaReconDash");
   if (metaEl) {
     const yLbl = state.year === "ALL" ? "Todos los años" : `Año Maestro ${state.year}`;
-    metaEl.textContent = `${yLbl} • ${targetPeriodsDesc.length} períodos × ${activeSeries.length} cuentas/moneda`;
+    const movTxt = state.rdMovFilter === "WITH_MOV"
+      ? "Solo con movimiento"
+      : (state.rdMovFilter === "NO_MOV" ? "Solo sin movimiento" : "Todas las cuentas");
+    const currTxt = state.rdCurrFilter === "ALL" ? "ARS + USD" : state.rdCurrFilter;
+    metaEl.textContent = `${yLbl} • ${targetPeriodsDesc.length} períodos × ${evaluatedSeries.length} cuentas (${currTxt} · ${movTxt})`;
   }
 
-  if (targetPeriodsDesc.length === 0 || activeSeries.length === 0) {
+  if (targetPeriodsDesc.length === 0 || evaluatedSeries.length === 0) {
     thead.innerHTML = "";
-    tbody.innerHTML = `<tr><td style="text-align:center; padding:24px; color:var(--text-muted);">Sin períodos o cuentas disponibles para la selección actual.</td></tr>`;
+    tbody.innerHTML = `<tr><td style="text-align:center; padding:24px; color:var(--text-muted);">Sin períodos o cuentas disponibles para los filtros seleccionados.</td></tr>`;
     document.getElementById("kpiRdConciliated").textContent = "0 / 0";
     document.getElementById("kpiRdOkPct").textContent = "0.0% OK";
     document.getElementById("kpiRdDiffCount").textContent = "0 celdas";
@@ -3502,7 +3653,7 @@ function renderReconDashboardTab() {
     return;
   }
 
-  // Contadores de KPIs (misma lógica de clasificación que Sección 4)
+  // Contadores de KPIs sobre las cuentas y períodos visibles en la matriz
   let okCount = 0;
   let diffCount = 0;
   let pendCount = 0;
@@ -3520,10 +3671,10 @@ function renderReconDashboardTab() {
           <span>↓ PERÍODOS</span>
         </div>
       </th>
-      ${activeSeries.map(ser => {
+      ${evaluatedSeries.map(ser => {
         const colLabel = `${ser.accountName} ${ser.currency}`;
         return `<th>
-          <div class="recon-col-header" title="${escapeHtmlCF_(colLabel)}">
+          <div class="recon-col-header" title="${escapeHtmlCF_(colLabel)} (${ser.serOpsTotal} ops en el corte)">
             <span>${escapeHtmlCF_(colLabel)}</span>
           </div>
         </th>`;
@@ -3533,52 +3684,34 @@ function renderReconDashboardTab() {
 
   // Render Filas por Período (descendente)
   tbody.innerHTML = targetPeriodsDesc.map(per => {
-    const chronoIdx = allPeriodsChrono.indexOf(per);
-    const prevPer = getPrevPeriodoStr(per) || (chronoIdx > 0 ? allPeriodsChrono[chronoIdx - 1] : "");
-
-    const cellsHtml = activeSeries.map(ser => {
-      const movEntry = movByAccCurrPer.get(`${ser.accountKey}||${ser.currency}||${per}`) || { sum: 0, ops: 0 };
-      const balCurr = saldos.balancesByKeyPeriod
-        ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${per}`)
-        : null;
-      const balPrev = (prevPer && saldos.balancesByKeyPeriod)
-        ? saldos.balancesByKeyPeriod.get(`${ser.accountKey}||${ser.currency}||${prevPer}`)
-        : null;
-
-      const hasCurr = typeof balCurr === "number" && isFinite(balCurr);
-      const hasPrev = typeof balPrev === "number" && isFinite(balPrev);
-      const hasBothSaldos = hasCurr && hasPrev;
-      const movPlanilla = movEntry.sum;
+    const cellsHtml = evaluatedSeries.map(ser => {
+      const cell = ser.cellsByPer.get(per);
 
       let cellCls = "recon-cell-nomov";
       let displayTxt = "·";
       let tooltip = `${ser.accountName} (${ser.currency}) · ${per}: Sin movimientos ni saldo cargado`;
 
-      if (hasBothSaldos) {
-        const movSaldos = balCurr - balPrev;
-        const diff = movSaldos - movPlanilla;
-        if (Math.abs(diff) <= 0.01) {
-          cellCls = "recon-cell-ok";
-          displayTxt = "0";
-          okCount++;
-          tooltip = `${ser.accountName} (${ser.currency}) · ${per} · OK (Dif: ${fmtMoney(0, ser.currency)} · ${movEntry.ops} ops)`;
-        } else {
-          cellCls = "recon-cell-diff";
-          displayTxt = formatCompactDiff(diff, ser.currency);
-          diffCount++;
-          diffAccountsSet.add(`${ser.accountName} ${ser.currency}`);
-          tooltip = `${ser.accountName} (${ser.currency}) · ${per} · AJUSTAR · Dif: ${fmtSignedMoney(diff, ser.currency)} (Saldos Δ ${fmtSignedMoney(movSaldos, ser.currency)} vs Planilla ${fmtSignedMoney(movPlanilla, ser.currency)})`;
+      if (cell.status === "OK") {
+        cellCls = "recon-cell-ok";
+        displayTxt = "0";
+        okCount++;
+        tooltip = `${ser.accountName} (${ser.currency}) · ${per} · OK (Dif: ${fmtMoney(0, ser.currency)} · ${cell.ops} ops)`;
+      } else if (cell.status === "DIFF") {
+        cellCls = "recon-cell-diff";
+        displayTxt = formatCompactDiff(cell.diff, ser.currency);
+        diffCount++;
+        diffAccountsSet.add(`${ser.accountName} ${ser.currency}`);
+        tooltip = `${ser.accountName} (${ser.currency}) · ${per} · AJUSTAR · Dif: ${fmtSignedMoney(cell.diff, ser.currency)} (Saldos Δ ${fmtSignedMoney(cell.movSaldos, ser.currency)} vs Planilla ${fmtSignedMoney(cell.movPlanilla, ser.currency)})`;
 
-          if (Math.abs(diff) > maxAbsDiff) {
-            maxAbsDiff = Math.abs(diff);
-            maxDiffItem = { diff, currency: ser.currency, accountName: ser.accountName, period: per };
-          }
+        if (Math.abs(cell.diff) > maxAbsDiff) {
+          maxAbsDiff = Math.abs(cell.diff);
+          maxDiffItem = { diff: cell.diff, currency: ser.currency, accountName: ser.accountName, period: per };
         }
-      } else if (movEntry.ops > 0 || hasCurr) {
+      } else if (cell.status === "PEND") {
         cellCls = "recon-cell-pend";
         displayTxt = "~";
         pendCount++;
-        tooltip = `${ser.accountName} (${ser.currency}) · ${per} · Sin cierre / parcial (${!hasCurr ? `falta saldo ${per}` : `falta saldo ${prevPer}`})`;
+        tooltip = `${ser.accountName} (${ser.currency}) · ${per} · Sin cierre / parcial (${!cell.hasCurr ? `falta saldo ${per}` : `falta saldo ${cell.prevPer}`})`;
       } else {
         noMovCount++;
       }
@@ -4331,7 +4464,7 @@ function renderMultiYearComparator() {
         <td class="num">${item.ops}</td>
         ${monthCellsHtml}
         <td class="num drill-cell" data-mname="${item.name.replace(/"/g, "&quot;")}" data-myear="${matYear}"
-            title="Ver todas las transacciones de ${item.name} en ${matYear}"><strong>${formatCompAmount(item.total)}</strong></td>
+          title="Ver todas las transacciones de ${item.name} en ${matYear}"><strong>${formatCompAmount(item.total)}</strong></td>
         <td class="num" style="color:var(--text-muted);">${formatCompAmount(avgMo)}</td>
       </tr>`;
     }).join("");
@@ -4910,6 +5043,49 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("txtRecSearch").addEventListener("input", e => {
     state.recSearch = e.target.value;
     renderReconciliationTab();
+  });
+
+  // Recon Dashboard (Tab 5) controls
+  document.getElementById("selRdMovFilter").addEventListener("change", e => {
+    state.rdMovFilter = e.target.value;
+    renderReconDashboardTab();
+  });
+  document.querySelectorAll("#rdCurrencyFilter button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#rdCurrencyFilter button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.rdCurrFilter = btn.dataset.rdcurr;
+      renderReconDashboardTab();
+    });
+  });
+  document.querySelectorAll("#rdStatusFilter button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#rdStatusFilter button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.rdStatusFilter = btn.dataset.rdstatus;
+      renderReconDashboardTab();
+    });
+  });
+  document.getElementById("selRdSort").addEventListener("change", e => {
+    state.rdSort = e.target.value;
+    renderReconDashboardTab();
+  });
+  document.getElementById("txtRdAccountSearch").addEventListener("input", e => {
+    state.rdAccountSearch = e.target.value;
+    renderReconDashboardTab();
+  });
+  document.getElementById("btnResetRdFilters").addEventListener("click", () => {
+    state.rdMovFilter = "ALL";
+    state.rdCurrFilter = "ALL";
+    state.rdStatusFilter = "ALL";
+    state.rdSort = "ALPHA";
+    state.rdAccountSearch = "";
+    document.getElementById("selRdMovFilter").value = "ALL";
+    document.getElementById("selRdSort").value = "ALPHA";
+    document.getElementById("txtRdAccountSearch").value = "";
+    document.querySelectorAll("#rdCurrencyFilter button").forEach(b => b.classList.toggle("active", b.dataset.rdcurr === "ALL"));
+    document.querySelectorAll("#rdStatusFilter button").forEach(b => b.classList.toggle("active", b.dataset.rdstatus === "ALL"));
+    renderReconDashboardTab();
   });
 
   // Multi-select exclude dropdown
