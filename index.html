@@ -1065,6 +1065,7 @@
           <div class="sec-title">3. Explorador de Extracto Mensual (Columna M: Período · Cuenta)</div>
           <div class="sec-sub">Único reporte filtrado por <strong>Período (Columna M)</strong> y <strong>Cuenta</strong> para coincidir con los cortes de resúmenes y tarjetas de crédito.</div>
           <div class="sec-meta" id="metaStatement">Período (Col M): -- • Cuenta: --</div>
+          <div class="sec-meta" id="stmtExclNote" style="margin-top:2px; opacity:0.85;"></div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <span class="pill-muted" id="stmtSourcePill">Filtro: Columna M (Período)</span>
@@ -1100,6 +1101,13 @@
             <option value="ALL">Todos los movimientos del extracto (incl. pagos/trf)</option>
           </select>
         </div>
+        <div class="field">
+          <label for="selStmtPagos">5. Pago del saldo anterior</label>
+          <select id="selStmtPagos">
+            <option value="EXCLUDE">Excluir (no es gasto del mes)</option>
+            <option value="INCLUDE">Incluir</option>
+          </select>
+        </div>
       </div>
     </section>
 
@@ -1108,6 +1116,7 @@
         <div class="kpi-top"><span>TOTAL DEL EXTRACTO</span><span class="tag-red" id="stmtCurrBadge">ARS</span></div>
         <div class="kpi-val neg" id="kpiStmtTotal">--</div>
         <div class="kpi-sub"><span id="kpiStmtVar">--</span></div>
+        <div class="kpi-sub" id="kpiStmtBreakdown" style="margin-top:2px;"></div>
       </div>
       <div class="kpi">
         <div class="kpi-top"><span>CANTIDAD DE MOVIMIENTOS</span><span class="tag-blue">OPS</span></div>
@@ -1117,7 +1126,7 @@
       <div class="kpi">
         <div class="kpi-top"><span>TICKET PROMEDIO</span><span class="badge">PROMEDIO</span></div>
         <div class="kpi-val" id="kpiStmtAvg">--</div>
-        <div class="kpi-sub">Promedio por operación filtrada</div>
+        <div class="kpi-sub" id="kpiStmtAvgSub">Promedio por operación filtrada</div>
       </div>
       <div class="kpi">
         <div class="kpi-top"><span>MAYOR CONSUMO DEL EXTRACTO</span><span class="tag-amber">TOP 1</span></div>
@@ -1595,6 +1604,18 @@ const CACHE_PREFIX = "finanzas_cache_v1_";
 const FETCH_TIMEOUT_MS = 15000;
 const FETCH_RETRIES = 2;
 
+// Filas de la hoja "movimientos" (número de fila tal cual se ve en Google Sheets, con el encabezado en la fila 1)
+// que NO forman parte del extracto: 21785 y 21787 = pago total del saldo anterior.
+const EXCLUDED_SHEET_ROWS = [21785, 21787];
+// "statement" = se excluyen solo del Extracto Mensual (el resto del dashboard y la Reconciliación siguen viéndolas)
+// "all"       = se descartan al leer el CSV: desaparecen de todo el dashboard
+const EXCLUDE_ROWS_SCOPE = "statement";
+
+// Regla AUTOMÁTICA para todos los meses (solo Extracto Mensual): pago del saldo anterior dentro del resumen.
+// Una fila se excluye si es un crédito (importe positivo), no es un INGRESO y su descripción coincide con este patrón
+// (se compara en minúsculas y sin tildes). Si tus pagos se llaman distinto, ajustá el patrón.
+const STMT_PAYMENT_PATTERN = /(^|\s)(su pago|pago total|pago saldo|pago de saldo|pago resumen|pago de resumen|pago tarjeta|pago de tarjeta|pago minimo|saldo anterior|cancelacion saldo)(\s|$)/;
+
 const PATRIMONIAL_TYPES = new Set(["ACTIVO", "INVERSION", "PASIVO", "TRANSFERENCIA", "PATRIMONIAL"]);
 
 const DEMO_ROWS = [
@@ -1618,6 +1639,7 @@ let state = {
   saldosMatrixData: { loaded: false, series: [], periods: [] },
   isLive: false,
   isDemo: false,
+  excludedInfo: [],
   loading: false,
   macroView: "BARS",
   dirtyTabs: new Set(),
@@ -1667,6 +1689,7 @@ let state = {
   stmtCuenta: "",
   stmtCurrency: "ARS",
   stmtTipo: "GASTO",
+  stmtExcludePagos: true,
   stmtCat: "",
   stmtTag: "",
   stmtSearch: "",
@@ -2096,7 +2119,7 @@ function normalizeTipo(rawTipo) {
 }
 
 function mapCsvRows(matrix) {
-  if (!matrix || matrix.length < 2) return { rows: [], tcErrors: [] };
+  if (!matrix || matrix.length < 2) return { rows: [], tcErrors: [], excludedInfo: [] };
   const headers = matrix[0].map(normHeader);
   const idx = (candidates) => {
     for (const c of candidates) {
@@ -2127,9 +2150,24 @@ function mapCsvRows(matrix) {
   const out = [];
   const tcErrors = [];
 
+  // Para verificar a ojo que se excluyeron las filas correctas (el número de fila cambia si se insertan/borran filas en la hoja)
+  const excludedInfo = EXCLUDED_SHEET_ROWS.map(n => {
+    const row = matrix[n - 1];
+    if (!row) return { fila: n, found: false };
+    return {
+      fila: n, found: true,
+      fecha: String(row[iFecha] ?? "").trim(),
+      cuenta: String(row[iCuenta] ?? "").trim(),
+      desc: String(row[iDesc] ?? "").trim(),
+      importe: String(row[iImporte] ?? "").trim(),
+      moneda: iMoneda !== -1 ? String(row[iMoneda] ?? "").trim() : ""
+    };
+  });
+
   for (let r = 1; r < matrix.length; r++) {
     const row = matrix[r];
     if (!row || !row.length) continue;
+    if (EXCLUDE_ROWS_SCOPE === "all" && EXCLUDED_SHEET_ROWS.includes(r + 1)) continue;
     const d = parseDateISO(row[iFecha]);
     if (!d) continue;
 
@@ -2186,6 +2224,7 @@ function mapCsvRows(matrix) {
     }
 
     out.push({
+      sheetRow: r + 1,
       fecha: d.iso,
       year: d.y,
       month: d.mo,
@@ -2206,7 +2245,7 @@ function mapCsvRows(matrix) {
       ars
     });
   }
-  return { rows: out, tcErrors };
+  return { rows: out, tcErrors, excludedInfo };
 }
 
 function renderTcErrorBanner() {
@@ -3153,9 +3192,28 @@ function getStmtRowValue(r, currMode) {
   return Number(r.origAmt) || 0;
 }
 
+// En la vista "Solo Gastos": consumo = positivo, devolución / crédito = negativo (se netea).
+// En las demás vistas se mantiene el signo original del movimiento.
 function getStmtDisplayMag(r, currMode) {
   const v = getStmtRowValue(r, currMode);
-  return state.stmtTipo === "GASTO" ? Math.abs(v) : v;
+  return state.stmtTipo === "GASTO" ? -v : v;
+}
+
+function isStmtPaymentRow(r) {
+  if (r.tipo === "INGRESO") return false;
+  if (!(Number(r.origAmt) > 0)) return false;
+  const d = String(r.desc || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return STMT_PAYMENT_PATTERN.test(d);
+}
+
+// ¿La fila cae en alguna regla de exclusión (fila manual o pago del saldo anterior)? Ignora el selector.
+function stmtRuleHit(r) {
+  if (EXCLUDE_ROWS_SCOPE === "statement" && EXCLUDED_SHEET_ROWS.includes(r.sheetRow)) return true;
+  return isStmtPaymentRow(r);
+}
+
+function isStmtExcludedRow(r) {
+  return state.stmtExcludePagos && stmtRuleHit(r);
 }
 
 function renderStatementTab() {
@@ -3171,12 +3229,33 @@ function renderStatementTab() {
     metaEl.textContent = `Período (Col M): ${periodo || "—"} • Cuenta: ${cLabel} • Vista: ${mLabel}`;
   }
 
+  const exclEl = document.getElementById("stmtExclNote");
+  if (exclEl) {
+    const hits = state.rows.filter(r =>
+      (!periodo || r.periodo === periodo) &&
+      (!cuenta || cuenta === "ALL" || r.cuenta === cuenta) &&
+      stmtRuleHit(r));
+    const fmtHit = r => `${r.fecha} · ${shortText(r.desc || "(sin descripción)", 34)} · ${fmtMoney(r.origAmt, r.monedaOrig === "USD" ? "USD" : "ARS")}`;
+    const missing = (state.excludedInfo || []).filter(i => !i.found).map(i => `fila ${i.fila}`);
+    let txt;
+    if (hits.length === 0) {
+      txt = "Pago del saldo anterior: no se detectó ninguno en este extracto (si debería haberlo, revisá STMT_PAYMENT_PATTERN).";
+    } else if (!state.stmtExcludePagos) {
+      txt = `Pago del saldo anterior INCLUIDO en el extracto (${hits.length}): ${hits.slice(0, 3).map(fmtHit).join("  |  ")}`;
+    } else {
+      txt = `Excluidos del extracto por ser pago del saldo anterior (${hits.length}): ${hits.slice(0, 3).map(fmtHit).join("  |  ")}${hits.length > 3 ? `  | y ${hits.length - 3} más` : ""}`;
+    }
+    if (missing.length) txt += `  ⚠ ${missing.join(", ")} de EXCLUDED_SHEET_ROWS no existe en el CSV`;
+    exclEl.textContent = txt;
+  }
+
   const badgeEl = document.getElementById("stmtCurrBadge");
   if (badgeEl) {
     badgeEl.textContent = currMode === "USD_CONSOLIDADO" ? "USD (TC)" : currMode;
   }
 
   const periodAccountRows = state.rows.filter(r => {
+    if (isStmtExcludedRow(r)) return false;
     if (periodo && r.periodo !== periodo) return false;
     if (cuenta && cuenta !== "ALL" && r.cuenta !== cuenta) return false;
     return true;
@@ -3188,10 +3267,10 @@ function renderStatementTab() {
     if (state.stmtTipo === "GASTO" && r.tipo !== "GASTO") return;
     if (state.stmtTipo === "ALL_NO_TRF" && r.tipo === "TRANSFERENCIA") return;
     if (r.monedaOrig === "USD") {
-      sumUsdOrig += state.stmtTipo === "GASTO" ? Math.abs(r.origAmt) : r.origAmt;
+      sumUsdOrig += state.stmtTipo === "GASTO" ? -r.origAmt : r.origAmt;
       opsUsd++;
     } else {
-      sumArsOrig += state.stmtTipo === "GASTO" ? Math.abs(r.origAmt) : r.origAmt;
+      sumArsOrig += state.stmtTipo === "GASTO" ? -r.origAmt : r.origAmt;
       opsArs++;
     }
   });
@@ -3210,6 +3289,7 @@ function renderStatementTab() {
 
   const prevPeriodo = getPrevPeriodoStr(periodo);
   const prevRows = prevPeriodo ? state.rows.filter(r => {
+    if (isStmtExcludedRow(r)) return false;
     if (r.periodo !== prevPeriodo) return false;
     if (cuenta && cuenta !== "ALL" && r.cuenta !== cuenta) return false;
     if (state.stmtTipo === "GASTO" && r.tipo !== "GASTO") return false;
@@ -3221,17 +3301,29 @@ function renderStatementTab() {
   const totalCurr = scopedRows.reduce((s, r) => s + getStmtDisplayMag(r, currMode), 0);
   const totalPrev = prevRows.reduce((s, r) => s + getStmtDisplayMag(r, currMode), 0);
   const opsCount = scopedRows.length;
-  const avgVal = opsCount > 0 ? totalCurr / opsCount : 0;
+  const isGastoView = state.stmtTipo === "GASTO";
 
-  let maxRow = null;
-  let maxMag = -1;
+  // Desglose cargos vs. créditos (solo vista de gastos): permite cuadrar contra el saldo a pagar del resumen
+  let cargos = 0, creditos = 0, nCargos = 0, nCreditos = 0;
   scopedRows.forEach(r => {
-    const mag = Math.abs(getStmtRowValue(r, currMode));
+    const v = getStmtDisplayMag(r, currMode);
+    if (v >= 0) { cargos += v; nCargos++; } else { creditos += -v; nCreditos++; }
+  });
+  const avgVal = isGastoView
+    ? (nCargos > 0 ? cargos / nCargos : 0)
+    : (opsCount > 0 ? totalCurr / opsCount : 0);
+
+  // Mayor consumo = mayor cargo (en la vista de gastos una devolución no es un consumo)
+  let maxRow = null;
+  let maxMag = -Infinity;
+  scopedRows.forEach(r => {
+    const mag = isGastoView ? getStmtDisplayMag(r, currMode) : Math.abs(getStmtRowValue(r, currMode));
     if (mag > maxMag) {
       maxMag = mag;
       maxRow = r;
     }
   });
+  if (isGastoView && maxMag <= 0) maxRow = null;
 
   const elTot = document.getElementById("kpiStmtTotal");
   if (elTot) {
@@ -3255,14 +3347,24 @@ function renderStatementTab() {
 
   document.getElementById("kpiStmtOps").textContent = opsCount.toLocaleString("es-AR");
   document.getElementById("kpiStmtAvg").textContent = fmtMoney(avgVal, fmtCurr);
-  document.getElementById("kpiStmtMaxVal").textContent = maxRow ? fmtMoney(Math.abs(getStmtRowValue(maxRow, currMode)), fmtCurr) : "—";
+  const avgSub = document.getElementById("kpiStmtAvgSub");
+  if (avgSub) avgSub.textContent = isGastoView ? "Promedio por consumo (sin devoluciones)" : "Promedio por operación filtrada";
+  const brk = document.getElementById("kpiStmtBreakdown");
+  if (brk) {
+    brk.textContent = (isGastoView && nCreditos > 0)
+      ? `Consumos ${fmtMoney(cargos, fmtCurr)} − Devoluciones ${fmtMoney(creditos, fmtCurr)} (${nCreditos} ${nCreditos === 1 ? "op" : "ops"})`
+      : "";
+  }
+  document.getElementById("kpiStmtMaxVal").textContent = maxRow
+    ? fmtMoney(isGastoView ? getStmtDisplayMag(maxRow, currMode) : Math.abs(getStmtRowValue(maxRow, currMode)), fmtCurr)
+    : "—";
   document.getElementById("kpiStmtMaxDesc").textContent = maxRow ? `${maxRow.desc || maxRow.cat} (${maxRow.fecha})` : "Sin movimientos";
 
   const catMap = {};
   let totalAbsScope = 0;
   scopedRows.forEach(r => {
     const c = r.cat || "Sin Categoría";
-    const mag = Math.abs(getStmtRowValue(r, currMode));
+    const mag = getStmtDisplayMag(r, currMode);
     if (!catMap[c]) catMap[c] = { cat: c, sum: 0, ops: 0 };
     catMap[c].sum += mag;
     catMap[c].ops += 1;
@@ -3278,7 +3380,7 @@ function renderStatementTab() {
     catContainer.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:24px 8px; font-size:13px;">No hay movimientos para este Período, Cuenta y Moneda.</div>`;
   } else {
     catContainer.innerHTML = catList.map(item => {
-      const pct = totalAbsScope > 0 ? (item.sum / totalAbsScope) * 100 : 0;
+      const pct = totalAbsScope !== 0 ? (item.sum / totalAbsScope) * 100 : 0;
       const isSel = state.stmtCat === item.cat;
       return `<div class="ext-bar-row ${isSel ? "selected" : ""}" data-scat="${item.cat.replace(/"/g, "&quot;")}">
         <div class="ext-bar-top">
@@ -3286,7 +3388,7 @@ function renderStatementTab() {
           <span>${fmtMoney(item.sum, fmtCurr)} <span style="color:var(--text-muted); font-size:11.5px;">(${pct.toFixed(1)}%)</span></span>
         </div>
         <div class="ext-bar-track">
-          <div class="ext-bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%;"></div>
+          <div class="ext-bar-fill" style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%;"></div>
         </div>
       </div>`;
     }).join("");
@@ -3307,7 +3409,7 @@ function renderStatementTab() {
   tagBaseRows.forEach(r => {
     const t = r.tag || "Sin Etiqueta";
     const key = `${t}||${r.cat}`;
-    const mag = Math.abs(getStmtRowValue(r, currMode));
+    const mag = getStmtDisplayMag(r, currMode);
     if (!tagMap[key]) tagMap[key] = { tag: t, cat: r.cat, sum: 0, ops: 0 };
     tagMap[key].sum += mag;
     tagMap[key].ops += 1;
@@ -3323,7 +3425,7 @@ function renderStatementTab() {
     tbodyTags.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sin etiquetas para mostrar</td></tr>`;
   } else {
     tbodyTags.innerHTML = tagList.map(item => {
-      const pct = totalAbsTags > 0 ? (item.sum / totalAbsTags) * 100 : 0;
+      const pct = totalAbsTags !== 0 ? (item.sum / totalAbsTags) * 100 : 0;
       const isSel = state.stmtTag === item.tag;
       return `<tr class="clickable ${isSel ? "row-selected" : ""}" data-stag="${item.tag.replace(/"/g, "&quot;")}">
         <td><strong>${item.tag}</strong></td>
@@ -3393,10 +3495,13 @@ function renderStatementTab() {
     tfootStmt.innerHTML = "";
   } else {
     tbodyStmt.innerHTML = detailRows.map(r => {
-      const badgeClass = r.tipo === "INGRESO" ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber");
       const valRaw = getStmtRowValue(r, currMode);
-      const valShown = state.stmtTipo === "GASTO" ? fmtMoney(Math.abs(valRaw), fmtCurr) : fmtSignedMoney(valRaw, fmtCurr);
-      const valCls = r.tipo === "INGRESO" ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat");
+      const netV = getStmtDisplayMag(r, currMode);
+      const isCredit = state.stmtTipo === "GASTO" && netV < 0;
+      const badgeClass = isCredit ? "tag-green" : (r.tipo === "INGRESO" ? "tag-green" : (r.tipo === "GASTO" ? "tag-red" : "tag-amber"));
+      const badgeText = isCredit ? "DEVOLUCIÓN" : r.tipo;
+      const valShown = state.stmtTipo === "GASTO" ? fmtMoney(netV, fmtCurr) : fmtSignedMoney(valRaw, fmtCurr);
+      const valCls = isCredit ? "pos" : (r.tipo === "INGRESO" ? "pos" : (r.tipo === "GASTO" ? "neg" : "pat"));
       const currTag = currMode === "USD_CONSOLIDADO" && r.monedaOrig === "ARS"
         ? `${r.monedaOrig} → USD`
         : r.monedaOrig;
@@ -3404,7 +3509,7 @@ function renderStatementTab() {
       return `<tr>
         <td>${r.fecha}</td>
         <td><span class="pill-muted">${r.periodo}</span></td>
-        <td><span class="${badgeClass}">${r.tipo}</span></td>
+        <td><span class="${badgeClass}">${badgeText}</span></td>
         <td>${r.macro}</td>
         <td><strong>${r.cat}</strong></td>
         <td>${r.tag}</td>
@@ -3416,7 +3521,7 @@ function renderStatementTab() {
 
     const footValStr = state.stmtTipo === "GASTO" ? fmtMoney(subSum, fmtCurr) : fmtSignedMoney(subSum, fmtCurr);
     tfootStmt.innerHTML = `<tr>
-      <td colspan="8">TOTAL EXTRACTO FILTRADO (${detailRows.length} operaciones)</td>
+      <td colspan="8">TOTAL EXTRACTO FILTRADO (${detailRows.length} operaciones${state.stmtTipo === "GASTO" ? " · neto de devoluciones" : ""})</td>
       <td class="num ${state.stmtTipo === "GASTO" ? "neg" : (subSum >= 0 ? "pos" : "neg")}">${footValStr}</td>
     </tr>`;
   }
@@ -5843,6 +5948,7 @@ function applySource(name, res) {
     if (res.data) {
       state.rows = res.data.rows;
       state.tcErrors = res.data.tcErrors;
+      state.excludedInfo = res.data.excludedInfo || [];
       state.isDemo = false;
     }
   } else if (name === "saldos") {
@@ -6195,6 +6301,10 @@ document.addEventListener("DOMContentLoaded", () => {
     state.stmtTipo = e.target.value;
     state.stmtCat = "";
     state.stmtTag = "";
+    renderStatementTab();
+  });
+  document.getElementById("selStmtPagos").addEventListener("change", e => {
+    state.stmtExcludePagos = e.target.value !== "INCLUDE";
     renderStatementTab();
   });
   document.getElementById("btnClearStmtCat").addEventListener("click", () => {
