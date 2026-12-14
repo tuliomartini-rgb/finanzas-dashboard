@@ -703,6 +703,8 @@
     </div>
   </section>
 
+  <div class="conn-banner" id="arsrNote" role="note" style="border-color:var(--primary); background:var(--primary-soft);"></div>
+
   <!-- TABS NAVIGATION -->
   <nav class="tabs-bar" aria-label="Secciones del Dashboard">
     <div class="tabs-list" role="tablist">
@@ -765,6 +767,7 @@
           </div>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
             <button type="button" id="btnToggle3pmaEvo" class="active" style="font-size:12px; padding:5px 10px;">3PMA: ON</button>
+            <button type="button" id="btnToggleYoyEvo" class="active" title="Línea tenue: mismo mes del año anterior" style="font-size:12px; padding:5px 10px;">Año ant.: ON</button>
             <div class="segmented" id="evoModeToggle">
               <button data-mode="12M" class="active">12 Meses</button>
               <button data-mode="YEAR">Año Seleccionado</button>
@@ -866,6 +869,7 @@
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <button type="button" id="btnToggle3pmaHier" class="active" style="font-size:12px; padding:4px 10px;">3PMA: ON</button>
+            <button type="button" id="btnToggleYoyHier" class="active" title="Línea tenue: mismo mes del año anterior" style="font-size:12px; padding:4px 10px;">Año ant.: ON</button>
             <span class="pill-muted" id="hierEvoWindow">--</span>
           </div>
         </div>
@@ -1465,6 +1469,25 @@
         </table>
       </div>
     </section>
+
+    <section class="card">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">6.5 Gasto en pesos vs. inflación (incremento real)</div>
+          <div class="sec-sub" id="insRealSub">Solo gastos originados en pesos · compara la variación nominal contra el IPC del mismo período</div>
+        </div>
+        <span class="pill-muted" id="insRealPill">IPC: —</span>
+      </div>
+      <div class="ins-kpis" id="insRealKpis"></div>
+      <div class="chart-box-sm"><canvas id="chartInsReal"></canvas></div>
+      <div class="table-wrap" style="margin-top:12px;">
+        <table>
+          <thead><tr><th>Macro-Categoría</th><th class="num">Período actual</th><th class="num">Período base</th><th class="num">Var. nominal</th><th class="num">Inflación</th><th class="num">Var. real</th><th>Lectura</th></tr></thead>
+          <tbody id="tbodyInsReal"></tbody>
+        </table>
+      </div>
+      <div class="ins-note" id="insRealNote"></div>
+    </section>
   </div>
 
 </div>
@@ -1539,12 +1562,12 @@
       <input type="text" id="inputBudgetCsvUrl" placeholder="Columnas: Macro_Categoria, Categoria (opcional), Moneda, Presupuesto_Mensual, Desde, Hasta" />
     </div>
     <div class="field">
-      <label for="inputIpcCsvUrl">4. Pestaña IPC (opcional · CSV) — habilita "ARS reales"</label>
-      <input type="text" id="inputIpcCsvUrl" placeholder="Columnas: Periodo (AAAA-MM), IPC_Mensual (variación % mensual, ej. 3,4)" />
+      <label for="inputIpcCsvUrl">4. Pestaña IPC de tu Google Sheet (URL CSV publicada, o solo su número gid)</label>
+      <input type="text" id="inputIpcCsvUrl" placeholder="Ej.: 123456789  (el gid de la pestaña IPC)  ·  o la URL .../pub?gid=...&single=true&output=csv  ·  Columnas: Periodo (AAAA-MM), IPC_Mensual (% mensual)" />
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" id="btnTplBudget" style="font-size:12px; padding:5px 10px;">⬇ Plantilla PRESUPUESTO</button>
-      <button type="button" id="btnTplIpc" style="font-size:12px; padding:5px 10px;">⬇ Plantilla IPC</button>
+      <button type="button" id="btnTplIpc" style="font-size:12px; padding:5px 10px;" title="Serie de INDEC 2020 → último mes incorporada en el archivo, lista para pegar en tu pestaña IPC">⬇ IPC INDEC para tu Sheet</button>
     </div>
     <div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px;">
       <div style="display:flex; align-items:center; gap:10px;">
@@ -1596,13 +1619,25 @@ const STORAGE_URL_KEY = "finanzas_movimientos_csv_url_v1";
 const STORAGE_SALDOS_URL_KEY = "finanzas_saldos_matrix_csv_url_v2";
 const STORAGE_THEME_KEY = "finanzas_dashboard_theme_v1";
 const DEFAULT_BUDGET_CSV_URL = "";   // opcional: pegá acá la URL CSV de tu pestaña PRESUPUESTO
-const DEFAULT_IPC_CSV_URL = "";      // opcional: pegá acá la URL CSV de tu pestaña IPC
+const DEFAULT_IPC_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1981089067&single=true&output=csv";      // pestaña IPC publicada (solo esa pestaña)
+const DEFAULT_IPC_GID = "";          // solo el número gid de tu pestaña IPC (lo ves en la URL: ...#gid=123456789). Arma la URL con la misma publicación que Movimientos.
+// IPC automático de INDEC (API pública de datos.gob.ar, IPC Nacional nivel general, base dic-2016):
+//   "fallback" = solo se consulta si tu hoja IPC no está configurada o no carga (recomendado)
+//   "merge"    = se consulta siempre y tu hoja pisa a INDEC en los meses en común
+//   "off"      = nunca
+const IPC_AUTO_MODE = "fallback";
+const DEFAULT_IPC_AUTO_URL = "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv&limit=1000";
+// Serie incorporada en el archivo (INDEC, IPC Nivel General Nacional, variación mensual %, 2020-01 a 2026-10).
+// Es la base sobre la que se apoya tu hoja: si no hay red ni hoja, ARS reales igual funciona.
+const IPC_BUILTIN_ENABLED = true;
+const IPC_BUILTIN_RAW = "2020-01:2.25,2020-02:2.01,2020-03:3.34,2020-04:1.50,2020-05:1.54,2020-06:2.24,2020-07:1.93,2020-08:2.70,2020-09:2.84,2020-10:3.76,2020-11:3.16,2020-12:4.01,2021-01:4.05,2021-02:3.57,2021-03:4.81,2021-04:4.08,2021-05:3.32,2021-06:3.17,2021-07:3.00,2021-08:2.47,2021-09:3.55,2021-10:3.52,2021-11:2.53,2021-12:3.84,2022-01:3.87,2022-02:4.69,2022-03:6.73,2022-04:6.05,2022-05:5.05,2022-06:5.30,2022-07:7.41,2022-08:6.97,2022-09:6.17,2022-10:6.35,2022-11:4.92,2022-12:5.12,2023-01:6.03,2023-02:6.63,2023-03:7.68,2023-04:8.40,2023-05:7.77,2023-06:5.95,2023-07:6.34,2023-08:12.44,2023-09:12.75,2023-10:8.30,2023-11:12.81,2023-12:25.47,2024-01:20.61,2024-02:13.24,2024-03:11.01,2024-04:8.83,2024-05:4.18,2024-06:4.58,2024-07:4.03,2024-08:4.17,2024-09:3.47,2024-10:2.69,2024-11:2.43,2024-12:2.70,2025-01:2.21,2025-02:2.40,2025-03:3.73,2025-04:2.78,2025-05:1.50,2025-06:1.62,2025-07:1.90,2025-08:1.88,2025-09:2.08,2025-10:2.34,2025-11:2.47,2025-12:2.85,2026-01:2.88,2026-02:2.90,2026-03:3.38,2026-04:2.58,2026-05:2.15,2026-06:1.89,2026-07:2.11,2026-08:1.66,2026-09:1.93,2026-10:2.17";
 const STORAGE_BUDGET_URL_KEY = "finanzas_budget_csv_url_v1";
 const STORAGE_IPC_URL_KEY = "finanzas_ipc_csv_url_v1";
 const STORAGE_FILTERS_KEY = "finanzas_filters_v1";
 const CACHE_PREFIX = "finanzas_cache_v1_";
 const FETCH_TIMEOUT_MS = 15000;
 const FETCH_RETRIES = 2;
+const IPC_MAX_EXTRAPOLATE_MONTHS = 6;   // máximo de meses sin dato que se estiman repitiendo la última variación
 
 // Filas de la hoja "movimientos" (número de fila tal cual se ve en Google Sheets, con el encabezado en la fila 1)
 // que NO forman parte del extracto: 21785 y 21787 = pago total del saldo anterior.
@@ -1639,6 +1674,8 @@ let state = {
   saldosMatrixData: { loaded: false, series: [], periods: [] },
   isLive: false,
   isDemo: false,
+  ipcDetail: null,
+  ipcParts: { sheet: null, api: null },
   excludedInfo: [],
   loading: false,
   macroView: "BARS",
@@ -1675,6 +1712,7 @@ let state = {
   hierType: "GASTO",
   origCurrency: "ALL",
   show3pma: true,
+  showYoy: true,
   multiYearGroup: "CAT",
   multiYearView: "YEARS",
   multiYearPeriod: "FULL",
@@ -2286,13 +2324,14 @@ function fmtSignedMoney(val, curr = state.currency) {
 }
 
 function ipcFactor(ym) {
-  const f = state.ipc.loaded ? state.ipc.factorByYm.get(ym) : null;
-  return f ? f : 1;
+  const f = ipcFactorExact(ym);
+  return f === null ? 1 : f;
 }
 
 function amt(r) {
   if (state.currency === "USD") return r.usd;
-  if (state.currency === "ARSR") return r.ars * ipcFactor(r.ym);
+  // ARS reales: se ajusta por IPC solo lo que se originó en pesos. Lo originado en USD queda a su equivalente nominal en ARS.
+  if (state.currency === "ARSR") return r.monedaOrig === "ARS" ? r.ars * ipcFactor(r.ym) : r.ars;
   return r.ars;
 }
 
@@ -2310,8 +2349,8 @@ function syncCurrencyButtons() {
   if (b) {
     b.disabled = !state.ipc.loaded;
     b.title = state.ipc.loaded
-      ? `Pesos ajustados por IPC, a precios de ${state.ipc.baseYm}`
-      : "Pesos ajustados por inflación (requiere la hoja IPC en el modal CSV / Sheet)";
+      ? `Pesos ajustados por IPC a precios de ${state.ipc.baseYm}. Solo ajusta lo originado en pesos.`
+      : "Requiere el IPC: se baja solo de INDEC (datos.gob.ar) o de tu pestaña IPC. Todavía no cargó.";
   }
   if (state.currency === "ARSR" && !state.ipc.loaded) state.currency = "ARS";
   document.querySelectorAll("#currencyToggle button").forEach(x => {
@@ -2485,6 +2524,40 @@ function syncHierarchySelectors(rows) {
   selTag.innerHTML = `<option value="">Todas las Etiquetas</option>` +
     tags.map(t => `<option value="${t}">${t}</option>`).join("");
   selTag.value = state.tag;
+}
+
+// ---------- Serie tenue: mismo mes del año anterior ----------
+// null si ese mes queda antes del primer dato cargado (no se inventa una comparación)
+function priorYearYm(ym) {
+  const rg = getDataYmRange();
+  const i = ymToIdx(ym) - 12;
+  return (rg && i >= rg.lo) ? idxToYm(i) : null;
+}
+
+function yoyDataset(label, color, values, baseIdx) {
+  return {
+    type: "line", label, data: values, yoyOf: baseIdx,
+    borderColor: color, backgroundColor: color,
+    borderWidth: 1.6, pointRadius: 2, pointHoverRadius: 4, pointBorderWidth: 0,
+    tension: 0.25, spanGaps: false, order: 0
+  };
+}
+
+const YOY_COLOR_GAS = "rgba(253, 164, 175, 0.75)";   // rosa tenue
+const YOY_COLOR_ING = "rgba(110, 231, 183, 0.75)";   // verde tenue
+
+function chartTipLabel(ctx) {
+  let t = `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}`;
+  if (ctx.dataset.yoyOf !== undefined && ctx.dataset.yoyOf >= 0) {
+    const base = ctx.chart.data.datasets[ctx.dataset.yoyOf];
+    const cur = base ? base.data[ctx.dataIndex] : null;
+    const prev = ctx.parsed.y;
+    if (cur !== null && cur !== undefined && prev) {
+      const pct = ((cur - prev) / Math.abs(prev)) * 100;
+      t += `  (actual ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)`;
+    }
+  }
+  return t;
 }
 
 function compute3PMA(seriesValues) {
@@ -2731,11 +2804,33 @@ function runTab(tab) {
   safeRun(tab, TAB_RENDERERS[tab]);
 }
 
+function updateArsrNote(rows) {
+  const el = document.getElementById("arsrNote");
+  if (!el) return;
+  if (state.currency !== "ARSR") { el.className = "conn-banner"; el.innerHTML = ""; return; }
+  let ars = 0, usd = 0;
+  rows.forEach(r => {
+    if (r.tipo !== "GASTO") return;
+    const v = Math.abs(r.ars);
+    if (r.monedaOrig === "ARS") ars += v; else usd += v;
+  });
+  const tot = ars + usd;
+  const pctArs = tot > 0 ? (ars / tot) * 100 : 100;
+  const baseTxt = state.ipc.baseYm ? `pesos de ${MONTH_SHORT[Number(state.ipc.baseYm.split("-")[1]) - 1]} ${state.ipc.baseYm.split("-")[0]}` : "pesos constantes";
+  el.className = "conn-banner open";
+  const oldRows = rows.filter(r => r.monedaOrig === "ARS" && ymToIdx(r.ym) < ymToIdx(state.ipc.firstYm)).length;
+  el.innerHTML = `<div><strong>ARS reales (${baseTxt}):</strong> el IPC se aplica solo al gasto <strong>originado en pesos</strong> (${pctArs.toFixed(0)}% del gasto del período). ` +
+    `El originado en USD (${(100 - pctArs).toFixed(0)}%) se muestra a su equivalente nominal en ARS, sin ajuste. ` +
+    `IPC publicado hasta ${state.ipc.lastYm}; los meses posteriores se estiman repitiendo esa variación (${(state.ipc.lastRate * 100).toFixed(1)}%).` +
+    (oldRows ? ` ${oldRows} movimientos anteriores a ${state.ipc.firstYm} no tienen IPC y quedan nominales.` : "") + `</div>`;
+}
+
 // Solo se dibuja la pestaña activa; las demás quedan "sucias" y se dibujan al abrirlas.
 function renderAll() {
   const rowsWithPat = getBaseFilteredRows(false, true);
   const pill = document.getElementById("pillCount");
   if (pill) pill.textContent = `${rowsWithPat.length.toLocaleString("es-AR")} registros`;
+  updateArsrNote(rowsWithPat);
   Object.keys(TAB_RENDERERS).forEach(tab => {
     if (tab === state.activeTab) runTab(tab);
     else state.dirtyTabs.add(tab);
@@ -4303,6 +4398,26 @@ function renderEvolutionChart() {
   const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
   const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--border").trim();
 
+  if (state.showYoy) {
+    const prevYms = targetYms.map(priorYearYm);
+    const pm = {};
+    prevYms.forEach(ym => { if (ym) pm[ym] = { ing: 0, gas: 0 }; });
+    allUnfilteredPeriod.forEach(r => {
+      const o = pm[r.ym];
+      if (!o) return;
+      if (r.tipo === "INGRESO") o.ing += amt(r);
+      else if (r.tipo === "GASTO") o.gas += expenseMag(r);
+    });
+    const prevGas = prevYms.map(ym => ym ? pm[ym].gas : null);
+    const prevIng = prevYms.map(ym => ym ? pm[ym].ing : null);
+    if (state.scope === "ALL" || state.scope === "GASTO") {
+      datasets.push(yoyDataset("Gastos año ant.", YOY_COLOR_GAS, prevGas, datasets.findIndex(d => d.label === "Gastos")));
+    }
+    if (state.scope === "ALL" || state.scope === "INGRESO") {
+      datasets.push(yoyDataset("Ingresos año ant.", YOY_COLOR_ING, prevIng, datasets.findIndex(d => d.label === "Ingresos")));
+    }
+  }
+
   if (charts.evo) charts.evo.destroy();
   charts.evo = new Chart(document.getElementById("chartEvo"), {
     data: { labels, datasets },
@@ -4341,7 +4456,7 @@ function renderEvolutionChart() {
       },
       plugins: {
         legend: { labels: { color: textColor } },
-        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
+        tooltip: { callbacks: { label: chartTipLabel } }
       },
       scales: {
         x: { ticks: { color: textColor }, grid: { display: false } },
@@ -4796,6 +4911,10 @@ function renderHierarchyExpenseEvolutionChart() {
     mapGas[ym] = 0;
     mapIng[ym] = 0;
   });
+  targetYms.forEach(ym => {   // meses del año anterior (para la serie tenue)
+    const py = priorYearYm(ym);
+    if (py && !Object.prototype.hasOwnProperty.call(mapGas, py)) { mapGas[py] = 0; mapIng[py] = 0; }
+  });
 
   allRowsBase.forEach(r => {
     if (!matchesOriginCurrency(r)) return;
@@ -4853,6 +4972,16 @@ function renderHierarchyExpenseEvolutionChart() {
   const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
   const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--border").trim();
 
+  if (state.showYoy) {
+    const prevYms = targetYms.map(priorYearYm);
+    if (showGas) {
+      datasets.push(yoyDataset("Gasto año ant.", YOY_COLOR_GAS, prevYms.map(ym => ym ? mapGas[ym] : null), datasets.findIndex(d => d.label === `Gasto (${scopeLabel})`)));
+    }
+    if (showIng) {
+      datasets.push(yoyDataset("Ingreso año ant.", YOY_COLOR_ING, prevYms.map(ym => ym ? mapIng[ym] : null), datasets.findIndex(d => d.label === `Ingreso (${scopeLabel})`)));
+    }
+  }
+
   if (charts.hierEvo) charts.hierEvo.destroy();
   charts.hierEvo = new Chart(document.getElementById("chartHierEvo"), {
     type: "bar",
@@ -4880,7 +5009,7 @@ function renderHierarchyExpenseEvolutionChart() {
       },
       plugins: {
         legend: { labels: { color: textColor } },
-        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
+        tooltip: { callbacks: { label: chartTipLabel } }
       },
       scales: {
         x: { ticks: { color: textColor }, grid: { display: false } },
@@ -5470,11 +5599,12 @@ function downloadBudgetTemplate() {
 }
 
 function downloadIpcTemplate() {
-  const rg = getDataYmRange();
+  // Serie incorporada (INDEC 2020 → último mes) lista para pegar en tu pestaña IPC
+  const b = getIpcBuiltin();
   const lines = ["Periodo,IPC_Mensual"];
-  if (rg) for (let i = rg.lo; i <= rg.hi; i++) lines.push(`${idxToYm(i)},`);
+  if (b) b.periods.forEach(ym => lines.push(`${ym},${(b.rates.get(ym) * 100).toFixed(2)}`));
   else lines.push("2026-01,");
-  downloadText("plantilla_ipc.csv", lines.join("\n"));
+  downloadText("ipc_indec_para_tu_sheet.csv", lines.join("\n"));
 }
 
 function getInsightExpenseRows() {
@@ -5496,6 +5626,7 @@ function renderInsightsTab() {
   safeRun("insights:presupuesto", renderInsBudget);
   safeRun("insights:alertas", renderInsAnomalies);
   safeRun("insights:recurrentes", renderInsRecurring);
+  safeRun("insights:real", renderInsReal);
 }
 
 function insKpi(title, val, sub, cls = "") {
@@ -5766,6 +5897,157 @@ function renderInsRecurring() {
   </tr>`).join("") || emptyRow("No se detectaron gastos recurrentes (se necesitan 3 meses seguidos con monto parecido)");
 }
 
+function ipcLevel(ym) {
+  const f = ipcFactorExact(ym);
+  return f ? 1 / f : null;   // nivel de precios relativo (proporcional al índice); incluye meses estimados
+}
+
+// Períodos a comparar: el filtro global (año anterior si se puede); sin filtro, últimos 12 meses vs. 12 anteriores
+function getRealComparisonSets() {
+  const comp = getComparisonSets();
+  if (comp && (comp.yoy || comp.pop)) {
+    return comp.yoy
+      ? { cur: comp.cur, prev: comp.yoy, label: "mismo período del año anterior" }
+      : { cur: comp.cur, prev: comp.pop, label: comp.popLabel === "mes ant." ? "mes anterior" : "período anterior" };
+  }
+  const rg = getDataYmRange();
+  if (!rg || rg.hi - rg.lo + 1 < 24) return null;
+  const cur = [];
+  for (let i = rg.hi - 11; i <= rg.hi; i++) cur.push(idxToYm(i));
+  return { cur, prev: cur.map(ym => idxToYm(ymToIdx(ym) - 12)), label: "los 12 meses anteriores (sin filtro de período: últimos 12 meses)" };
+}
+
+function renderInsReal() {
+  const kp = document.getElementById("insRealKpis");
+  const tb = document.getElementById("tbodyInsReal");
+  const note = document.getElementById("insRealNote");
+  const pill = document.getElementById("insRealPill");
+  const sub = document.getElementById("insRealSub");
+  const canvas = document.getElementById("chartInsReal");
+  if (charts.insReal) { charts.insReal.destroy(); charts.insReal = null; }
+  const emptyRow = msg => `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">${msg}</td></tr>`;
+
+  if (canvas) canvas.parentElement.style.display = state.ipc.loaded ? "" : "none";
+  if (!state.ipc.loaded) {
+    pill.textContent = "IPC: no disponible";
+    kp.innerHTML = `<div class="ins-empty" style="grid-column:1/-1;"><strong>Falta el IPC.</strong> Se baja solo de INDEC (datos.gob.ar) cuando hay conexión.
+      Si no pudo cargar, creá una pestaña <code>IPC</code> en tu Sheet con <code>Periodo</code> (AAAA-MM) e <code>IPC_Mensual</code> (variación % mensual de INDEC), publicala como CSV y pegá el enlace en “CSV / Sheet” (campo 4).</div>`;
+    tb.innerHTML = ""; note.textContent = "";
+    return;
+  }
+  pill.textContent = `${ipcSourceLabel()} · publicado hasta ${state.ipc.lastYm}`;
+
+  const rowsA = getInsightExpenseRows().filter(r => r.monedaOrig === "ARS");
+  drawInsRealChart(rowsA, canvas);   // el gráfico no depende de tener un período de comparación
+  const sets = getRealComparisonSets();
+  if (!sets) {
+    kp.innerHTML = `<div class="ins-empty" style="grid-column:1/-1;">No hay un período anterior completo para comparar. Elegí un Año o Mes del filtro global que tenga su equivalente del año anterior con datos, o cargá al menos 24 meses de historia (sin filtro se comparan los últimos 12 meses contra los 12 anteriores).</div>`;
+    tb.innerHTML = emptyRow("Sin período de comparación");
+    return;
+  }
+
+  // Solo meses con IPC publicado en AMBOS períodos (comparación pareada, mes contra mes)
+  const pairs = [];
+  let skipped = 0;
+  sets.cur.forEach((ym, i) => {
+    const lc = ipcLevel(ym), lp = ipcLevel(sets.prev[i]);
+    if (lc && lp) pairs.push({ cur: ym, prev: sets.prev[i], lc, lp }); else skipped++;
+  });
+  if (!pairs.length) {
+    kp.innerHTML = `<div class="ins-empty" style="grid-column:1/-1;">Los meses seleccionados son anteriores al primer dato de IPC (${state.ipc.firstYm}).</div>`;
+    tb.innerHTML = emptyRow("Sin IPC para el período");
+    return;
+  }
+  const estimatedN = pairs.filter(p => p.cur > state.ipc.lastYm || p.prev > state.ipc.lastYm).length;
+  const curSet = new Set(pairs.map(p => p.cur)), prevSet = new Set(pairs.map(p => p.prev));
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const inflation = mean(pairs.map(p => p.lc)) / mean(pairs.map(p => p.lp)) - 1;
+
+  const curBy = {}, prevBy = {};
+  let nomCur = 0, nomPrev = 0;
+  rowsA.forEach(r => {
+    const v = -r.ars;
+    if (curSet.has(r.ym)) { curBy[r.macro] = (curBy[r.macro] || 0) + v; nomCur += v; }
+    else if (prevSet.has(r.ym)) { prevBy[r.macro] = (prevBy[r.macro] || 0) + v; nomPrev += v; }
+  });
+  const nomChg = nomPrev > 0 ? nomCur / nomPrev - 1 : null;
+  const realChg = nomChg === null ? null : (1 + nomChg) / (1 + inflation) - 1;
+  const pc = x => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
+  const A = v => fmtMoney(v, "ARS");
+
+  sub.textContent = `Solo gastos originados en pesos · ${pairs.length} ${pairs.length === 1 ? "mes" : "meses"} vs. ${sets.label}`;
+  kp.innerHTML =
+    insKpi("GASTO EN PESOS (NOMINAL)", A(nomCur), nomChg === null ? "Sin base de comparación" : `${pc(nomChg)} vs ${A(nomPrev)}`) +
+    insKpi("INFLACIÓN DEL PERÍODO", pc(inflation), "IPC nivel general (promedio del período)") +
+    insKpi("INCREMENTO REAL DEL GASTO", realChg === null ? "—" : pc(realChg),
+      realChg === null ? "" : (realChg > 0.05 ? "Sube por encima de la inflación" : (realChg < -0.05 ? "Baja en términos reales" : "En línea con la inflación")),
+      realChg === null ? "" : (realChg > 0.05 ? "neg" : (realChg < -0.05 ? "pos" : "")));
+
+  const macros = [...new Set([...Object.keys(curBy), ...Object.keys(prevBy)])]
+    .filter(mc => (curBy[mc] || 0) > 0 || (prevBy[mc] || 0) > 0)
+    .sort((a, b) => (curBy[b] || 0) - (curBy[a] || 0)).slice(0, 10);
+  tb.innerHTML = macros.map(mc => {
+    const c = curBy[mc] || 0, pv = prevBy[mc] || 0;
+    if (pv <= 0) return `<tr><td>${escapeHtmlCF_(mc)}</td><td class="num">${A(c)}</td><td class="num">${A(pv)}</td><td class="num">—</td><td class="num">${pc(inflation)}</td><td class="num">—</td><td><span class="chip chip-mute">Sin base</span></td></tr>`;
+    const nc = c / pv - 1, rc = (1 + nc) / (1 + inflation) - 1;
+    const chip = rc > 0.05 ? `<span class="chip chip-bad">Sube sobre inflación</span>` : (rc < -0.05 ? `<span class="chip chip-ok">Baja en real</span>` : `<span class="chip chip-warn">En línea</span>`);
+    return `<tr><td>${escapeHtmlCF_(mc)}</td><td class="num">${A(c)}</td><td class="num">${A(pv)}</td><td class="num">${pc(nc)}</td><td class="num">${pc(inflation)}</td><td class="num"><strong>${pc(rc)}</strong></td><td>${chip}</td></tr>`;
+  }).join("") || emptyRow("Sin gastos en pesos en el período");
+
+  note.textContent = `Variación real = (1 + var. nominal) ÷ (1 + inflación) − 1. Lectura: más de ±5% se marca como sube/baja en real.` +
+    (skipped ? ` ${skipped === 1 ? "Se excluyó 1 mes" : `Se excluyeron ${skipped} meses`} anteriores al primer dato de IPC.` : "") +
+    (estimatedN ? ` ${estimatedN === 1 ? "1 mes usa" : `${estimatedN} meses usan`} IPC estimado (se repite la variación de ${(state.ipc.lastRate * 100).toFixed(1)}% del último dato publicado, ${state.ipc.lastYm}).` : "") +
+    ` No incluye gastos originados en USD.`;
+}
+
+function drawInsRealChart(rowsA, canvas) {
+  // Evolución mensual: nominal vs. real (últimos 18 meses con datos)
+  const rg = getDataYmRange();
+  if (rg && canvas) {
+    const from = Math.max(rg.lo, rg.hi - 17);
+    const labels = [], nominal = [], real = [];
+    const byYm = {};
+    rowsA.forEach(r => { byYm[r.ym] = (byYm[r.ym] || 0) + (-r.ars); });
+    for (let i = from; i <= rg.hi; i++) {
+      const ym = idxToYm(i);
+      const [y, m] = ym.split("-").map(Number);
+      labels.push(`${MONTH_SHORT[m - 1]} ${String(y).slice(2)}`);
+      const v = byYm[ym] || 0;
+      nominal.push(v);
+      const f = ipcFactorExact(ym);
+      real.push(f ? v * f : null);
+    }
+    const css = getComputedStyle(document.documentElement);
+    const textColor = css.getPropertyValue("--text-muted").trim() || "#94a3b8";
+    const gridColor = css.getPropertyValue("--border").trim() || "#25304d";
+    const [by, bm] = state.ipc.baseYm.split("-").map(Number);
+    charts.insReal = new Chart(canvas, {
+      type: "line",
+      data: { labels, datasets: [
+        { label: "Nominal", data: nominal, borderColor: "#94a3b8", backgroundColor: "#94a3b8", borderDash: [5, 4], tension: 0.25, pointRadius: 2 },
+        { label: `Real (pesos de ${MONTH_SHORT[bm - 1]} ${by})`, data: real, borderColor: "#3b82f6", backgroundColor: "#3b82f6", tension: 0.25, pointRadius: 2, spanGaps: false }
+      ] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: textColor } }, tooltip: { callbacks: { label: t => `${t.dataset.label}: ${fmtMoney(t.parsed.y, "ARS")}` } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: textColor } },
+          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => "$" + fmtCompactNum(v) } }
+        }
+      }
+    });
+  }
+}
+
+function fmtCompactNum(v) {
+  const a = Math.abs(v);
+  if (a >= 1e9) return (v / 1e9).toFixed(1).replace(".", ",") + " mil M";
+  if (a >= 1e6) return (v / 1e6).toFixed(1).replace(".", ",") + " M";
+  if (a >= 1e3) return (v / 1e3).toFixed(0) + " k";
+  return String(Math.round(v));
+}
+
 function shortText(t, n) { return t.length > n ? t.slice(0, n - 1) + "…" : t; }
 
 // ==================== CAPA DE DATOS: caché local, reintentos y fuentes ====================
@@ -5797,11 +6079,13 @@ function fmtTs(ts) {
   return new Date(ts).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-async function fetchTextRetry(url, label) {
+async function fetchTextRetry(url, label, opts = {}) {
+  const timeoutMs = opts.timeout || FETCH_TIMEOUT_MS;
+  const retries = opts.retries !== undefined ? opts.retries : FETCH_RETRIES;
   let lastErr = null;
-  for (let attempt = 0; attempt <= FETCH_RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       const sep = url.includes("?") ? "&" : "?";
       const res = await fetch(`${url}${sep}_ts=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
@@ -5820,8 +6104,8 @@ async function fetchTextRetry(url, label) {
       return text;
     } catch (err) {
       clearTimeout(timer);
-      lastErr = err.name === "AbortError" ? new Error(`sin respuesta en ${FETCH_TIMEOUT_MS / 1000}s`) : err;
-      if (err.fatal || attempt === FETCH_RETRIES) break;
+      lastErr = err.name === "AbortError" ? new Error(`sin respuesta en ${timeoutMs / 1000}s`) : err;
+      if (err.fatal || attempt === retries) break;
       await new Promise(r => setTimeout(r, 700 * Math.pow(2, attempt)));
     }
   }
@@ -5864,11 +6148,14 @@ function parseIpcCsv(text) {
   const m = parseCSV(text);
   if (!m || m.length < 3) return { loaded: false };
   const h = m[0].map(normHeader);
-  const iP = h.findIndex(x => /period|mes|fecha/.test(x));
-  let iV = h.findIndex(x => /indice|index/.test(x));
-  const isLevel = iV !== -1;
-  if (iV === -1) iV = h.findIndex(x => /ipc|inflacion|variacion|mensual/.test(x));
-  if (iP === -1 || iV === -1) return { loaded: false };
+  // Columna de período: "Periodo", "Mes", "Fecha" o "indice_tiempo" (API de datos.gob.ar)
+  const iP = h.findIndex(x => /period|^mes|fecha|tiempo|date/.test(x));
+  if (iP === -1) return { loaded: false };
+  const others = h.map((x, i) => i).filter(i => i !== iP);
+  let iV = others.find(i => h[i] === "ipc_mensual");   // columna esperada en tu hoja
+  if (iV === undefined) iV = others.find(i => /indice|index|nivel|ipc|inflacion|variacion|mensual/.test(h[i]));
+  if (iV === undefined) iV = others[0];
+  if (iV === undefined) return { loaded: false };
 
   const pts = new Map();
   for (let r = 1; r < m.length; r++) {
@@ -5880,45 +6167,67 @@ function parseIpcCsv(text) {
   const periods = [...pts.keys()].sort();
   if (periods.length < 2) return { loaded: false };
 
-  // Índice de nivel (base 100 en el primer período)
-  const idx = new Map();
-  let warn = "";
+  // ¿Nivel de índice (ej. 8450,3) o variación % mensual (ej. 3,4)?
+  const vals = periods.map(per => pts.get(per)).sort((a, b) => a - b);
+  const median = vals[Math.floor(vals.length / 2)];
+  const isLevel = /indice|index|nivel/.test(h[iV]) || median > 50;
+
+  // Se guarda como tasa mensual (fracción) de cada mes respecto del anterior
+  const rates = new Map();
   if (isLevel) {
-    periods.forEach(per => idx.set(per, pts.get(per)));
-  } else {
-    idx.set(periods[0], 100);
     for (let i = 1; i < periods.length; i++) {
-      const prev = periods[i - 1], cur = periods[i];
-      if (ymToIdx(cur) - ymToIdx(prev) !== 1) {
-        warn = `IPC con hueco entre ${prev} y ${cur}: se usa solo hasta ${prev}`;
-        break;
-      }
-      idx.set(cur, idx.get(prev) * (1 + pts.get(cur) / 100));
+      const a = pts.get(periods[i - 1]), b = pts.get(periods[i]);
+      if (ymToIdx(periods[i]) - ymToIdx(periods[i - 1]) === 1 && a > 0 && b > 0) rates.set(periods[i], b / a - 1);
     }
+  } else {
+    // Si todos los valores son < 0,25 en promedio, se cargaron como fracción (0,0217) y no como % (2,17)
+    const absMed = vals.map(Math.abs).sort((x, y) => x - y)[Math.floor(vals.length / 2)];
+    const scale = absMed < 0.25 ? 1 : 1 / 100;
+    periods.forEach(per => rates.set(per, pts.get(per) * scale));
   }
-  const usable = [...idx.keys()].sort();
-  const lastYm = usable[usable.length - 1];
+  return { loaded: rates.size >= 1, periods, rates, isLevel, startYm: periods[0], lastYm: periods[periods.length - 1] };
+}
+
+// Une varias series (la última pisa a las anteriores en los meses en común) y arma el factor de deflación.
+// Usa el último tramo continuo: si falta un mes en el medio, se descarta lo anterior al hueco.
+function buildIpc(parts) {
+  const rates = new Map();
+  const periodSet = new Set();
+  parts.forEach(d => {
+    if (!d || !d.loaded) return;
+    d.periods.forEach(p => periodSet.add(p));
+    d.rates.forEach((v, k) => rates.set(k, v));
+  });
+  const periods = [...periodSet].sort();
+  if (periods.length < 2) return { loaded: false };
+  let start = periods.length - 1;
+  while (start > 0 && ymToIdx(periods[start]) - ymToIdx(periods[start - 1]) === 1 && rates.has(periods[start])) start--;
+  const seg = periods.slice(start);
+  if (seg.length < 2) return { loaded: false };
+  const warn = start > 0 ? `IPC con hueco: se usa desde ${seg[0]} (faltan meses antes)` : "";
+  const idx = new Map();
+  idx.set(seg[0], 100);
+  for (let i = 1; i < seg.length; i++) idx.set(seg[i], idx.get(seg[i - 1]) * (1 + rates.get(seg[i])));
+  const lastYm = seg[seg.length - 1];
   const idxLast = idx.get(lastYm);
   const factorByYm = new Map();
-  usable.forEach(per => {
-    const v = idx.get(per);
-    if (v > 0) factorByYm.set(per, idxLast / v);
-  });
-  return { loaded: factorByYm.size >= 2, factorByYm, baseYm: lastYm, firstYm: usable[0], lastYm, warn };
+  seg.forEach(per => factorByYm.set(per, idxLast / idx.get(per)));
+  return { loaded: true, factorByYm, baseYm: lastYm, firstYm: seg[0], lastYm, lastRate: rates.get(lastYm) || 0, warn };
 }
 
 const SOURCE_PARSERS = {
   mov:    { label: "Movimientos", parse: t => mapCsvRows(parseCSV(t)), valid: d => !!(d && d.rows && d.rows.length > 0) },
   saldos: { label: "SALDOS",      parse: t => parseSaldosMatrix(parseCSV(t)), valid: d => !!(d && d.loaded) },
   budget: { label: "Presupuesto", parse: parseBudgetCsv, valid: d => !!(d && d.loaded) },
-  ipc:    { label: "IPC",         parse: parseIpcCsv, valid: d => !!(d && d.loaded) }
+  ipcSheet: { label: "IPC (tu hoja)", parse: parseIpcCsv, valid: d => !!(d && d.loaded) },
+  ipcApi:   { label: "IPC (INDEC)",  parse: parseIpcCsv, valid: d => !!(d && d.loaded) }
 };
 
-async function loadSource(name, url) {
+async function loadSource(name, url, opts) {
   const P = SOURCE_PARSERS[name];
   if (!url) return { status: "none", data: null };
   try {
-    const text = await fetchTextRetry(url, P.label);
+    const text = await fetchTextRetry(url, P.label, opts);
     const data = P.parse(text);
     if (!P.valid(data)) throw new Error(`${P.label}: el CSV no tiene datos válidos (revisá columnas y formato)`);
     cacheSave(name, text);
@@ -5933,6 +6242,73 @@ async function loadSource(name, url) {
     }
     return { status: "error", data: null, error: err.message };
   }
+}
+
+function ipcUrlFromGid(gid) {
+  const g = String(gid || "").trim().replace(/^gid=/i, "");
+  if (!/^\d+$/.test(g)) return "";
+  return DEFAULT_CSV_URL.replace(/gid=\d+/, `gid=${g}`);
+}
+
+let _ipcBuiltinCache = null;
+function getIpcBuiltin() {
+  if (!IPC_BUILTIN_ENABLED) return null;
+  if (_ipcBuiltinCache) return _ipcBuiltinCache;
+  const rates = new Map();
+  const periods = [];
+  IPC_BUILTIN_RAW.split(",").forEach(tok => {
+    const [ym, v] = tok.split(":");
+    const n = parseFloat(v);
+    if (/^\d{4}-\d{2}$/.test(ym) && isFinite(n)) { periods.push(ym); rates.set(ym, n / 100); }
+  });
+  _ipcBuiltinCache = { loaded: periods.length > 1, periods, rates, builtin: true, startYm: periods[0], lastYm: periods[periods.length - 1] };
+  return _ipcBuiltinCache;
+}
+
+const IPC_OPTS = { timeout: 8000, retries: 1 };   // el IPC nunca debe demorar al resto del dashboard
+
+async function loadIpcSources(customUrl, autoUrl) {
+  const builtin = getIpcBuiltin();
+  if (!customUrl && !autoUrl && !builtin) return { status: "none", data: null, detail: { sheet: "none", api: "none" } };
+  // 1) Tu hoja de Google Sheets (fuente principal)
+  const sh = customUrl ? await loadSource("ipcSheet", customUrl, IPC_OPTS) : { status: "none", data: null };
+  // 2) INDEC: solo si la hoja no está configurada / no cargó (modo "fallback"), o siempre (modo "merge")
+  const useApi = autoUrl && IPC_AUTO_MODE !== "off" && (IPC_AUTO_MODE === "merge" || !sh.data);
+  const api = useApi ? await loadSource("ipcApi", autoUrl, IPC_OPTS) : { status: "none", data: null };
+  // 3) Serie incorporada como base; INDEC la pisa; tu hoja pisa a ambas
+  const parts = { sheet: sh.data || null, api: api.data || null };
+  const data = buildIpc([builtin, parts.api, parts.sheet]);
+  const detail = { sheet: sh.status, api: api.status, sheetErr: sh.error || "", apiErr: api.error || "" };
+  let status = "error";
+  if (data && data.loaded) {
+    if (sh.status === "live" || api.status === "live") status = "live";
+    else if (sh.status === "cache" || api.status === "cache") status = "cache";
+    else status = "builtin";
+  }
+  const ts = Math.max(sh.ts || 0, api.ts || 0) || null;
+  const error = [sh.error, api.error].filter(Boolean).join(" · ");
+  return { status, data: (data && data.loaded) ? data : null, ts, error, detail, parts };
+}
+
+// Factor de deflación a pesos del último mes con IPC publicado.
+// Meses posteriores al último dato: se repite la variación mensual del último dato publicado (hasta IPC_MAX_EXTRAPOLATE_MONTHS).
+function ipcFactorExact(ym) {
+  const ipc = state.ipc;
+  if (!ipc || !ipc.loaded) return null;
+  const f = ipc.factorByYm.get(ym);
+  if (f) return f;
+  const d = ymToIdx(ym) - ymToIdx(ipc.lastYm);
+  if (d > 0) return Math.pow(1 + (ipc.lastRate || 0), -Math.min(d, IPC_MAX_EXTRAPOLATE_MONTHS));
+  return null;   // anterior al primer mes con IPC
+}
+
+function ipcSourceLabel() {
+  const d = state.ipcDetail;
+  if (!d) return "IPC";
+  const names = [];
+  if (d.sheet === "live" || d.sheet === "cache" || d.sheet === "file") names.push("hoja");
+  if (d.api === "live" || d.api === "cache") names.push("INDEC");
+  return names.length ? `IPC ${names.join("+")}` : "IPC incorporado";
 }
 
 function setIpc(data) {
@@ -5956,13 +6332,15 @@ function applySource(name, res) {
   } else if (name === "budget") {
     state.budget = res.data || { loaded: false, items: [] };
   } else if (name === "ipc") {
+    state.ipcDetail = res.detail || null;
+    state.ipcParts = res.parts || { sheet: null, api: null };
     setIpc(res.data);
   }
 }
 
 function bootFromCache() {
   let hasMov = false;
-  ["mov", "saldos", "budget", "ipc"].forEach(name => {
+  ["mov", "saldos", "budget"].forEach(name => {
     const c = cacheLoad(name);
     if (!c) return;
     try {
@@ -5973,6 +6351,22 @@ function bootFromCache() {
       }
     } catch (_) { /* ignorar caché corrupta */ }
   });
+  // IPC: se rearma con lo último que se bajó de INDEC y/o de tu hoja
+  const parts = { sheet: null, api: null };
+  const detail = { sheet: "none", api: "none" };
+  let ts = 0;
+  [["sheet", "ipcSheet"], ["api", "ipcApi"]].forEach(([k, name]) => {
+    const c = cacheLoad(name);
+    if (!c) return;
+    try {
+      const d = SOURCE_PARSERS[name].parse(c.text);
+      if (SOURCE_PARSERS[name].valid(d)) { parts[k] = d; detail[k] = "cache"; ts = Math.max(ts, c.ts || 0); }
+    } catch (_) { /* ignorar */ }
+  });
+  const ipcData = buildIpc([getIpcBuiltin(), parts.api, parts.sheet]);
+  if (ipcData.loaded) {
+    applySource("ipc", { status: (parts.sheet || parts.api) ? "cache" : "builtin", data: ipcData, ts, parts, detail });
+  }
   return hasMov;
 }
 
@@ -6017,7 +6411,12 @@ function renderConnStatus() {
     else if (st.status === "error") parts.push(`${lbl} ✕`);
   };
   opt(s.budget, "Presupuesto");
-  opt(s.ipc, "IPC");
+  if (state.ipc.loaded) {
+    const stTxt = s.ipc.status === "cache" ? "(caché)" : (s.ipc.status === "builtin" ? "" : "OK");
+    parts.push(`${ipcSourceLabel()}${stTxt ? " " + stTxt : ""} · hasta ${state.ipc.lastYm}`);
+  } else if (s.ipc.status === "error") {
+    parts.push("IPC ✕");
+  }
   if (state.tcErrors.length > 0) parts.push(`⚠️ ${state.tcErrors.length} sin TC`);
 
   if (t) t.textContent = state.loading ? `Sincronizando… • ${parts.join(" • ")}` : parts.join(" • ");
@@ -6049,7 +6448,26 @@ function renderConnBanner() {
     msgs.push(`SALDOS desde caché del ${fmtTs(s.saldos.ts)}${s.saldos.error ? ` (${escapeHtmlCF_(s.saldos.error)})` : ""}.`);
   }
   if (s.budget.status === "error") msgs.push(`Presupuesto no cargó (${escapeHtmlCF_(s.budget.error)}).`);
-  if (s.ipc.status === "error") msgs.push(`IPC no cargó (${escapeHtmlCF_(s.ipc.error)}): “ARS reales” no disponible.`);
+  const dIpc = state.ipcDetail;
+  if (dIpc) {
+    const fallbackName = (dIpc.api === "live" || dIpc.api === "cache") ? "la serie de INDEC" : `el IPC incorporado (hasta ${state.ipc.lastYm})`;
+    if (dIpc.sheet === "error") {
+      msgs.push(`Tu hoja IPC no cargó (${escapeHtmlCF_(dIpc.sheetErr)}): se usa ${fallbackName}.`);
+    }
+    if (dIpc.api === "error" && dIpc.sheet !== "live" && dIpc.sheet !== "cache" && dIpc.sheet !== "file") {
+      msgs.push(`La serie de INDEC tampoco cargó (${escapeHtmlCF_(dIpc.apiErr)}).`);
+    }
+    if (!state.ipc.loaded && s.ipc.status === "error") {
+      msgs.push(`IPC no cargó (${[dIpc.sheetErr, dIpc.apiErr].filter(Boolean).map(escapeHtmlCF_).join(" · ")}): “ARS reales” no disponible. Conectá tu pestaña IPC en “CSV / Sheet” (campo 4).`);
+    }
+  }
+  if (state.ipc.loaded) {
+    const now = new Date();
+    const lag = (now.getFullYear() * 12 + now.getMonth()) - ymToIdx(state.ipc.lastYm);
+    if (lag > 2) {
+      msgs.push(`IPC desactualizado: último dato ${state.ipc.lastYm}. Los meses siguientes se estiman repitiendo su variación (${(state.ipc.lastRate * 100).toFixed(1)}%); cargá los meses faltantes en tu pestaña IPC (o conectala en “CSV / Sheet”, campo 4).`);
+    }
+  }
   if (state.chartMissing) { msgs.push("No se pudo cargar <strong>Chart.js</strong> (CDN bloqueado o sin internet): los gráficos no se muestran, el resto funciona."); if (!level) level = "err"; }
   if (state.ipc.loaded && state.ipc.warn) msgs.push(escapeHtmlCF_(state.ipc.warn));
 
@@ -6060,32 +6478,36 @@ function renderConnBanner() {
   el.innerHTML = `<div>${msgs.join("<br>")}</div><div class="cb-actions">${demoBtn}<button type="button" class="primary" data-act="retry">Reintentar</button></div>`;
 }
 
-async function loadFromUrl(url, saldosUrl, budgetUrl, ipcUrl) {
+async function loadFromUrl(url, saldosUrl, budgetUrl, ipcUrl, ipcAutoUrl) {
   if (state.loading) return;
   state.loading = true;
   renderConnStatus();
+  const ipcPromise = loadIpcSources(ipcUrl, ipcAutoUrl);   // en paralelo, sin frenar al resto
   try {
-    const [mov, sal, bud, ipc] = await Promise.all([
+    const [mov, sal, bud] = await Promise.all([
       loadSource("mov", url),
       loadSource("saldos", saldosUrl),
-      loadSource("budget", budgetUrl),
-      loadSource("ipc", ipcUrl)
+      loadSource("budget", budgetUrl)
     ]);
     applySource("mov", mov);
     applySource("saldos", sal);
     applySource("budget", bud);
-    applySource("ipc", ipc);
     state.isLive = mov.status === "live";
   } finally {
     state.loading = false;
   }
-  if (state.pendingCurrency === "ARSR" && state.ipc.loaded) {
-    state.currency = "ARSR";
-    state.pendingCurrency = "";
-  }
+  resolvePendingCurrency();
   syncCurrencyButtons();
   renderTcErrorBanner();
   populateGlobalSelectors();
+  renderAll();
+  renderConnStatus();
+
+  // El IPC llega aparte: si falla o tarda, el dashboard ya está usable (con la última serie guardada)
+  const ipcRes = await ipcPromise;
+  if (ipcRes.status !== "none" || !state.ipc.loaded) applySource("ipc", ipcRes);
+  resolvePendingCurrency();
+  syncCurrencyButtons();
   renderAll();
   renderConnStatus();
 }
@@ -6443,6 +6865,24 @@ document.addEventListener("DOMContentLoaded", () => {
       b.textContent = state.show3pma ? "3PMA: ON" : "3PMA: OFF";
     });
   };
+  const syncYoyButtons = () => {
+    ["btnToggleYoyEvo", "btnToggleYoyHier"].forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.classList.toggle("active", state.showYoy);
+      b.textContent = state.showYoy ? "Año ant.: ON" : "Año ant.: OFF";
+    });
+  };
+  document.getElementById("btnToggleYoyEvo").addEventListener("click", () => {
+    state.showYoy = !state.showYoy;
+    syncYoyButtons();
+    renderEvolutionChart();
+  });
+  document.getElementById("btnToggleYoyHier").addEventListener("click", () => {
+    state.showYoy = !state.showYoy;
+    syncYoyButtons();
+    renderHierarchyExpenseEvolutionChart();
+  });
   document.getElementById("btnToggle3pmaEvo").addEventListener("click", () => {
     state.show3pma = !state.show3pma;
     sync3pmaButtons();
@@ -6597,9 +7037,13 @@ document.addEventListener("DOMContentLoaded", () => {
     mov: savedOr(STORAGE_URL_KEY, DEFAULT_CSV_URL),
     saldos: savedOr(STORAGE_SALDOS_URL_KEY, DEFAULT_SALDOS_CSV_URL),
     budget: savedOr(STORAGE_BUDGET_URL_KEY, DEFAULT_BUDGET_CSV_URL),
-    ipc: savedOr(STORAGE_IPC_URL_KEY, DEFAULT_IPC_CSV_URL)
+    ipcCustom: savedOr(STORAGE_IPC_URL_KEY, DEFAULT_IPC_CSV_URL || ipcUrlFromGid(DEFAULT_IPC_GID)),
+    ipcAuto: IPC_AUTO_MODE !== "off" ? DEFAULT_IPC_AUTO_URL : ""
   });
-  const syncNow = () => { const u = getUrls(); return loadFromUrl(u.mov, u.saldos, u.budget, u.ipc); };
+  const syncNow = () => {
+    const u = getUrls();
+    return loadFromUrl(u.mov, u.saldos, u.budget, u.ipcCustom, u.ipcAuto);
+  };
   const afterDataChange = () => {
     resolvePendingCurrency();
     syncCurrencyButtons();
@@ -6614,7 +7058,7 @@ document.addEventListener("DOMContentLoaded", () => {
     inputUrl.value = u.mov;
     inputSaldosUrl.value = u.saldos;
     inputBudgetUrl.value = u.budget;
-    inputIpcUrl.value = u.ipc;
+    inputIpcUrl.value = u.ipcCustom;
     modal.classList.add("open");
   });
   $id("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
@@ -6624,7 +7068,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (inputUrl.value.trim()) setOrDel(STORAGE_URL_KEY, inputUrl.value.trim());
     if (inputSaldosUrl.value.trim()) setOrDel(STORAGE_SALDOS_URL_KEY, inputSaldosUrl.value.trim());
     setOrDel(STORAGE_BUDGET_URL_KEY, inputBudgetUrl.value.trim());
-    setOrDel(STORAGE_IPC_URL_KEY, inputIpcUrl.value.trim());
+    setOrDel(STORAGE_IPC_URL_KEY, ipcUrlFromGid(inputIpcUrl.value) || inputIpcUrl.value.trim());
     modal.classList.remove("open");
     syncNow();
   });
@@ -6643,10 +7087,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const reader = new FileReader();
       reader.onload = ev => {
         try {
-          const P = SOURCE_PARSERS[name];
+          const P = SOURCE_PARSERS[name === "ipc" ? "ipcSheet" : name];
           const data = P.parse(String(ev.target.result || ""));
           if (!P.valid(data)) throw new Error("el archivo no tiene datos válidos (revisá columnas y formato)");
-          applySource(name, { status: "file", data, ts: Date.now() });
+          if (name === "ipc") {
+            const parts = { sheet: data, api: state.ipcParts ? state.ipcParts.api : null };
+            const merged = buildIpc([getIpcBuiltin(), parts.api, parts.sheet]);
+            if (!merged.loaded) throw new Error("no se pudo armar la serie de IPC (revisá que los meses sean consecutivos)");
+            applySource("ipc", { status: "file", data: merged, ts: Date.now(), parts, detail: { sheet: "file", api: (state.ipcDetail && state.ipcDetail.api) || "none" } });
+          } else {
+            applySource(name, { status: "file", data, ts: Date.now() });
+          }
           if (name === "mov") state.isLive = false;
           modal.classList.remove("open");
         } catch (err) {
