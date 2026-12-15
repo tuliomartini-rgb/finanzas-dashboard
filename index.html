@@ -614,13 +614,19 @@
     .cf-roles-table { width: 100%; font-size: 12.5px; border-collapse: collapse; }
     .cf-roles-table th, .cf-roles-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; }
     .cf-roles-table select { padding: 3px 6px; font-size: 12px; }
-    .cfs-3col th:first-child, .cfs-3col td:first-child { min-width: 340px; }
+    .cfs-3col th:first-child, .cfs-3col td:first-child { min-width: 380px; }
+    .cfs-table td.cfs-toggle { cursor: pointer; }
+    .cfs-table td.cfs-toggle:hover { background: var(--primary-soft); }
+    .cfs-caret { display: inline-block; width: 14px; color: var(--text-muted); }
+    .cfs-table td.cfs-b { font-weight: 800; }
+    .cfs-table tr.cfs-typerow td { border-top: 1px solid var(--border); }
+    .cf-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; margin-top: 6px; font-size: 13px; }
+    .cf-action-warn { border-left-color: var(--red); background: var(--red-soft); }
+    .cf-action-info { border-left-color: var(--primary); background: var(--primary-soft); }
+    .cf-action-ok { border-left-color: var(--green); background: var(--green-soft); }
     .cfs-3col th:not(:first-child), .cfs-3col td:not(:first-child) { min-width: 130px; }
     .cfs-table tr.cfs-memo td { font-style: italic; }
-    .cf-alloc-bar { display: flex; height: 28px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--bg-input); }
-    .cf-alloc-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; }
-    .cf-alloc-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 12px; }
-    .cf-alloc-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+
   </style>
 </head>
 <body>
@@ -1019,7 +1025,7 @@
       <div class="cf-header">
         <div>
           <h2 style="margin:0; font-size:17px;">2. Flujo de Caja del Período</h2>
-          <div class="hint" id="cf-subtitulo">Entradas, salidas, ahorro y reserva del período seleccionado (filtros globales de Año / Mes)</div>
+          <div class="hint" id="cf-subtitulo">Cómo cada tipo de transacción suma o resta de tu caja en el período seleccionado (filtros globales de Año / Mes)</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
           <button type="button" id="btnCfCuentas" style="font-size:12px; padding:5px 10px;">⚙ Cuentas de caja</button>
@@ -1031,12 +1037,12 @@
       <div class="cf-kpis" id="cf-kpis"></div>
 
       <div class="cf-box" style="margin-bottom:14px;">
-        <div class="cf-box-title"><span>¿A dónde fue lo que entró?</span><span class="hint" id="cfAllocHint"></span></div>
-        <div id="cf-alloc"></div>
+        <div class="cf-box-title"><span>Qué revisar ahora</span><span class="hint">Cada punto lleva al detalle para corregirlo</span></div>
+        <div id="cf-actions"></div>
       </div>
 
       <div class="cf-box" style="margin-bottom:14px;">
-        <div class="cf-box-title"><span id="cfStmtTitle">Estado de flujo de caja · ARS | USD | Total en USD</span><span class="hint">Clic en un importe para ver los movimientos que lo componen</span></div>
+        <div class="cf-box-title"><span id="cfStmtTitle">Qué mueve tu caja · por tipo de transacción</span><span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span class="hint">▸ abre cada tipo · clic en un importe para ver los movimientos</span><button type="button" id="btnCfExpandAll" style="font-size:12px; padding:3px 9px;">Abrir todo</button><button type="button" id="btnCfCollapseAll" style="font-size:12px; padding:3px 9px;">Cerrar todo</button></span></div>
         <div id="cf-statement" class="cfs-wrap"></div>
       </div>
 
@@ -1047,7 +1053,7 @@
         <div id="cf-by-account" class="cfs-wrap" style="margin-top:10px;"></div>
       </details>
 
-      <div class="cf-box" style="margin-top: 14px;">
+      <div class="cf-box" id="cf-audit-box" style="margin-top: 14px;">
         <div class="cf-box-title">
           <span>Auditoría Cronológica de Transferencias (Detección de Espejos y Huérfanas)</span>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
@@ -1702,6 +1708,8 @@ let state = {
   ipcDetail: null,
   ipcParts: { sheet: null, api: null },
   excludedInfo: [],
+  skippedRows: [],
+  skippedCount: {},
   loading: false,
   macroView: "BARS",
   dirtyTabs: new Set(),
@@ -1755,6 +1763,7 @@ let state = {
   stmtExcludePagos: true,
   cfRoles: (function () { try { return JSON.parse(localStorage.getItem("finanzas_cf_roles_v1") || "{}") || {}; } catch (e) { return {}; } })(),
   cfDetail: null,
+  cfOpen: { TRANSFERENCIA: true },
   stmtCat: "",
   stmtTag: "",
   stmtSearch: "",
@@ -2184,7 +2193,7 @@ function normalizeTipo(rawTipo) {
 }
 
 function mapCsvRows(matrix) {
-  if (!matrix || matrix.length < 2) return { rows: [], tcErrors: [], excludedInfo: [] };
+  if (!matrix || matrix.length < 2) return { rows: [], tcErrors: [], excludedInfo: [], skipped: [], skippedCount: {} };
   const headers = matrix[0].map(normHeader);
   const idx = (candidates) => {
     for (const c of candidates) {
@@ -2214,6 +2223,8 @@ function mapCsvRows(matrix) {
 
   const out = [];
   const tcErrors = [];
+  const skipped = [];
+  const skippedCount = {};
 
   // Para verificar a ojo que se excluyeron las filas correctas (el número de fila cambia si se insertan/borran filas en la hoja)
   const excludedInfo = EXCLUDED_SHEET_ROWS.map(n => {
@@ -2234,10 +2245,22 @@ function mapCsvRows(matrix) {
     if (!row || !row.length) continue;
     if (EXCLUDE_ROWS_SCOPE === "all" && EXCLUDED_SHEET_ROWS.includes(r + 1)) continue;
     const d = parseDateISO(row[iFecha]);
-    if (!d) continue;
+    const noteSkipped = (motivo) => {
+      // Solo filas con contenido real (importe o descripción): las vacías no cuentan
+      const imp = iImporte !== -1 ? parseNum(row[iImporte]) : 0;
+      const desc = String(row[iDesc] ?? "").trim();
+      if (imp === 0 && !desc) return;
+      if (skipped.length < 500) skipped.push({
+        fila: r + 1, motivo,
+        tipo: String(row[iTipo] ?? "").trim(), fecha: String(row[iFecha] ?? "").trim(),
+        cuenta: String(row[iCuenta] ?? "").trim(), desc, importe: String(row[iImporte] ?? "").trim()
+      });
+      skippedCount[motivo] = (skippedCount[motivo] || 0) + 1;
+    };
+    if (!d) { noteSkipped("fecha"); continue; }
 
     const tipo = normalizeTipo(row[iTipo]);
-    if (!tipo) continue;
+    if (!tipo) { noteSkipped("tipo"); continue; }
 
     const rawImporte = iImporte !== -1 ? parseNum(row[iImporte]) : 0;
     const moneda = iMoneda !== -1 ? String(row[iMoneda] || "").trim().toUpperCase() : "";
@@ -2310,7 +2333,7 @@ function mapCsvRows(matrix) {
       ars
     });
   }
-  return { rows: out, tcErrors, excludedInfo };
+  return { rows: out, tcErrors, excludedInfo, skipped, skippedCount };
 }
 
 function renderTcErrorBanner() {
@@ -2858,20 +2881,29 @@ function cambiarVentanaTransferenciasCF(dias) {
 }
 
 // ==================== FLUJO DE CAJA (un período · ARS | USD | Total en USD) ====================
-const CF_LINE_LABEL = {
-  entradas: "Entradas operativas (ingresos)",
-  gastos: "Gastos pagados desde cuentas de caja",
-  pagosTarjeta: "Pagos de tarjeta / crédito",
-  ahorro: "Ahorro e inversión (aportes netos a cuentas de inversión)",
-  activos: "Compra de activos (bienes)",
-  deuda: "Préstamos y pasivos",
-  fx: "Cambio de moneda (pase FX)",
-  internas: "Transferencias entre cuentas de caja (en tránsito)",
-  huerfanas: "Transferencias sin contraparte",
-  otras: "Otros movimientos",
-  consumosTarjeta: "Consumos con tarjeta del período (devengado)"
+const CF_TYPES = ["INGRESO", "GASTO", "ACTIVO", "INVERSION", "PASIVO", "TRANSFERENCIA", "OTROS"];
+const CF_TYPE_LABEL = {
+  INGRESO: "Ingreso", GASTO: "Gasto", ACTIVO: "Activo", INVERSION: "Inversión", PASIVO: "Pasivo",
+  TRANSFERENCIA: "Transferencia (neto)", OTROS: "Patrimonial / otros"
 };
-const CF_LINES = Object.keys(CF_LINE_LABEL);
+const CF_TYPE_HELP = {
+  INGRESO: "Plata que entra: honorarios, cobros, rentas.",
+  GASTO: "Consumos pagados desde cuentas de caja. Los consumos con tarjeta restan de la caja recién cuando pagas el resumen (se ve en Transferencia).",
+  ACTIVO: "Compra o venta de bienes (auto, equipos, inmuebles). No es ahorro líquido.",
+  INVERSION: "Aportes (−) o retiros (+) registrados con tipo Inversión.",
+  PASIVO: "Deuda: tomar un préstamo suma a la caja (+); pagarlo resta (−).",
+  TRANSFERENCIA: "Mueve plata entre cuentas. Entre cuentas de caja y en pases FX debería netear ~0; lo que sale hacia tarjetas o inversiones sí resta de la caja.",
+  OTROS: "Movimientos de tipo Patrimonial u otro tipo reconocido que no encaja en los seis anteriores. Suman a la variación de caja."
+};
+const CF_SUBS = ["pagos", "ahorro", "fx", "internas", "huerfanas"];
+const CF_SUB_LABEL = {
+  pagos: "Pagos de tarjeta / crédito",
+  ahorro: "Aportes netos a cuentas de inversión (ahorro)",
+  fx: "Cambio de moneda (pase FX)",
+  internas: "Entre cuentas de caja (en tránsito)",
+  huerfanas: "Sin contraparte (falta imputar el otro lado)",
+  consumos: "Consumos con tarjeta del período (devengado)"
+};
 const CF_COLS = ["ARS", "USD", "TOT"];
 
 function cfSaveRoles_() {
@@ -3000,8 +3032,14 @@ function computeCashFlowPeriod_(period) {
   const ymSet = new Set(period.yms);
   const pairByRow = new Map();
   pairAllTransfersCF_().forEach(p => pairByRow.set(p._row, p));
-  const lines = {};
-  CF_LINES.forEach(k => { lines[k] = { ARS: 0, USD: 0, TOT: 0, items: [] }; });
+  const groups = new Map();
+  const grp = (key, label, meta) => {
+    let g = groups.get(key);
+    if (!g) { g = Object.assign({ key, label, ARS: 0, USD: 0, TOT: 0, items: [] }, meta || {}); groups.set(key, g); }
+    return g;
+  };
+  CF_TYPES.forEach(t => grp(`T:${t}`, CF_TYPE_LABEL[t], { type: t }));
+  CF_SUBS.concat(["consumos"]).forEach(s => grp(`S:${s}`, CF_SUB_LABEL[s], { sub: s }));
   const cashNames = new Set();
 
   state.rows.forEach(r => {
@@ -3011,51 +3049,64 @@ function computeCashFlowPeriod_(period) {
     const role = cfRoleOfKey_(normAccountKey(r.cuenta));
     const amount = Number(r.origAmt) || 0;
     const usd = Number(r.usd) || 0;
-    const add = (line, note) => {
-      const L = lines[line];
-      L[cur] += amount; L.TOT += usd;
-      L.items.push({ r, cur, amount, usd, note: note || "" });
-    };
-    if (role === "credito") { if (r.tipo === "GASTO") add("consumosTarjeta"); return; }
+    const push = (g, note) => { g[cur] += amount; g.TOT += usd; g.items.push({ r, cur, amount, usd, note: note || "" }); };
+    if (role === "credito") { if (r.tipo === "GASTO") push(groups.get("S:consumos")); return; }
     if (role !== "caja") return;   // las cuentas de inversión quedan fuera de la caja
     cashNames.add(r.cuenta);
-    switch (r.tipo) {
-      case "INGRESO": add("entradas"); break;
-      case "GASTO": add("gastos"); break;
-      case "INVERSION": add("ahorro", "Inversión"); break;
-      case "ACTIVO": case "PATRIMONIAL": add("activos"); break;
-      case "PASIVO": add("deuda"); break;
-      case "TRANSFERENCIA": {
-        const p = pairByRow.get(r);
-        if (!p || p.estado === "HUERFANA" || !p.contra) {
-          add("huerfanas", `Sin contraparte en ±${Number(state.cfVentanaDias) || 7} días`);
-          break;
-        }
-        const cr = cfRoleOfKey_(normAccountKey(p.contra.cuenta));
-        const note = `con ${p.contra.cuenta}`;
-        if (cr === "credito") add("pagosTarjeta", note);
-        else if (cr === "inversion") add("ahorro", note);
-        else add(p.estado === "FX" ? "fx" : "internas", note);
-        break;
-      }
-      default: add("otras");
+    const type = (CF_TYPES.includes(r.tipo) && r.tipo !== "OTROS") ? r.tipo : "OTROS";
+    push(groups.get(`T:${type}`));
+    if (type !== "TRANSFERENCIA") {
+      const macro = r.macro || "(sin categoría)";
+      push(grp(`M:${type}:${macro}`, macro, { type, macro: true }));
+      return;
     }
+    // Transferencia: se abre según la contraparte emparejada
+    const p = pairByRow.get(r);
+    if (!p || p.estado === "HUERFANA" || !p.contra) {
+      push(groups.get("S:huerfanas"), `Sin contraparte en ±${Number(state.cfVentanaDias) || 7} días`);
+      return;
+    }
+    const cr = cfRoleOfKey_(normAccountKey(p.contra.cuenta));
+    const note = `con ${p.contra.cuenta}`;
+    if (cr === "credito") push(groups.get("S:pagos"), note);
+    else if (cr === "inversion") push(groups.get("S:ahorro"), note);
+    else push(groups.get(p.estado === "FX" ? "S:fx" : "S:internas"), note);
   });
 
-  const sumKeys = (keys, col) => keys.reduce((a, k) => a + lines[k][col], 0);
-  const oper = {}, variacion = {};
+  // Hijos de cada tipo: categorías (las 12 mayores + "Otras") o, en Transferencia, la apertura por contraparte
+  const MAX_CHILDREN = 12;
+  const children = {};
+  CF_TYPES.forEach(t => {
+    if (t === "TRANSFERENCIA") { children[t] = CF_SUBS.map(s => `S:${s}`); return; }
+    const list = [...groups.values()].filter(g => g.macro && g.type === t)
+      .sort((a, b) => (Math.abs(b.TOT) - Math.abs(a.TOT)) || (Math.abs(b.ARS) - Math.abs(a.ARS)));
+    const top = list.slice(0, MAX_CHILDREN), rest = list.slice(MAX_CHILDREN);
+    const keys = top.map(g => g.key);
+    if (rest.length) {
+      const og = { key: `M:${t}:__otras`, label: `Otras (${rest.length} categorías)`, ARS: 0, USD: 0, TOT: 0, items: [], type: t, macro: true };
+      rest.forEach(g => { og.ARS += g.ARS; og.USD += g.USD; og.TOT += g.TOT; og.items.push(...g.items); });
+      groups.set(og.key, og);
+      keys.push(og.key);
+    }
+    children[t] = keys;
+  });
+
+  const T = t => groups.get(`T:${t}`), S = s => groups.get(`S:${s}`);
+  const oper = {}, variacion = {}, ahorro = {};
   CF_COLS.forEach(c => {
-    oper[c] = sumKeys(["entradas", "gastos", "pagosTarjeta"], c);
-    variacion[c] = sumKeys(["entradas", "gastos", "pagosTarjeta", "ahorro", "activos", "deuda", "fx", "internas", "huerfanas", "otras"], c);
+    variacion[c] = CF_TYPES.reduce((a, t) => a + T(t)[c], 0);        // la suma de los tipos ES la variación de caja
+    oper[c] = T("INGRESO")[c] + T("GASTO")[c] + S("pagos")[c];
+    ahorro[c] = -(T("INVERSION")[c] + S("ahorro")[c]);
   });
 
   // Saldos (pestaña SALDOS): caja e inversiones al inicio y al cierre del período
   const bal = cfBalancesPeriod_(period);
   const tcIni = bal.tcIni, tcFin = bal.tcFin;
   const conciliable = period.contiguous && bal.loaded;
-  const diff = { ARS: null, USD: null };
+  const diff = { ARS: null, USD: null }, esperado = { ARS: null, USD: null };
   ["ARS", "USD"].forEach(c => {
     const b = bal[c];
+    if (b.cajaIni !== null) esperado[c] = b.cajaIni + variacion[c];
     if (conciliable && b.cajaIni !== null && b.cajaFin !== null) diff[c] = b.cajaFin - (b.cajaIni + variacion[c]);
   });
   const tot = {
@@ -3070,7 +3121,7 @@ function computeCashFlowPeriod_(period) {
   };
   reserva.TOT = (tot.cajaFin === null && tot.invFin === null) ? null : (tot.cajaFin || 0) + (tot.invFin || 0);
 
-  return { period, lines, oper, variacion, bal, tot, reserva, diff, conciliable, cashNames, tol: { ARS: 1, USD: 0.05 } };
+  return { period, groups, children, T, S, oper, variacion, ahorro, bal, tot, reserva, diff, esperado, conciliable, cashNames, tol: { ARS: 1, USD: 0.05 } };
 }
 
 function cfBalancesPeriod_(period) {
@@ -3107,14 +3158,14 @@ function cfBalancesPeriod_(period) {
 function renderCfKpis_(res) {
   const el = document.getElementById("cf-kpis");
   if (!el) return;
-  const L = res.lines, n = res.period.yms.length;
+  const n = res.period.yms.length;
   const U = v => fmtCfFull_(v, "TOT");
   const cls = v => v >= 0 ? "cf-num-pos" : "cf-num-neg";
-  const entradas = L.entradas.TOT;
+  const entradas = res.T("INGRESO").TOT;
   const tasa = entradas > 0 ? (res.oper.TOT / entradas) * 100 : null;
-  const ahorro = -L.ahorro.TOT;                        // aportes netos a inversión (positivo = ahorro)
+  const ahorro = res.ahorro.TOT;
   const pctAhorro = entradas > 0 ? (ahorro / entradas) * 100 : null;
-  const avgOut = -(L.gastos.TOT + L.pagosTarjeta.TOT) / n;
+  const avgOut = -(res.T("GASTO").TOT + res.S("pagos").TOT) / n;
   const reserva = res.reserva.TOT;
   const cobertura = (reserva !== null && avgOut > 0) ? reserva / avgOut : null;
   const cajaFin = res.tot.cajaFin;
@@ -3125,17 +3176,17 @@ function renderCfKpis_(res) {
     <div class="cf-kpi">
       <div class="cf-kpi-label">Flujo operativo neto</div>
       <div class="cf-kpi-val ${cls(res.oper.TOT)}" style="text-align:left;">${U(res.oper.TOT)}</div>
-      <div class="cf-kpi-sub">${tasa === null ? "Sin entradas en el período" : `Queda el ${tasa.toFixed(0)}% de las entradas después de gastos y tarjeta`}</div>
+      <div class="cf-kpi-sub">${tasa === null ? "Sin ingresos en el período" : `Queda el ${tasa.toFixed(0)}% de los ingresos después de gastos y tarjeta`}</div>
     </div>
     <div class="cf-kpi">
       <div class="cf-kpi-label">Ahorro e inversión</div>
       <div class="cf-kpi-val ${cls(ahorro)}" style="text-align:left;">${U(ahorro)}</div>
-      <div class="cf-kpi-sub">${pctAhorro === null ? "Aportes netos a cuentas de inversión" : `${pctAhorro.toFixed(0)}% de las entradas · ${invTxt || "aportes netos a inversión"}`}</div>
+      <div class="cf-kpi-sub">${pctAhorro === null ? "Aportes netos a inversión" : `${pctAhorro.toFixed(0)}% de los ingresos${invTxt ? " · " + invTxt : ""}`}</div>
     </div>
     <div class="cf-kpi">
       <div class="cf-kpi-label">Variación neta de caja</div>
       <div class="cf-kpi-val ${cls(res.variacion.TOT)}" style="text-align:left;">${U(res.variacion.TOT)}</div>
-      <div class="cf-kpi-sub">${res.tot.cajaIni !== null && cajaFin !== null ? `Caja: ${U(res.tot.cajaIni)} → ${U(cajaFin)}` : "Después de ahorro, activos y transferencias"}</div>
+      <div class="cf-kpi-sub">${res.tot.cajaIni !== null && cajaFin !== null ? `Caja: ${U(res.tot.cajaIni)} → ${U(cajaFin)}` : "Suma de todos los tipos de transacción"}</div>
     </div>
     <div class="cf-kpi">
       <div class="cf-kpi-label">Reserva líquida</div>
@@ -3149,123 +3200,183 @@ function renderCfKpis_(res) {
     </div>`;
 }
 
-function renderCfAlloc_(res) {
-  const el = document.getElementById("cf-alloc");
-  const hint = document.getElementById("cfAllocHint");
-  if (!el) return;
-  const L = res.lines;
-  const entradas = L.entradas.TOT;
-  const gastos = Math.max(0, -L.gastos.TOT), pagos = Math.max(0, -L.pagosTarjeta.TOT), ahorro = Math.max(0, -L.ahorro.TOT);
-  const otrosNet = -(L.activos.TOT + L.deuda.TOT + L.fx.TOT + L.internas.TOT + L.huerfanas.TOT + L.otras.TOT);
-  const otros = Math.max(0, otrosNet);
-  const salidas = gastos + pagos + ahorro + otros;
-  if (!(entradas > 0)) {
-    el.innerHTML = `<div class="hint">No hubo entradas en el período (en USD: ${fmtCfFull_(entradas, "TOT")}).</div>`;
-    if (hint) hint.textContent = "";
-    return;
+// Cada desvío se convierte en una acción concreta
+function buildCfActions_(res) {
+  const acts = [];
+  const A = (v, c) => fmtCfFull_(v, c);
+  const H = res.S("huerfanas");
+  if (H.items.length) {
+    const nA = H.items.filter(i => i.cur === "ARS").length, nU = H.items.filter(i => i.cur === "USD").length;
+    acts.push({ sev: "warn", text: `<strong>${H.items.length} transferencia(s) sin contraparte</strong> (${nA ? `ARS ${fmtCfCell_(H.ARS, "ARS")}` : ""}${nA && nU ? " · " : ""}${nU ? `USD ${fmtCfCell_(H.USD, "USD")}` : ""}). Falta imputar el otro lado.`, btn: "Ver en la auditoría", act: "audit" });
   }
-  const queda = Math.max(0, entradas - salidas);
-  const base = Math.max(entradas, salidas);
-  const parts = [
-    { k: "Gastos", v: gastos, c: "#f43f5e" },
-    { k: "Pagos de tarjeta", v: pagos, c: "#fb923c" },
-    { k: "Ahorro e inversión", v: ahorro, c: "#3b82f6" },
-    { k: "Otros movimientos", v: otros, c: "#94a3b8" },
-    { k: "Queda en caja", v: queda, c: "#10b981" }
-  ].filter(p => p.v > 0.005);
-  const pct = v => (v / base) * 100;
-  el.innerHTML = `
-    <div class="cf-alloc-bar">${parts.map(p => `<div class="cf-alloc-seg" style="width:${pct(p.v).toFixed(2)}%; background:${p.c};" title="${p.k}: ${fmtCfFull_(p.v, "TOT")}">${pct(p.v) >= 7 ? `${pct(p.v).toFixed(0)}%` : ""}</div>`).join("")}</div>
-    <div class="cf-alloc-legend">${parts.map(p => `<span><i class="cf-alloc-dot" style="background:${p.c};"></i>${p.k}: <strong>${fmtCfFull_(p.v, "TOT")}</strong> (${pct(p.v).toFixed(0)}%)</span>`).join("")}</div>
-    ${salidas > entradas + 0.005 ? `<div class="hint" style="margin-top:6px; color:var(--red);">Salió ${fmtCfFull_(salidas - entradas, "TOT")} más de lo que entró en el período: se financió con saldo previo o con ingresos de capital.</div>` : ""}`;
-  if (hint) hint.textContent = `Sobre ${fmtCfFull_(entradas, "TOT")} de entradas (USD consolidado)`;
+  ["ARS", "USD"].forEach(c => {
+    const d = res.diff[c];
+    if (d !== null && Math.abs(d) > res.tol[c]) {
+      acts.push({ sev: "warn", text: `<strong>Los saldos de ${c} no cierran</strong>: diferencia de ${A(d, c)} entre la variación de caja y la pestaña SALDOS. Hay movimientos sin cargar, mal tipificados o con fecha distinta.`, btn: "Ver por cuenta", act: "byacc" });
+    }
+  });
+  if (!res.period.contiguous && res.bal.loaded) {
+    acts.push({ sev: "info", text: "Los meses elegidos no son consecutivos: no se puede conciliar contra SALDOS. Elegí meses seguidos para validar.", btn: null });
+  }
+  const sc = state.skippedCount || {};
+  if (sc.tipo) {
+    const ej = [...new Set((state.skippedRows || []).filter(x => x.motivo === "tipo").map(x => x.tipo || "(vacío)"))].slice(0, 3).map(x => `“${escapeHtmlCF_(x)}”`).join(", ");
+    acts.push({ sev: "warn", text: `<strong>${sc.tipo} fila(s) de tu hoja no se cargaron porque su Tipo no se reconoce</strong> (${ej}). No cuentan en ningún cálculo. Usá Ingreso, Gasto, Activo, Inversión, Pasivo o Transferencia.`, btn: "Ver filas", act: "skipped" });
+  }
+  if (sc.fecha) {
+    acts.push({ sev: "info", text: `${sc.fecha} fila(s) con importe o descripción pero sin fecha válida no se cargaron (pueden ser totales o notas de la hoja).`, btn: "Ver filas", act: "skipped" });
+  }
+  const O = res.T("OTROS");
+  if (O.items.length) {
+    acts.push({ sev: "info", text: `${O.items.length} movimiento(s) de tipo Patrimonial u otro (${A(O.TOT, "TOT")}): suman a la variación de caja pero no encajan en los seis tipos.`, btn: "Ver movimientos", act: "detail", arg: "T:OTROS" });
+  }
+  if (res.oper.TOT < -0.005) {
+    acts.push({ sev: "warn", text: `<strong>Salió ${A(-res.oper.TOT, "TOT")} más de lo que entró</strong> (ingresos menos gastos y pagos de tarjeta). Revisá los gastos más grandes.`, btn: "Abrir Gastos", act: "open", arg: "GASTO" });
+  }
+  const consumos = -res.S("consumos").TOT, pagos = -res.S("pagos").TOT;
+  if (consumos - pagos > 0.5) {
+    acts.push({ sev: "info", text: `Consumiste ${A(consumos, "TOT")} con tarjeta y pagaste ${A(pagos, "TOT")}: <strong>${A(consumos - pagos, "TOT")}</strong> todavía no salieron de tu caja y lo van a hacer al pagar el resumen.`, btn: "Ver consumos", act: "detail", arg: "S:consumos" });
+  }
+  const n = res.period.yms.length;
+  const avgOut = -(res.T("GASTO").TOT + res.S("pagos").TOT) / n;
+  if (res.reserva.TOT !== null && avgOut > 0) {
+    const cob = res.reserva.TOT / avgOut;
+    if (cob < 3) acts.push({ sev: "warn", text: `<strong>Tu reserva cubre ${cob.toFixed(1)} meses</strong> de salidas (caja + inversiones). Una referencia habitual es tener 3 a 6.`, btn: "Ver reserva", act: "open", arg: "INVERSION" });
+  }
+  const entradas = res.T("INGRESO").TOT;
+  if (entradas > 0 && res.ahorro.TOT / entradas < 0.10 && res.oper.TOT > 0) {
+    acts.push({ sev: "info", text: `Ahorraste el <strong>${((Math.max(res.ahorro.TOT, 0) / entradas) * 100).toFixed(0)}%</strong> de tus ingresos, pero el flujo operativo dejó ${A(res.oper.TOT, "TOT")}: hay margen para ahorrar más.`, btn: null });
+  }
+  const P = res.T("PASIVO");
+  if (P.TOT > 0.5) {
+    acts.push({ sev: "info", text: `Ingresó deuda por ${A(P.TOT, "TOT")} (tipo Pasivo): suma a la caja hoy y hay que devolverla.`, btn: "Ver pasivos", act: "open", arg: "PASIVO" });
+  }
+  if (!acts.some(a => a.sev === "warn")) {
+    acts.unshift({ sev: "ok", text: "<strong>El período cierra:</strong> sin transferencias huérfanas, sin diferencias contra SALDOS y sin movimientos sin clasificar.", btn: null });
+  }
+  return acts;
+}
+
+function renderCfActions_(res) {
+  const el = document.getElementById("cf-actions");
+  if (!el) return;
+  const icon = { warn: "⚠️", info: "ℹ️", ok: "✅" };
+  el.innerHTML = buildCfActions_(res).map(a => `
+    <div class="cf-action cf-action-${a.sev}">
+      <div>${icon[a.sev]} ${a.text}</div>
+      ${a.btn ? `<button type="button" data-cfact="${a.act}" data-cfarg="${a.arg || ""}" style="font-size:12px; padding:4px 10px; white-space:nowrap;">${a.btn}</button>` : ""}
+    </div>`).join("");
 }
 
 function renderCfStatement_(res) {
   const el = document.getElementById("cf-statement");
   if (!el) return;
   const sel = state.cfDetail;
-  const L = res.lines;
-  const cls = (v, col) => (Math.abs(v) < (col === "ARS" ? 0.5 : 0.005)) ? "cfs-muted" : (v > 0 ? "cf-num-pos" : "cf-num-neg");
+  const EPS = { ARS: 0.5, USD: 0.005, TOT: 0.005 };
+  const cls = (v, col) => (Math.abs(v) < EPS[col]) ? "cfs-muted" : (v > 0 ? "cf-num-pos" : "cf-num-neg");
   const out = [];
   const sec = t => out.push(`<tr class="cfs-sec"><td colspan="4">${t}</td></tr>`);
-  const countItems = (k, col) => col === "TOT" ? L[k].items.length : L[k].items.filter(i => i.cur === col).length;
+  const nIn = (g, col) => col === "TOT" ? g.items.length : g.items.filter(i => i.cur === col).length;
+  const maxAbs = Math.max(0.0001, ...CF_TYPES.map(t => Math.abs(res.T(t).TOT)));
+  const effect = v => v > EPS.TOT ? '<span class="chip chip-ok">↑ suma</span>' : (v < -EPS.TOT ? '<span class="chip chip-bad">↓ resta</span>' : '<span class="chip chip-mute">= neutro</span>');
 
-  const line = (label, key, opts = {}) => {
-    out.push(`<tr class="${opts.sub ? "cfs-sub" : ""}${opts.memo ? " cfs-memo" : ""}"><td>${label}</td>` + CF_COLS.map(col => {
-      const v = L[key][col], n = countItems(key, col);
-      const selCls = (sel && sel.line === key && sel.col === col) ? " cfs-sel" : "";
-      return `<td class="${cls(v, col)}${n > 0 ? " cfs-click" : ""}${selCls}${col === "TOT" ? " cfs-tot" : ""}"${n > 0 ? ` data-cfline="${key}" data-cfcol="${col}" title="${n} movimiento(s)"` : ""}>${fmtCfCell_(v, col)}</td>`;
-    }).join("") + `</tr>`);
-  };
-  const calc = (label, obj) => {
-    out.push(`<tr class="cfs-total"><td>${label}</td>` + CF_COLS.map(col => `<td class="${cls(obj[col], col)}${col === "TOT" ? " cfs-tot" : ""}">${fmtCfCell_(obj[col], col)}</td>`).join("") + `</tr>`);
-  };
-  const pctRow = label => {
-    out.push(`<tr class="cfs-sub"><td>${label}</td>` + CF_COLS.map(col => {
-      const e = L.entradas[col];
-      return `<td class="cfs-muted${col === "TOT" ? " cfs-tot" : ""}">${e > 0 ? Math.round((res.oper[col] / e) * 100) + "%" : "—"}</td>`;
-    }).join("") + `</tr>`);
-  };
-  const valRow = (label, get, opts = {}) => {
+  const valCells = (g, { bar, bold } = {}) => CF_COLS.map(col => {
+    const v = g[col], n = nIn(g, col);
+    const selCls = (sel && sel.key === g.key && sel.col === col) ? " cfs-sel" : "";
+    let style = "";
+    if (bar && col === "TOT" && Math.abs(v) >= EPS.TOT) {
+      const pct = Math.min(100, (Math.abs(v) / maxAbs) * 100).toFixed(1);
+      const rgb = v > 0 ? "16,185,129" : "244,63,94";
+      style = ` style="background:linear-gradient(to left, rgba(${rgb},0.22) ${pct}%, transparent ${pct}%);"`;
+    }
+    return `<td class="${cls(v, col)}${n > 0 ? " cfs-click" : ""}${selCls}${col === "TOT" ? " cfs-tot" : ""}${bold ? " cfs-b" : ""}"${n > 0 ? ` data-cfkey="${escapeHtmlCF_(g.key)}" data-cfcol="${col}" title="${n} movimiento(s)"` : ""}${style}>${fmtCfCell_(v, col)}</td>`;
+  }).join("");
+
+  const plain = (label, obj, opts = {}) => {
     out.push(`<tr class="${opts.total ? "cfs-total" : ""}"><td>${label}</td>` + CF_COLS.map(col => {
-      const v = get(col);
-      return `<td class="${col === "TOT" ? "cfs-tot" : ""}">${v === null || v === undefined ? '<span class="cfs-muted">—</span>' : fmtCfCell_(v, col)}</td>`;
+      const v = obj[col];
+      return `<td class="${v === null || v === undefined ? "" : cls(v, col)}${col === "TOT" ? " cfs-tot" : ""}">${v === null || v === undefined ? '<span class="cfs-muted">—</span>' : fmtCfCell_(v, col)}</td>`;
     }).join("") + `</tr>`);
   };
+  const subChip = s => {
+    const g = res.S(s);
+    const sumAbsUsd = g.items.reduce((a, i) => a + Math.abs(i.usd), 0);
+    if (s === "internas") return g.items.length ? (Math.abs(g.TOT) <= 0.5 ? '<span class="chip chip-ok">✓ netea en 0</span>' : '<span class="chip chip-warn">⚠ no netea: cruza de mes o falta una pata</span>') : "";
+    if (s === "fx") return g.items.length ? (Math.abs(g.TOT) <= Math.max(0.5, sumAbsUsd * 0.01) ? '<span class="chip chip-ok">✓ pase neutro</span>' : '<span class="chip chip-warn">⚠ revisá el tipo de cambio</span>') : "";
+    if (s === "huerfanas") return g.items.length ? '<span class="chip chip-bad">⚠ imputar</span>' : '<span class="chip chip-ok">✓ ninguna</span>';
+    if (s === "pagos") return g.TOT < -EPS.TOT ? '<span class="chip chip-bad">↓ sale al pagar el resumen</span>' : "";
+    if (s === "ahorro") return g.TOT < -EPS.TOT ? '<span class="chip chip-ok">ahorro</span>' : (g.TOT > EPS.TOT ? '<span class="chip chip-warn">retiro de inversión</span>' : "");
+    return "";
+  };
 
-  sec("Entradas");
-  line(CF_LINE_LABEL.entradas, "entradas");
-  sec("Salidas");
-  line(CF_LINE_LABEL.gastos, "gastos");
-  line(CF_LINE_LABEL.pagosTarjeta + ' <span class="hint">(salen al pagar el resumen)</span>', "pagosTarjeta");
-  calc("Flujo operativo neto", res.oper);
-  pctRow("Tasa de ahorro operativo (% de las entradas)");
-
-  sec("Ahorro e inversión");
-  line(CF_LINE_LABEL.ahorro, "ahorro");
-
-  sec("Otros movimientos de capital y transferencias");
-  ["activos", "deuda", "fx", "internas", "huerfanas", "otras"].forEach(k => line(CF_LINE_LABEL[k], k, { sub: true }));
-  calc("Variación neta de caja", res.variacion);
-
-  sec("Reserva líquida (pestaña SALDOS)");
   if (res.bal.loaded) {
-    const b = res.bal;
-    valRow("Caja al inicio del período", c => c === "TOT" ? res.tot.cajaIni : b[c].cajaIni);
-    valRow("Caja al cierre del período", c => c === "TOT" ? res.tot.cajaFin : b[c].cajaFin);
-    valRow("Inversiones al inicio", c => c === "TOT" ? res.tot.invIni : (b[c].hasInv ? b[c].invIni : null));
-    valRow("Inversiones al cierre", c => c === "TOT" ? res.tot.invFin : (b[c].hasInv ? b[c].invFin : null));
-    valRow("Reserva líquida al cierre (caja + inversiones)", c => res.reserva[c], { total: true });
-    out.push(`<tr class="cfs-total"><td>Diferencia sin explicar (caja vs. SALDOS)</td>` + ["ARS", "USD"].map(c => {
+    plain("Saldo de caja al inicio (SALDOS)", { ARS: res.bal.ARS.cajaIni, USD: res.bal.USD.cajaIni, TOT: res.tot.cajaIni });
+  }
+  sec("Cómo se movió la caja, por tipo de transacción");
+  CF_TYPES.forEach(t => {
+    const g = res.T(t);
+    if (t === "OTROS" && !g.items.length) return;
+    const kids = (res.children[t] || []).map(k => res.groups.get(k)).filter(k => k && k.items.length);
+    const hasKids = kids.length > 0;
+    const open = !!state.cfOpen[t] && hasKids;
+    out.push(`<tr class="cfs-typerow"><td class="${hasKids ? "cfs-toggle" : ""}"${hasKids ? ` data-cftoggle="${t}"` : ""} title="${escapeHtmlCF_(CF_TYPE_HELP[t])}"><span class="cfs-caret">${hasKids ? (open ? "▾" : "▸") : "·"}</span> <strong>${CF_TYPE_LABEL[t]}</strong> ${effect(g.TOT)} <span class="hint">(${g.items.length} mov.)</span></td>${valCells(g, { bar: true, bold: true })}</tr>`);
+    if (open) {
+      kids.forEach(k => {
+        const chip = t === "TRANSFERENCIA" ? subChip(k.sub) : "";
+        out.push(`<tr class="cfs-sub"><td>${escapeHtmlCF_(k.label)} ${chip}</td>${valCells(k)}</tr>`);
+      });
+    }
+  });
+  plain("= Variación neta de caja (suma de los tipos)", res.variacion, { total: true });
+
+  sec("Validación contra la pestaña SALDOS");
+  if (res.bal.loaded) {
+    plain("Saldo de caja esperado al cierre (inicio + variación)", { ARS: res.esperado.ARS, USD: res.esperado.USD, TOT: null });
+    plain("Saldo de caja al cierre (SALDOS)", { ARS: res.bal.ARS.cajaFin, USD: res.bal.USD.cajaFin, TOT: res.tot.cajaFin });
+    out.push(`<tr class="cfs-total"><td>Diferencia sin explicar</td>` + ["ARS", "USD"].map(c => {
       const d = res.diff[c];
       if (d === null) return `<td class="cfs-muted">—</td>`;
-      return Math.abs(d) <= res.tol[c] ? `<td class="cfs-ok">✓</td>` : `<td class="cfs-bad">${fmtCfCell_(d, c)}</td>`;
+      return Math.abs(d) <= res.tol[c] ? `<td class="cfs-ok">✓ cierra</td>` : `<td class="cfs-bad">${fmtCfCell_(d, c)}</td>`;
     }).join("") + `<td class="cfs-tot cfs-muted" title="En USD la diferencia mezcla el efecto del tipo de cambio sobre los saldos en pesos: se concilia por moneda.">—</td></tr>`);
-    if (!res.period.contiguous) {
-      out.push(`<tr><td colspan="4" class="cfs-muted" style="text-align:left;">Los meses elegidos no son consecutivos: la diferencia contra SALDOS no se calcula (los saldos incluyen los meses que quedaron afuera).</td></tr>`);
-    }
-    if (b.ARS.partial || b.USD.partial) {
-      out.push(`<tr><td colspan="4" class="cfs-muted" style="text-align:left;">⚠ Falta el saldo de alguna cuenta de caja en el inicio o cierre del período.</td></tr>`);
-    }
+    plain("Inversiones al inicio (SALDOS)", { ARS: res.bal.ARS.hasInv ? res.bal.ARS.invIni : null, USD: res.bal.USD.hasInv ? res.bal.USD.invIni : null, TOT: res.tot.invIni });
+    plain("Inversiones al cierre (SALDOS)", { ARS: res.bal.ARS.hasInv ? res.bal.ARS.invFin : null, USD: res.bal.USD.hasInv ? res.bal.USD.invFin : null, TOT: res.tot.invFin });
+    plain("Reserva líquida al cierre (caja + inversiones)", res.reserva, { total: true });
+    if (!res.period.contiguous) out.push(`<tr><td colspan="4" class="cfs-muted" style="text-align:left;">Los meses elegidos no son consecutivos: la diferencia contra SALDOS no se calcula.</td></tr>`);
+    if (res.bal.ARS.partial || res.bal.USD.partial) out.push(`<tr><td colspan="4" class="cfs-muted" style="text-align:left;">⚠ Falta el saldo de alguna cuenta de caja en el inicio o cierre del período.</td></tr>`);
   } else {
-    out.push(`<tr><td colspan="4" class="cfs-muted" style="text-align:left;">No hay saldos de caja o inversión en la pestaña SALDOS: se muestran solo los flujos.</td></tr>`);
+    out.push(`<tr><td colspan="4" class="cfs-muted" style="text-align:left;">No hay saldos de caja o inversión en la pestaña SALDOS: se muestran solo los movimientos.</td></tr>`);
   }
 
   sec("Memo (no afecta la caja del período)");
-  line(CF_LINE_LABEL.consumosTarjeta, "consumosTarjeta", { sub: true, memo: true });
+  const memo = res.S("consumos");
+  out.push(`<tr class="cfs-sub cfs-memo"><td>${escapeHtmlCF_(memo.label)}</td>${valCells(memo)}</tr>`);
 
-  el.innerHTML = `<table class="cfs-table cfs-3col"><thead><tr><th>Concepto</th><th>ARS ($)</th><th>USD (US$)</th><th class="cfs-tot">Total en USD</th></tr></thead><tbody>${out.join("")}</tbody></table>
-    <div class="hint" style="margin-top:6px;">Total en USD = cada movimiento convertido con el tipo de cambio de su fecha. Los saldos se convierten con el tipo de cambio de cierre (${res.bal.tcFin ? `$ ${res.bal.tcFin.toLocaleString("es-AR")}` : "sin dato"}).</div>`;
+  el.innerHTML = `<table class="cfs-table cfs-3col"><thead><tr><th>Tipo de transacción</th><th>ARS ($)</th><th>USD (US$)</th><th class="cfs-tot">Total en USD</th></tr></thead><tbody>${out.join("")}</tbody></table>
+    <div class="hint" style="margin-top:6px;">Total en USD = cada movimiento convertido con el tipo de cambio de su fecha; los saldos usan el de cierre (${res.bal.tcFin ? `$ ${res.bal.tcFin.toLocaleString("es-AR")}` : "sin dato"}). La barra de fondo muestra el peso de cada tipo.</div>`;
 }
 
 function renderCfDetail_(res) {
   const box = document.getElementById("cf-detail-box");
   if (!box) return;
   const d = state.cfDetail;
-  const all = (d && res && res.lines[d.line]) ? res.lines[d.line].items : [];
-  const items = d ? all.filter(i => d.col === "TOT" || i.cur === d.col) : [];
-  if (!d || !items.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  if (d && d.key === "X:SKIPPED") {
+    const list = state.skippedRows || [];
+    if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+    const motivoTxt = { tipo: "Tipo no reconocido", fecha: "Fecha inválida" };
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="cf-box-title"><span>Filas de tu hoja que no se cargaron · ${list.length}${(state.skippedCount.tipo || 0) + (state.skippedCount.fecha || 0) > list.length ? "+" : ""}</span>
+        <button type="button" id="btnCfDetailClose" style="font-size:12px; padding:3px 9px;">Cerrar</button></div>
+      <div class="hint" style="margin-bottom:6px;">El número de fila es el de Google Sheets (encabezado en la fila 1). Corregí el Tipo o la fecha en la hoja y sincronizá.</div>
+      <div class="table-wrap" style="max-height:300px; overflow-y:auto; margin-top:0;">
+        <table><thead><tr><th>Fila</th><th>Motivo</th><th>Tipo</th><th>Fecha</th><th>Cuenta</th><th>Descripción</th><th style="text-align:right;">Importe</th></tr></thead>
+        <tbody>${list.slice(0, 100).map(x => `<tr><td>${x.fila}</td><td>${motivoTxt[x.motivo] || x.motivo}</td><td>${escapeHtmlCF_(x.tipo || "(vacío)")}</td><td>${escapeHtmlCF_(x.fecha || "(vacía)")}</td><td>${escapeHtmlCF_(x.cuenta)}</td><td>${escapeHtmlCF_(x.desc)}</td><td style="text-align:right;">${escapeHtmlCF_(x.importe)}</td></tr>`).join("")}</tbody></table>
+      </div>${list.length > 100 ? `<div class="hint">Se muestran las primeras 100.</div>` : ""}`;
+    return;
+  }
+  const g = (d && res && res.groups) ? res.groups.get(d.key) : null;
+  const items = g ? g.items.filter(i => d.col === "TOT" || i.cur === d.col) : [];
+  if (!d || !g || !items.length) { box.style.display = "none"; box.innerHTML = ""; return; }
   const totNative = d.col === "TOT" ? null : items.reduce((a, x) => a + x.amount, 0);
   const totUsd = items.reduce((a, x) => a + x.usd, 0);
   const sorted = [...items].sort((a, b) => Math.abs(b.usd) - Math.abs(a.usd));
@@ -3276,10 +3387,11 @@ function renderCfDetail_(res) {
     <td class="${x.amount >= 0 ? "cf-num-pos" : "cf-num-neg"}">${fmtCfFull_(x.amount, x.cur)}</td>
     <td class="${x.usd >= 0 ? "cf-num-pos" : "cf-num-neg"}">${fmtCfFull_(x.usd, "TOT")}</td></tr>`).join("");
   const colTxt = d.col === "TOT" ? "Total en USD" : d.col;
+  const title = g.macro ? `${CF_TYPE_LABEL[g.type]} › ${g.label}` : g.label;
   box.style.display = "block";
   box.innerHTML = `
     <div class="cf-box-title">
-      <span>${escapeHtmlCF_(CF_LINE_LABEL[d.line])} · ${colTxt} · ${items.length} movimiento(s) · ${totNative !== null ? fmtCfFull_(totNative, d.col) : fmtCfFull_(totUsd, "TOT")}</span>
+      <span>${escapeHtmlCF_(title)} · ${colTxt} · ${items.length} movimiento(s) · ${totNative !== null ? fmtCfFull_(totNative, d.col) : fmtCfFull_(totUsd, "TOT")}</span>
       <button type="button" id="btnCfDetailClose" style="font-size:12px; padding:3px 9px;">Cerrar</button>
     </div>
     <div class="table-wrap" style="max-height:300px; overflow-y:auto; margin-top:0;">
@@ -3370,37 +3482,38 @@ function renderCfEstado_() {
   const kpis = document.getElementById("cf-kpis");
   const stmt = document.getElementById("cf-statement");
   const byAcc = document.getElementById("cf-by-account");
-  const alloc = document.getElementById("cf-alloc");
+  const acts = document.getElementById("cf-actions");
   const impact = document.getElementById("cf-audit-impact");
   if (!period) {
     if (sub) sub.textContent = "No hay movimientos para el período seleccionado";
     if (kpis) kpis.innerHTML = "";
     if (stmt) stmt.innerHTML = `<div class="hint" style="padding:12px;">No hay datos cargados para el período seleccionado.</div>`;
     if (byAcc) byAcc.innerHTML = "";
-    if (alloc) alloc.innerHTML = "";
+    if (acts) acts.innerHTML = "";
     renderCfDetail_(null);
     return;
   }
   const res = computeCashFlowPeriod_(period);
+  state._cfLast = res;
   const cajaNames = [...cfCatalog_().values()].filter(o => cfRoleOfKey_(o.key) === "caja" && cfAccFilter_()(o.name)).map(o => o.name);
   if (sub) sub.textContent = `${period.label} · Cuentas de caja: ${cajaNames.length ? cajaNames.join(", ") : "ninguna (revisá ⚙ Cuentas de caja)"}`;
 
-  const hayActividad = CF_LINES.some(k => res.lines[k].items.length > 0);
+  const hayActividad = CF_TYPES.some(t => res.T(t).items.length > 0);
   renderCfKpis_(res);
   if (!hayActividad) {
     stmt.innerHTML = `<div class="hint" style="padding:12px;">No hay movimientos en cuentas de caja para el período. Revisá qué cuentas son de caja en ⚙ Cuentas de caja.</div>`;
     if (byAcc) byAcc.innerHTML = "";
-    if (alloc) alloc.innerHTML = "";
+    if (acts) acts.innerHTML = "";
     renderCfDetail_(res);
   } else {
-    renderCfAlloc_(res);
+    renderCfActions_(res);
     renderCfStatement_(res);
     renderCfByAccount_(res);
     renderCfDetail_(res);
   }
 
   if (impact) {
-    const H = res.lines.huerfanas;
+    const H = res.S("huerfanas");
     const nA = H.items.filter(i => i.cur === "ARS").length, nU = H.items.filter(i => i.cur === "USD").length;
     impact.innerHTML = (nA + nU) === 0
       ? `Impacto en el flujo de caja (${period.label}): <strong>sin transferencias huérfanas</strong> en cuentas de caja.`
@@ -6641,6 +6754,8 @@ function applySource(name, res) {
       state.rows = res.data.rows;
       state.tcErrors = res.data.tcErrors;
       state.excludedInfo = res.data.excludedInfo || [];
+      state.skippedRows = res.data.skipped || [];
+      state.skippedCount = res.data.skippedCount || {};
       state.isDemo = false;
     }
   } else if (name === "saldos") {
@@ -7032,11 +7147,48 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   document.getElementById("cf-statement").addEventListener("click", e => {
-    const td = e.target.closest("td[data-cfline]");
+    const tg = e.target.closest("[data-cftoggle]");
+    if (tg) { const t = tg.dataset.cftoggle; state.cfOpen[t] = !state.cfOpen[t]; actualizarVistaCashFlow(); return; }
+    const td = e.target.closest("td[data-cfkey]");
     if (!td) return;
-    const same = state.cfDetail && state.cfDetail.line === td.dataset.cfline && state.cfDetail.col === td.dataset.cfcol;
-    state.cfDetail = same ? null : { line: td.dataset.cfline, col: td.dataset.cfcol };
+    const same = state.cfDetail && state.cfDetail.key === td.dataset.cfkey && state.cfDetail.col === td.dataset.cfcol;
+    state.cfDetail = same ? null : { key: td.dataset.cfkey, col: td.dataset.cfcol };
     actualizarVistaCashFlow();
+  });
+  document.getElementById("btnCfExpandAll").addEventListener("click", () => {
+    CF_TYPES.forEach(t => { state.cfOpen[t] = true; });
+    actualizarVistaCashFlow();
+  });
+  document.getElementById("btnCfCollapseAll").addEventListener("click", () => {
+    state.cfOpen = {};
+    actualizarVistaCashFlow();
+  });
+  document.getElementById("cf-actions").addEventListener("click", e => {
+    const b = e.target.closest("button[data-cfact]");
+    if (!b) return;
+    const act = b.dataset.cfact, arg = b.dataset.cfarg;
+    const scrollTo = id => { const el = document.getElementById(id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    if (act === "audit") {
+      const chk = document.getElementById("cfSoloHuerfanas");
+      if (chk) chk.checked = true;
+      actualizarVistaCashFlow();
+      scrollTo("cf-audit-box");
+    } else if (act === "byacc") {
+      document.getElementById("cf-byacc-box").open = true;
+      scrollTo("cf-byacc-box");
+    } else if (act === "skipped") {
+      state.cfDetail = { key: "X:SKIPPED", col: "TOT" };
+      actualizarVistaCashFlow();
+      scrollTo("cf-detail-box");
+    } else if (act === "detail") {
+      state.cfDetail = { key: arg, col: "TOT" };
+      actualizarVistaCashFlow();
+      scrollTo("cf-detail-box");
+    } else if (act === "open") {
+      state.cfOpen[arg] = true;
+      actualizarVistaCashFlow();
+      scrollTo("cf-statement");
+    }
   });
   document.getElementById("cf-detail-box").addEventListener("click", e => {
     if (e.target.closest("#btnCfDetailClose")) { state.cfDetail = null; actualizarVistaCashFlow(); }
