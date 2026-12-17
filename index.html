@@ -629,11 +629,18 @@
 
     .cfs-table tr.cfs-memo td { font-style: italic; }
     /* Flujo de Caja: sin barras de desplazamiento (el texto largo se ajusta y las listas largas se paginan) */
-    #panel-cashflow .cfs-wrap, #panel-cashflow .table-wrap { overflow: visible !important; max-height: none !important; }
+    #panel-cashflow .cfs-wrap, #panel-cashflow .table-wrap, #panel-comparativa .cfs-wrap, #panel-comparativa .table-wrap { overflow: visible !important; max-height: none !important; }
     .cfs-fixed { table-layout: fixed; }
     .cfs-fixed th, .cfs-fixed td { white-space: normal; overflow-wrap: anywhere; word-break: break-word; position: static !important; min-width: 0 !important; }
     .cfs-3col.cfs-fixed td:not(:first-child), .cfs-fixed td.cfs-nw { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+    .cfs-fixed .chip { white-space: normal; }
     .cfs-note { text-align: left; white-space: normal; }
+    .cmp-green { color: var(--green); font-weight: 700; }
+    .cmp-amber { color: var(--amber); font-weight: 800; }
+    .cmp-red { color: var(--red); font-weight: 800; }
+    .cmp-chart-btn { border: none; background: transparent; cursor: pointer; padding: 0 4px; font-size: 12px; opacity: 0.55; box-shadow: none; }
+    .cmp-chart-btn:hover { opacity: 1; background: transparent; }
+    #panel-comparativa .ins-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .cf-more { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
     .cf-more button { font-size: 12px; padding: 4px 10px; }
     .cfs-table tr.cfs-l3 td:first-child { padding-left: 82px; }
@@ -773,22 +780,22 @@
   <nav class="tabs-bar" aria-label="Secciones del Dashboard">
     <div class="tabs-list" role="tablist">
       <button type="button" class="tab-btn active" data-tab="flow" role="tab" aria-selected="true">
-        1. Flujo Operativo, Ahorro y Gastos
+        1. Operativo
       </button>
       <button type="button" class="tab-btn" data-tab="cashflow" role="tab" aria-selected="false">
         2. Cash Flow
       </button>
       <button type="button" class="tab-btn" data-tab="statement" role="tab" aria-selected="false">
-        3. Extracto Mensual (Período / Cuenta)
+        3. Extracto
       </button>
       <button type="button" class="tab-btn" data-tab="reconciliation" role="tab" aria-selected="false">
-        4. Reconciliación de Cuentas (SALDOS)
+        4. Reconciliación
       </button>
       <button type="button" class="tab-btn" data-tab="recondashboard" role="tab" aria-selected="false">
         5. Recon Dashboard
       </button>
-      <button type="button" class="tab-btn" data-tab="insights" role="tab" aria-selected="false">
-        6. Insights (Presupuesto · Alertas)
+      <button type="button" class="tab-btn" data-tab="comparativa" role="tab" aria-selected="false">
+        6. Comparativa
       </button>
     </div>
     <span class="pill-muted" id="activeTabHint">Vista operativa: Ingresos, Gastos, Ahorro y Tendencia (3PMA)</span>
@@ -1475,86 +1482,80 @@
     </section>
   </div>
 
-  <!-- ==================== TAB 6: INSIGHTS ==================== -->
-  <div class="tab-panel" id="panel-insights" role="tabpanel">
-    <section class="card">
-      <div class="sec-head">
+  <!-- ==================== TAB 6: COMPARATIVA VS REFERENCIA MÓVIL ==================== -->
+  <div class="tab-panel" id="panel-comparativa" role="tabpanel">
+    <section class="card" id="sec-cmp">
+      <div class="cf-header">
         <div>
-          <div class="sec-title">6.1 Proyección de cierre de mes (ritmo de gasto)</div>
-          <div class="sec-sub" id="insProjSub">Gasto acumulado del último mes con datos vs. promedio de los 3 meses anteriores</div>
+          <h2 style="margin:0; font-size:17px;">6. Comparativa vs. referencia móvil · US$</h2>
+          <div class="hint" id="cmp-subtitulo">Gastos e ingresos del período contra lo que fue normal en los meses previos</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+          <label for="selCmpRef" style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin:0;">Referencia:</label>
+          <select id="selCmpRef" style="padding:4px 9px; font-size:12px;">
+            <option value="3">3 meses previos</option>
+            <option value="12" selected>12 meses previos</option>
+            <option value="36">36 meses previos</option>
+          </select>
+          <select id="selCmpStat" style="padding:4px 9px; font-size:12px;" title="La mediana no se infla por una compra única">
+            <option value="mean" selected>Promedio</option>
+            <option value="median">Mediana</option>
+          </select>
         </div>
       </div>
-      <div class="ins-kpis" id="insProjKpis"></div>
-      <div class="table-wrap" style="margin-top:0;">
-        <table>
-          <thead><tr><th>Macro-Categoría</th><th class="num">Acumulado</th><th class="num">Proyección cierre</th><th class="num">Promedio 3M previos</th><th class="num">Desvío</th></tr></thead>
-          <tbody id="tbodyInsProj"></tbody>
-        </table>
+      <div class="hint" id="cmp-status" style="margin-bottom:12px;"></div>
+
+      <div class="cf-kpis" id="cmp-kpis"></div>
+
+      <div class="cf-box" style="margin-bottom:14px;">
+        <div class="cf-box-title"><span>Qué explica el desvío</span><span class="hint">Macro-categorías que más se alejan de su referencia</span></div>
+        <div id="cmp-drivers"></div>
       </div>
-      <div class="ins-note" id="insProjNote"></div>
+
+      <div class="cf-box" style="margin-bottom:14px;">
+        <div class="cf-box-title"><span id="cmpChartTitle">Gasto · real vs. referencia (US$)</span><span class="hint" id="cmpChartHint">Clic en 📈 junto a un nombre para verlo acá · barras amarillas = mes provisional</span></div>
+        <div style="position:relative; height:260px; width:100%;"><canvas id="chartCmp"></canvas></div>
+      </div>
+
+      <div class="cf-box" style="margin-bottom:14px;">
+        <div class="cf-box-title"><span>Real vs. referencia · por Tipo y macro-categoría</span>
+          <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span class="hint">▸ abre cada macro-categoría · clic en el real para ver los movimientos</span>
+            <button type="button" id="btnCmpExpandAll" style="font-size:12px; padding:3px 9px;">Abrir todo</button><button type="button" id="btnCmpCollapseAll" style="font-size:12px; padding:3px 9px;">Cerrar todo</button></span></div>
+        <div id="cmp-table" class="cfs-wrap"></div>
+      </div>
+
+      <div class="cf-box" id="cmp-detail-box" style="display:none;"></div>
     </section>
 
     <section class="card">
       <div class="sec-head">
         <div>
-          <div class="sec-title">6.2 Presupuesto vs. Real (gastos)</div>
-          <div class="sec-sub" id="insBudgetSub">Presupuesto mensual × meses del período seleccionado (filtros globales de Año / Mes / Cuenta)</div>
+          <div class="sec-title">Gastos fijos y suscripciones</div>
+          <div class="sec-sub">Conceptos que se repiten 3 o más meses seguidos con monto parecido (meses completos) · el cambio de precio es nominal; en pesos se muestra también descontando la inflación</div>
         </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <span class="pill-muted" id="insBudgetPill">Presupuesto: —</span>
-          <button type="button" id="btnTplBudget2" style="font-size:12px; padding:5px 10px;">⬇ Plantilla CSV</button>
-        </div>
+        <span class="pill-muted" id="cmpRecPill">—</span>
       </div>
-      <div id="insBudgetBody"></div>
+      <table class="cfs-table cfs-fixed cf-left"><colgroup><col style="width:27%"><col style="width:24%"><col style="width:8%"><col style="width:13%"><col style="width:17%"><col style="width:11%"></colgroup>
+        <thead><tr><th>Concepto</th><th>Macro › Categoría</th><th class="cf-r">Meses seguidos</th><th class="cf-r">Último (US$)</th><th>Cambio de precio</th><th>Estado</th></tr></thead>
+        <tbody id="tbodyCmpRec"></tbody>
+      </table>
+      <div id="cmp-rec-more"></div>
     </section>
 
     <section class="card">
       <div class="sec-head">
         <div>
-          <div class="sec-title">6.3 Alertas: categorías fuera de lo normal</div>
-          <div class="sec-sub" id="insAnomSub">Mes de referencia vs. promedio de los 12 meses previos (z ≥ 2)</div>
-        </div>
-      </div>
-      <div class="table-wrap" style="margin-top:0;">
-        <table>
-          <thead><tr><th>Macro › Categoría</th><th>Mes</th><th class="num">Monto</th><th class="num">Promedio 12M</th><th class="num">Sobre el promedio</th><th class="num">z</th></tr></thead>
-          <tbody id="tbodyInsAnom"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="sec-head">
-        <div>
-          <div class="sec-title">6.4 Gastos recurrentes y suscripciones</div>
-          <div class="sec-sub" id="insRecSub">Conceptos que se repiten 3 o más meses seguidos con monto parecido</div>
-        </div>
-        <span class="pill-muted" id="insRecPill">—</span>
-      </div>
-      <div class="table-wrap" style="margin-top:0; max-height:420px; overflow-y:auto;">
-        <table>
-          <thead><tr><th>Concepto</th><th>Macro › Categoría</th><th>Cuenta</th><th class="num">Meses seguidos</th><th class="num">Monto último mes</th><th>Último mes</th><th>Estado</th></tr></thead>
-          <tbody id="tbodyInsRec"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="sec-head">
-        <div>
-          <div class="sec-title">6.5 Gasto en pesos vs. inflación (incremento real)</div>
+          <div class="sec-title">Gasto en pesos vs. inflación (incremento real)</div>
           <div class="sec-sub" id="insRealSub">Solo gastos originados en pesos · compara la variación nominal contra el IPC del mismo período</div>
         </div>
         <span class="pill-muted" id="insRealPill">IPC: —</span>
       </div>
       <div class="ins-kpis" id="insRealKpis"></div>
       <div class="chart-box-sm"><canvas id="chartInsReal"></canvas></div>
-      <div class="table-wrap" style="margin-top:12px;">
-        <table>
-          <thead><tr><th>Macro-Categoría</th><th class="num">Período actual</th><th class="num">Período base</th><th class="num">Var. nominal</th><th class="num">Inflación</th><th class="num">Var. real</th><th>Lectura</th></tr></thead>
-          <tbody id="tbodyInsReal"></tbody>
-        </table>
-      </div>
+      <table class="cfs-table cfs-fixed" style="margin-top:12px;"><colgroup><col style="width:22%"><col style="width:13%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:16%"></colgroup>
+        <thead><tr><th>Macro-Categoría</th><th>Período actual</th><th>Período base</th><th>Var. nominal</th><th>Inflación</th><th>Var. real</th><th>Lectura</th></tr></thead>
+        <tbody id="tbodyInsReal"></tbody>
+      </table>
       <div class="ins-note" id="insRealNote"></div>
     </section>
   </div>
@@ -1627,22 +1628,13 @@
       <input type="text" id="inputSaldosCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
     </div>
     <div class="field">
-      <label for="inputBudgetCsvUrl">3. Pestaña PRESUPUESTO (opcional · CSV)</label>
-      <input type="text" id="inputBudgetCsvUrl" placeholder="Columnas: Macro_Categoria, Categoria (opcional), Moneda, Presupuesto_Mensual, Desde, Hasta" />
-    </div>
-    <div class="field">
-      <label for="inputIpcCsvUrl">4. Pestaña IPC de tu Google Sheet (URL CSV publicada, o solo su número gid)</label>
+      <label for="inputIpcCsvUrl">3. Pestaña IPC de tu Google Sheet (URL CSV publicada, o solo su número gid)</label>
       <input type="text" id="inputIpcCsvUrl" placeholder="Ej.: 123456789  (el gid de la pestaña IPC)  ·  o la URL .../pub?gid=...&single=true&output=csv  ·  Columnas: Periodo (AAAA-MM), IPC_Mensual (% mensual)" />
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" id="btnTplBudget" style="font-size:12px; padding:5px 10px;">⬇ Plantilla PRESUPUESTO</button>
       <button type="button" id="btnTplIpc" style="font-size:12px; padding:5px 10px;" title="Serie de INDEC 2020 → último mes incorporada en el archivo, lista para pegar en tu pestaña IPC">⬇ IPC INDEC para tu Sheet</button>
     </div>
     <div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px;">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span>Cargar CSV local de Presupuesto:</span>
-        <input type="file" id="inputBudgetCsvFile" accept=".csv,text/csv" />
-      </div>
       <div style="display:flex; align-items:center; gap:10px;">
         <span>Cargar CSV local de IPC:</span>
         <input type="file" id="inputIpcCsvFile" accept=".csv,text/csv" />
@@ -1687,7 +1679,6 @@ const DEFAULT_SALDOS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1
 const STORAGE_URL_KEY = "finanzas_movimientos_csv_url_v1";
 const STORAGE_SALDOS_URL_KEY = "finanzas_saldos_matrix_csv_url_v2";
 const STORAGE_THEME_KEY = "finanzas_dashboard_theme_v1";
-const DEFAULT_BUDGET_CSV_URL = "";   // opcional: pegá acá la URL CSV de tu pestaña PRESUPUESTO
 const DEFAULT_IPC_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQZ9pE21rNJSWfN6MSsSF3XRB20MQ1kFna03gw2agkqm0pDBrmRJpd7XkIZv1H723aJ_lqnoegUQo0W/pub?gid=1981089067&single=true&output=csv";      // pestaña IPC publicada (solo esa pestaña)
 const DEFAULT_IPC_GID = "";          // solo el número gid de tu pestaña IPC (lo ves en la URL: ...#gid=123456789). Arma la URL con la misma publicación que Movimientos.
 // IPC automático de INDEC (API pública de datos.gob.ar, IPC Nacional nivel general, base dic-2016):
@@ -1700,7 +1691,6 @@ const DEFAULT_IPC_AUTO_URL = "https://apis.datos.gob.ar/series/api/series/?ids=1
 // Es la base sobre la que se apoya tu hoja: si no hay red ni hoja, ARS reales igual funciona.
 const IPC_BUILTIN_ENABLED = true;
 const IPC_BUILTIN_RAW = "2020-01:2.25,2020-02:2.01,2020-03:3.34,2020-04:1.50,2020-05:1.54,2020-06:2.24,2020-07:1.93,2020-08:2.70,2020-09:2.84,2020-10:3.76,2020-11:3.16,2020-12:4.01,2021-01:4.05,2021-02:3.57,2021-03:4.81,2021-04:4.08,2021-05:3.32,2021-06:3.17,2021-07:3.00,2021-08:2.47,2021-09:3.55,2021-10:3.52,2021-11:2.53,2021-12:3.84,2022-01:3.87,2022-02:4.69,2022-03:6.73,2022-04:6.05,2022-05:5.05,2022-06:5.30,2022-07:7.41,2022-08:6.97,2022-09:6.17,2022-10:6.35,2022-11:4.92,2022-12:5.12,2023-01:6.03,2023-02:6.63,2023-03:7.68,2023-04:8.40,2023-05:7.77,2023-06:5.95,2023-07:6.34,2023-08:12.44,2023-09:12.75,2023-10:8.30,2023-11:12.81,2023-12:25.47,2024-01:20.61,2024-02:13.24,2024-03:11.01,2024-04:8.83,2024-05:4.18,2024-06:4.58,2024-07:4.03,2024-08:4.17,2024-09:3.47,2024-10:2.69,2024-11:2.43,2024-12:2.70,2025-01:2.21,2025-02:2.40,2025-03:3.73,2025-04:2.78,2025-05:1.50,2025-06:1.62,2025-07:1.90,2025-08:1.88,2025-09:2.08,2025-10:2.34,2025-11:2.47,2025-12:2.85,2026-01:2.88,2026-02:2.90,2026-03:3.38,2026-04:2.58,2026-05:2.15,2026-06:1.89,2026-07:2.11,2026-08:1.66,2026-09:1.93,2026-10:2.17";
-const STORAGE_BUDGET_URL_KEY = "finanzas_budget_csv_url_v1";
 const STORAGE_IPC_URL_KEY = "finanzas_ipc_csv_url_v1";
 const STORAGE_FILTERS_KEY = "finanzas_filters_v1";
 const CACHE_PREFIX = "finanzas_cache_v1_";
@@ -1755,9 +1745,8 @@ let state = {
   pendingCurrency: "",
   source: {
     mov: { status: "none" }, saldos: { status: "none" },
-    budget: { status: "none" }, ipc: { status: "none" }
+    ipc: { status: "none" }
   },
-  budget: { loaded: false, items: [] },
   ipc: { loaded: false, factorByYm: new Map(), baseYm: "", firstYm: "", lastYm: "", warn: "" },
   activeTab: "flow",
   cfPeriodo: "GLOBAL",
@@ -1803,6 +1792,12 @@ let state = {
   cfDetail: null,
   cfOpen: { "T:INGRESO": true, "T:GASTO": true, "T:ACTIVO": true, "T:INV_FCI": true, "T:INV_FIN": true, "T:PASIVO": true, "T:TRANSFERENCIA": true, "T:OTROS": true, "P:tarjetas": true },
   cfAuditLimit: 25,
+  cmpRef: 12,
+  cmpStat: "mean",
+  cmpOpen: { "T:GASTO": true, "T:INGRESO": true },
+  cmpDetail: null,
+  cmpChartKey: "T:GASTO",
+  cmpRecLimit: 15,
   stmtCat: "",
   stmtTag: "",
   stmtSearch: "",
@@ -2264,6 +2259,7 @@ function mapCsvRows(matrix) {
   const tcErrors = [];
   const skipped = [];
   const skippedCount = {};
+  const maxPlausibleYear = new Date().getFullYear() + 1;   // se admite hasta el año próximo (cuotas o pagos futuros)
 
   // Para verificar a ojo que se excluyeron las filas correctas (el número de fila cambia si se insertan/borran filas en la hoja)
   const excludedInfo = EXCLUDED_SHEET_ROWS.map(n => {
@@ -2297,6 +2293,7 @@ function mapCsvRows(matrix) {
       skippedCount[motivo] = (skippedCount[motivo] || 0) + 1;
     };
     if (!d) { noteSkipped("fecha"); continue; }
+    if (d.y > maxPlausibleYear) { noteSkipped("rango"); continue; }   // p. ej. 2206 en lugar de 2026
 
     const tipo = normalizeTipo(row[iTipo]);
     if (!tipo) { noteSkipped("tipo"); continue; }
@@ -2861,7 +2858,7 @@ const TAB_RENDERERS = {
   statement: () => renderStatementTab(),
   reconciliation: () => renderReconciliationTab(),
   recondashboard: () => renderReconDashboardTab(),
-  insights: () => renderInsightsTab()
+  comparativa: () => renderComparativaTab()
 };
 
 function safeRun(name, fn) {
@@ -3242,7 +3239,7 @@ function computeCashFlowPeriod_(period, opts = {}) {
 
 function cfBalancesPeriod_(period) {
   const sal = state.saldosMatrixData;
-  const out = { loaded: false, ARS: {}, USD: {}, tcIni: null, tcFin: null };
+  const out = { loaded: false, ARS: {}, USD: {}, tcIni: null, tcFin: null, negAccounts: [] };
   ["ARS", "USD"].forEach(c => { out[c] = { cajaIni: null, cajaFin: null, invIni: null, invFin: null, hasCaja: false, hasInv: false, partial: false }; });
   if (!sal || !sal.loaded) return out;
   const pass = cfAccFilter_();
@@ -3266,6 +3263,12 @@ function cfBalancesPeriod_(period) {
     };
   });
   out.loaded = ["ARS", "USD"].some(c => out[c].hasCaja || out[c].hasInv);
+  sal.series.forEach(se => {   // cuentas de caja con saldo negativo al inicio o al cierre del período
+    if (cfRoleOfKey_(se.accountKey) !== "caja" || !pass(se.accountName)) return;
+    const get = ym => { const v = sal.balancesByKeyPeriod.get(`${se.accountKey}||${se.currency}||${ym}`); return (v === undefined || v === null) ? null : v; };
+    const ini = get(prevYm), fin = get(period.last);
+    if ((fin !== null && fin < -0.005) || (ini !== null && ini < -0.005)) out.negAccounts.push({ name: se.accountName, cur: se.currency, ini, fin });
+  });
   out.tcIni = cfTcAt_(prevYm);
   out.tcFin = cfTcAt_(period.last);
   return out;
@@ -3282,7 +3285,7 @@ function renderCfKpis_(res) {
   const pct = v => ingresos > 0 ? `${((v / ingresos) * 100).toFixed(0)}% de los ingresos` : "";
   const avgOut = -res.T("GASTO").TOT / n;
   const reserva = res.reserva.TOT;
-  const cobertura = (reserva !== null && avgOut > 0) ? reserva / avgOut : null;
+  const cobertura = (reserva !== null && reserva > 0 && avgOut > 0) ? reserva / avgOut : null;
   const noLiq = res.tot.invFin;
 
   el.innerHTML = `
@@ -3309,12 +3312,12 @@ function renderCfKpis_(res) {
     <div class="cf-kpi">
       <div class="cf-kpi-label">Reserva líquida (caja + FCI)</div>
       <div class="cf-kpi-val" style="text-align:left;">${reserva === null ? "—" : U(reserva)}</div>
-      <div class="cf-kpi-sub">${reserva === null ? "Hace falta la pestaña SALDOS" : "Cuentas de caja de ahorros incluyendo los FCI; sin inversiones financieras"}</div>
+      <div class="cf-kpi-sub">${reserva === null ? "Hace falta la pestaña SALDOS" : (reserva < 0 ? "⚠ Negativa: hay cuentas de caja con saldo negativo (ver Qué revisar)" : "Cuentas de caja de ahorros incluyendo los FCI; sin inversiones financieras")}</div>
     </div>
     <div class="cf-kpi">
       <div class="cf-kpi-label">Cobertura de gastos</div>
       <div class="cf-kpi-val" style="text-align:left;">${cobertura === null ? "—" : `${cobertura.toFixed(1)} meses`}</div>
-      <div class="cf-kpi-sub">${avgOut > 0 ? `Reserva líquida ÷ gasto mensual promedio ${U(avgOut)}` : "Sin gastos para estimar"}</div>
+      <div class="cf-kpi-sub">${reserva !== null && reserva <= 0 ? "No se calcula con una reserva negativa" : (avgOut > 0 ? `Reserva líquida ÷ gasto mensual promedio ${U(avgOut)}` : "Sin gastos para estimar")}</div>
     </div>`;
 }
 
@@ -3354,6 +3357,14 @@ function buildCfActions_(res) {
     const dd = consumos - pagos;
     acts.push({ sev: "info", text: `Tarjeta de crédito: consumiste <strong>${A(consumos, "TOT")}</strong> y pagaste <strong>${A(pagos, "TOT")}</strong>. ${dd > 0.5 ? `La deuda de tarjeta <strong>aumentó ${A(dd, "TOT")}</strong>: esa plata todavía no salió de tu caja.` : (dd < -0.5 ? `La deuda de tarjeta <strong>bajó ${A(-dd, "TOT")}</strong>: pagaste más de lo que consumiste en el período.` : "El período queda parejo.")}`, btn: "Ver pagos de tarjeta", act: "open", arg: "P:tarjetas" });
   }
+  const neg = res.bal.negAccounts || [];
+  if (neg.length) {
+    const desc = neg.slice(0, 4).map(a => {
+      const v = (a.fin !== null && a.fin < -0.005) ? a.fin : a.ini;
+      return `<strong>${escapeHtmlCF_(a.name)}</strong> (${a.cur} ${fmtCfCell_(v, a.cur)}${(a.fin !== null && a.fin < -0.005) ? "" : " al inicio"})`;
+    }).join(", ");
+    acts.push({ sev: "warn", text: `<strong>${neg.length} cuenta(s) de caja con saldo negativo</strong>: ${desc}${neg.length > 4 ? ` y ${neg.length - 4} más` : ""}. Suele ser un saldo inicial sin cargar en SALDOS, o una cuenta que en realidad es de tarjeta o inversión (cambiala en ⚙ Cuentas de caja). Hace que la reserva y la cobertura salgan negativas.`, btn: "Ver por cuenta", act: "byacc" });
+  }
   ["ARS", "USD"].forEach(c => {
     const d = res.diff[c];
     if (d !== null && Math.abs(d) > res.tol[c]) {
@@ -3367,6 +3378,10 @@ function buildCfActions_(res) {
   if (sc.tipo) {
     const ej = [...new Set((state.skippedRows || []).filter(x => x.motivo === "tipo").map(x => x.tipo || "(vacío)"))].slice(0, 3).map(x => `“${escapeHtmlCF_(x)}”`).join(", ");
     acts.push({ sev: "warn", text: `<strong>${sc.tipo} fila(s) de tu hoja no se cargaron porque su Tipo no se reconoce</strong> (${ej}). No cuentan en ningún cálculo. Usá Ingreso, Gasto, Activo, Inversión, Pasivo o Transferencia.`, btn: "Ver filas", act: "skipped" });
+  }
+  if (sc.rango) {
+    const ej = (state.skippedRows || []).filter(x => x.motivo === "rango").slice(0, 3).map(x => `fila ${x.fila} (${escapeHtmlCF_(x.fecha)})`).join(", ");
+    acts.push({ sev: "warn", text: `<strong>${sc.rango} fila(s) con una fecha fuera de rango no se cargaron</strong> (${ej}). Suele ser un error de tipeo, por ejemplo 2206 en lugar de 2026. Corregí la fecha en la hoja y sincronizá.`, btn: "Ver filas", act: "skipped" });
   }
   if (sc.fecha) {
     acts.push({ sev: "info", text: `${sc.fecha} fila(s) con importe o descripción pero sin fecha válida no se cargaron (pueden ser totales o notas de la hoja).`, btn: "Ver filas", act: "skipped" });
@@ -3391,7 +3406,7 @@ function buildCfActions_(res) {
   const avgOut = -res.T("GASTO").TOT / n;
   if (res.reserva.TOT !== null && avgOut > 0) {
     const cob = res.reserva.TOT / avgOut;
-    if (cob < 3) acts.push({ sev: "warn", text: `<strong>Tu reserva líquida cubre ${cob.toFixed(1)} meses</strong> de gastos (caja + FCI). Una referencia habitual es tener 3 a 6.`, btn: null });
+    if (res.reserva.TOT > 0 && cob < 3) acts.push({ sev: "warn", text: `<strong>Tu reserva líquida cubre ${cob.toFixed(1)} meses</strong> de gastos (caja + FCI). Una referencia habitual es tener 3 a 6.`, btn: null });
   }
   const ingresos = res.T("INGRESO").TOT;
   if (ingresos > 0 && res.oper.TOT > 0 && res.ahorro.TOT / ingresos < 0.10) {
@@ -3598,11 +3613,11 @@ function renderCfDetail_(res) {
   if (d && d.key === "X:SKIPPED") {
     const list = state.skippedRows || [];
     if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
-    const motivoTxt = { tipo: "Tipo no reconocido", fecha: "Fecha inválida" };
+    const motivoTxt = { tipo: "Tipo no reconocido", fecha: "Fecha inválida", rango: "Fecha fuera de rango" };
     const lim = d.limit || 25;
     box.style.display = "block";
     box.innerHTML = `
-      <div class="cf-box-title"><span>Filas de tu hoja que no se cargaron · ${list.length}${(state.skippedCount.tipo || 0) + (state.skippedCount.fecha || 0) > list.length ? "+" : ""}</span>
+      <div class="cf-box-title"><span>Filas de tu hoja que no se cargaron · ${list.length}${(state.skippedCount.tipo || 0) + (state.skippedCount.fecha || 0) + (state.skippedCount.rango || 0) > list.length ? "+" : ""}</span>
         <button type="button" id="btnCfDetailClose" style="font-size:12px; padding:3px 9px;">Cerrar</button></div>
       <div class="hint" style="margin-bottom:6px;">El número de fila es el de Google Sheets (encabezado en la fila 1). Corregí el Tipo o la fecha en la hoja y sincronizá.</div>
       <table class="cfs-table cfs-fixed cf-left"><colgroup><col style="width:7%"><col style="width:14%"><col style="width:12%"><col style="width:11%"><col style="width:16%"><col style="width:28%"><col style="width:12%"></colgroup>
@@ -3679,18 +3694,20 @@ function renderCfByAccount_(res) {
   if (hasSal) sal.series.forEach(se => { if (cfRoleOfKey_(se.accountKey) === "caja" && pass(se.accountName)) ensure(se.accountKey, se.accountName, se.currency); });
   const prevYm = idxToYm(ymToIdx(res.period.first) - 1), lastYm = res.period.last;
   const cls = (v, c) => Math.abs(v) < (c === "ARS" ? 0.5 : 0.005) ? "cfs-muted" : (v > 0 ? "cf-num-pos" : "cf-num-neg");
-  const rows = [...accs.values()].sort((a, b) => a.name.localeCompare(b.name, "es") || a.cur.localeCompare(b.cur)).map(a => {
+  const balOf = (a, ym) => { const v = hasSal ? sal.balancesByKeyPeriod.get(`${a.key}||${a.cur}||${ym}`) : undefined; return (v === undefined || v === null) ? null : v; };
+  const isNeg = a => { const i = balOf(a, prevYm), f = balOf(a, lastYm); return (i !== null && i < -0.005) || (f !== null && f < -0.005); };
+  const rows = [...accs.values()].sort((a, b) => (isNeg(b) - isNeg(a)) || a.name.localeCompare(b.name, "es") || a.cur.localeCompare(b.cur)).map(a => {
     const c = a.cur;
     const variacion = a.entradas + a.gastos + a.transf + a.capital + a.otras;
-    const ini = hasSal ? sal.balancesByKeyPeriod.get(`${a.key}||${c}||${prevYm}`) : undefined;
-    const fin = hasSal ? sal.balancesByKeyPeriod.get(`${a.key}||${c}||${lastYm}`) : undefined;
-    const ok = res.period.contiguous && ini !== undefined && ini !== null && fin !== undefined && fin !== null;
+    const ini = balOf(a, prevYm), fin = balOf(a, lastYm);
+    const ok = res.period.contiguous && ini !== null && fin !== null;
     const diff = ok ? (fin - ini) - variacion : null;
-    return `<tr><td><strong>${escapeHtmlCF_(a.name)}</strong></td><td>${c}</td>
+    const balCell = v => v === null ? "—" : (v < -0.005 ? `<span class="cfs-bad">${fmtCfCell_(v, c)}</span>` : fmtCfCell_(v, c));
+    return `<tr><td><strong>${escapeHtmlCF_(a.name)}</strong>${isNeg(a) ? ' <span class="chip chip-bad">⚠ saldo negativo</span>' : ""}</td><td>${c}</td>
       <td class="${cls(a.entradas, c)}">${fmtCfCell_(a.entradas, c)}</td><td class="${cls(a.gastos, c)}">${fmtCfCell_(a.gastos, c)}</td>
       <td class="${cls(a.transf, c)}">${fmtCfCell_(a.transf, c)}</td><td class="${cls(a.capital + a.otras, c)}">${fmtCfCell_(a.capital + a.otras, c)}</td>
       <td class="${cls(variacion, c)}"><strong>${fmtCfCell_(variacion, c)}</strong></td>
-      <td>${ok ? fmtCfCell_(ini, c) : "—"}</td><td>${ok ? fmtCfCell_(fin, c) : "—"}</td>
+      <td>${balCell(ini)}</td><td>${balCell(fin)}</td>
       <td class="${diff === null ? "cfs-muted" : (Math.abs(diff) <= res.tol[c] ? "cfs-ok" : "cfs-bad")}">${diff === null ? "—" : (Math.abs(diff) <= res.tol[c] ? "✓" : fmtCfCell_(diff, c))}</td></tr>`;
   }).join("");
   el.innerHTML = `<table class="cfs-table cfs-fixed"><thead><tr><th>Cuenta</th><th>Moneda</th><th>Ingresos</th><th>Gastos</th><th>Transferencias</th><th>Capital y otros</th><th>Variación</th><th>Saldo inicial</th><th>Saldo final</th><th>Dif. vs SALDOS</th></tr></thead><tbody>${rows || `<tr><td colspan="10" class="cfs-muted" style="text-align:left;">Sin cuentas de caja con movimientos en el período.</td></tr>`}</tbody></table>`;
@@ -6262,7 +6279,7 @@ function renderTransactionsTable(rows) {
   }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No hay transacciones que coincidan con el filtro</td></tr>`;
 }
 
-// ==================== TAB 6: INSIGHTS ====================
+// ==================== HERRAMIENTAS COMPARTIDAS (CSV, IPC, exportación) ====================
 function csvEscape(v) {
   const t = String(v ?? "");
   return /[",\n\r;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
@@ -6278,13 +6295,6 @@ function downloadText(filename, text) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function downloadBudgetTemplate() {
-  const macros = [...new Set(state.rows.filter(r => r.tipo === "GASTO").map(r => r.macro))].sort((a, b) => a.localeCompare(b, "es"));
-  const lines = ["Macro_Categoria,Categoria,Moneda,Presupuesto_Mensual,Desde,Hasta"];
-  (macros.length ? macros : ["Vivienda y Servicios"]).forEach(mc => lines.push(`${csvEscape(mc)},,ARS,,,`));
-  downloadText("plantilla_presupuesto.csv", lines.join("\n"));
 }
 
 function downloadIpcTemplate() {
@@ -6310,219 +6320,8 @@ function maxIdxOf(rows) {
   return hi;
 }
 
-function renderInsightsTab() {
-  safeRun("insights:proyeccion", renderInsProjection);
-  safeRun("insights:presupuesto", renderInsBudget);
-  safeRun("insights:alertas", renderInsAnomalies);
-  safeRun("insights:recurrentes", renderInsRecurring);
-  safeRun("insights:real", renderInsReal);
-}
-
 function insKpi(title, val, sub, cls = "") {
   return `<div class="kpi"><div class="kpi-top"><span>${title}</span></div><div class="kpi-val ${cls}">${val}</div><div class="kpi-sub">${sub}</div></div>`;
-}
-
-function renderInsProjection() {
-  const kp = document.getElementById("insProjKpis");
-  const tb = document.getElementById("tbodyInsProj");
-  const sub = document.getElementById("insProjSub");
-  const note = document.getElementById("insProjNote");
-  const rowsG = getInsightExpenseRows();
-  if (!rowsG.length) {
-    kp.innerHTML = `<div class="ins-empty">No hay gastos para los filtros de cuenta actuales.</div>`;
-    tb.innerHTML = ""; note.textContent = "";
-    return;
-  }
-  const lastIdx = maxIdxOf(rowsG);
-  const lastYm = idxToYm(lastIdx);
-  const now = new Date();
-  const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const isOpen = lastYm === nowYm;
-  const [ly, lm] = lastYm.split("-").map(Number);
-  const dim = new Date(ly, lm, 0).getDate();
-  const day = isOpen ? Math.min(Math.max(1, now.getDate()), dim) : dim;
-  const prevIdxs = [1, 2, 3].map(k => lastIdx - k);
-
-  const curBy = {}, prevBy = {};
-  let totCur = 0, totPrev = 0;
-  const prevMonthsWithData = new Set();
-  rowsG.forEach(r => {
-    const i = ymToIdx(r.ym), v = expenseMag(r);
-    if (i === lastIdx) { curBy[r.macro] = (curBy[r.macro] || 0) + v; totCur += v; }
-    else if (prevIdxs.includes(i)) { prevBy[r.macro] = (prevBy[r.macro] || 0) + v; totPrev += v; prevMonthsWithData.add(i); }
-  });
-  const div = prevMonthsWithData.size || 1;
-  const avgPrev = totPrev / div;
-  const factor = isOpen ? dim / day : 1;
-  const proj = totCur * factor;
-  const dev = avgPrev > 0 ? ((proj - avgPrev) / avgPrev) * 100 : null;
-  const devCls = dev === null ? "" : (dev > 10 ? "neg" : (dev < 0 ? "pos" : ""));
-
-  sub.textContent = `Mes de referencia: ${lastYm} (${isOpen ? `en curso · día ${day} de ${dim}` : "cerrado / último con datos"}) • ${curName()}`;
-  kp.innerHTML =
-    insKpi("GASTO ACUMULADO", fmtMoney(totCur), isOpen ? `Al día ${day} de ${dim}` : "Total del mes") +
-    insKpi(isOpen ? "PROYECCIÓN DE CIERRE" : "TOTAL DEL MES", fmtMoney(proj), isOpen ? "Ritmo lineal del mes" : "Sin proyección (mes cerrado)", "neg") +
-    insKpi("PROMEDIO 3 MESES PREVIOS", fmtMoney(avgPrev), prevMonthsWithData.size ? `${prevMonthsWithData.size} ${prevMonthsWithData.size === 1 ? "mes" : "meses"} con datos` : "Sin historia previa") +
-    insKpi("DESVÍO VS. PROMEDIO", dev === null ? "—" : `${dev >= 0 ? "+" : ""}${dev.toFixed(1)}%`, dev === null ? "Sin base de comparación" : (dev > 10 ? "Por encima del ritmo habitual" : (dev < 0 ? "Por debajo del ritmo habitual" : "En línea con el promedio")), devCls);
-
-  const macros = Object.keys(curBy).sort((a, b) => curBy[b] - curBy[a]).slice(0, 8);
-  tb.innerHTML = macros.map(mc => {
-    const acum = curBy[mc], pj = acum * factor, av = (prevBy[mc] || 0) / div;
-    const d = av > 0 ? ((pj - av) / av) * 100 : null;
-    const chip = d === null ? `<span class="chip chip-mute">sin base</span>` :
-      `<span class="chip ${d > 10 ? "chip-bad" : (d > 0 ? "chip-warn" : "chip-ok")}">${d >= 0 ? "+" : ""}${d.toFixed(0)}%</span>`;
-    return `<tr><td>${escapeHtmlCF_(mc)}</td><td class="num">${fmtMoney(acum)}</td><td class="num">${fmtMoney(pj)}</td><td class="num">${fmtMoney(av)}</td><td class="num">${chip}</td></tr>`;
-  }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sin gastos en ${lastYm}</td></tr>`;
-
-  note.textContent = isOpen
-    ? `Proyección lineal: acumulado ÷ día ${day} × ${dim} días. Los gastos fijos que se pagan a inicio de mes (alquiler, expensas) la sobreestiman${day < 5 ? "; con menos de 5 días de datos no es confiable" : ""}. Se ignoran Año / Mes del filtro global: siempre usa el último mes con datos.`
-    : `${lastYm} es el último mes con datos y no es el mes en curso (${nowYm}), por eso se muestra el total real sin proyectar. Se ignoran Año / Mes del filtro global.`;
-}
-
-function budgetLineName(it) { return it.cat ? `${it.macro} › ${it.cat}` : it.macro; }
-
-function renderInsBudget() {
-  const body = document.getElementById("insBudgetBody");
-  const pill = document.getElementById("insBudgetPill");
-  const b = state.budget;
-  if (!b.loaded) {
-    pill.textContent = "Presupuesto: no configurado";
-    body.innerHTML = `<div class="ins-empty">
-      <strong>Todavía no hay presupuesto cargado.</strong><br>
-      1) Descargá la plantilla (botón de arriba) y pegala en una pestaña nueva <code>PRESUPUESTO</code> de tu Google Sheet.<br>
-      2) Completá <code>Presupuesto_Mensual</code> por macro-categoría (opcional: <code>Categoria</code>, <code>Desde</code> / <code>Hasta</code> en AAAA-MM). <code>Moneda</code> es ARS o USD.<br>
-      3) Archivo → Compartir → Publicar en la web → esa pestaña → CSV, y pegá el enlace en “CSV / Sheet” (campo 3).
-    </div>`;
-    return;
-  }
-  const yms = getSelectedYms();
-  const rowsG = getInsightExpenseRows();
-  const srcSt = state.source.budget.status;
-  pill.textContent = `Presupuesto: ${b.items.length} líneas • ${srcSt === "live" ? "en vivo" : (srcSt === "cache" ? "caché" : srcSt)}`;
-  if (!yms.length) { body.innerHTML = `<div class="ins-empty">No hay meses con datos en el período seleccionado.</div>`; return; }
-
-  const ymSet = new Set(yms);
-  const rowsP = rowsG.filter(r => ymSet.has(r.ym));
-  const now = new Date();
-  const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const dimNow = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  let expectedPct = null;
-  if (ymSet.has(nowYm)) {
-    const before = yms.filter(ym => ym < nowYm).length;
-    expectedPct = ((before + now.getDate() / dimNow) / yms.length) * 100;
-  }
-
-  const lines = b.items.map(it => {
-    const months = yms.filter(ym => (!it.desde || ym >= it.desde) && (!it.hasta || ym <= it.hasta)).length;
-    const budget = it.monto * months;
-    let actual = 0;
-    rowsP.forEach(r => {
-      if (r.macro !== it.macro) return;
-      if (it.cat && r.cat !== it.cat) return;
-      actual += it.moneda === "USD" ? -r.usd : -r.ars;
-    });
-    return { it, months, budget, actual, pct: budget > 0 ? (actual / budget) * 100 : null };
-  }).filter(l => l.months > 0);
-
-  if (!lines.length) { body.innerHTML = `<div class="ins-empty">Ninguna línea del presupuesto aplica a los meses seleccionados (revisá Desde / Hasta).</div>`; return; }
-
-  const statusOf = pct => {
-    if (pct === null) return `<span class="chip chip-mute">—</span>`;
-    if (pct > 100) return `<span class="chip chip-bad">Excedido</span>`;
-    if (pct >= 80) return `<span class="chip chip-warn">Cerca del tope</span>`;
-    if (expectedPct !== null && pct > expectedPct * 1.1) return `<span class="chip chip-warn" title="Esperado a esta altura: ${expectedPct.toFixed(0)}%">Ritmo alto</span>`;
-    return `<span class="chip chip-ok">En rango</span>`;
-  };
-  const colorOf = pct => pct > 100 ? "var(--red)" : (pct >= 80 ? "var(--amber)" : "var(--green)");
-  const rowHtml = (name, cur, budget, actual, pct, bold, indent) => `<tr>
-    <td style="${indent ? "padding-left:26px; color:var(--text-muted);" : ""}${bold ? "font-weight:800;" : ""}">${indent ? "↳ " : ""}${escapeHtmlCF_(name)}</td>
-    <td>${cur}</td>
-    <td class="num">${fmtMoney(budget, cur)}</td>
-    <td class="num">${fmtMoney(actual, cur)}</td>
-    <td class="num">${pct === null ? "—" : pct.toFixed(0) + "%"}</td>
-    <td><div class="bar-track"><div class="bar-fill" style="width:${pct === null ? 0 : Math.min(pct, 100)}%; background:${pct === null ? "transparent" : colorOf(pct)};"></div></div></td>
-    <td>${statusOf(pct)}</td>
-  </tr>`;
-
-  const macroLines = lines.filter(l => !l.it.cat);
-  const catLines = lines.filter(l => l.it.cat);
-  let html = "";
-  const ordered = [];
-  macroLines.sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1)).forEach(l => {
-    ordered.push({ l, indent: false });
-    catLines.filter(c => c.it.macro === l.it.macro).forEach(c => ordered.push({ l: c, indent: true }));
-  });
-  catLines.filter(c => !macroLines.some(m => m.it.macro === c.it.macro)).forEach(c => ordered.push({ l: c, indent: false }));
-  html += ordered.map(({ l, indent }) => rowHtml(indent ? l.it.cat : budgetLineName(l.it), l.it.moneda, l.budget, l.actual, l.pct, false, indent)).join("");
-
-  ["ARS", "USD"].forEach(cur => {
-    const ls = macroLines.filter(l => l.it.moneda === cur);
-    if (!ls.length) return;
-    const tb = ls.reduce((a, l) => a + l.budget, 0), ta = ls.reduce((a, l) => a + l.actual, 0);
-    html += rowHtml(`TOTAL presupuestado (${cur})`, cur, tb, ta, tb > 0 ? (ta / tb) * 100 : null, true, false);
-  });
-
-  const budgeted = new Set(macroLines.map(l => l.it.macro));
-  const unb = {};
-  rowsP.forEach(r => { if (!budgeted.has(r.macro)) unb[r.macro] = (unb[r.macro] || 0) + expenseMag(r); });
-  const unbList = Object.entries(unb).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const unbNote = unbList.length
-    ? `Sin presupuesto asignado (${curName()}): ${unbList.slice(0, 5).map(([n, v]) => `${escapeHtmlCF_(n)} ${fmtMoney(v)}`).join(" · ")}${unbList.length > 5 ? ` · y ${unbList.length - 5} más` : ""}.`
-    : "Todas las macro-categorías con gasto tienen presupuesto.";
-
-  body.innerHTML = `<div class="table-wrap" style="margin-top:0;"><table>
-    <thead><tr><th>Concepto</th><th>Mon.</th><th class="num">Presupuesto (${yms.length} ${yms.length === 1 ? "mes" : "meses"})</th><th class="num">Real</th><th class="num">% usado</th><th>Avance</th><th>Estado</th></tr></thead>
-    <tbody>${html}</tbody></table></div>
-    <div class="ins-note">El real se mide en la moneda de cada línea (ARS nominal o USD), sin ajuste por inflación. ${unbNote}</div>`;
-}
-
-function renderInsAnomalies() {
-  const tb = document.getElementById("tbodyInsAnom");
-  const sub = document.getElementById("insAnomSub");
-  const rowsG = getInsightExpenseRows();
-  const emptyRow = msg => `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">${msg}</td></tr>`;
-  if (!rowsG.length) { tb.innerHTML = emptyRow("Sin gastos para los filtros actuales"); return; }
-  const lastIdx = maxIdxOf(rowsG);
-  let firstIdx = Infinity;
-  rowsG.forEach(r => { const i = ymToIdx(r.ym); if (i < firstIdx) firstIdx = i; });
-  const sel = getSelectedYms();
-  const refIdx = Math.min(sel.length ? ymToIdx(sel[sel.length - 1]) : lastIdx, lastIdx);
-  const refYm = idxToYm(refIdx);
-  sub.textContent = `Mes de referencia: ${refYm} (último mes del período seleccionado) • vs. promedio de los 12 meses previos • z ≥ 2 y al menos 25% sobre el promedio • ${curName()}`;
-  if (refIdx - firstIdx < 6) { tb.innerHTML = emptyRow("Se necesitan al menos 6 meses de historia antes del mes de referencia"); return; }
-
-  const series = new Map();
-  let monthTotal = 0;
-  rowsG.forEach(r => {
-    const i = ymToIdx(r.ym);
-    if (i > refIdx || i < refIdx - 12) return;
-    const key = `${r.macro}||${r.cat}`;
-    let m = series.get(key);
-    if (!m) { m = new Map(); series.set(key, m); }
-    const v = expenseMag(r);
-    m.set(i, (m.get(i) || 0) + v);
-    if (i === refIdx) monthTotal += v;
-  });
-  const out = [];
-  series.forEach((m, key) => {
-    const cur = m.get(refIdx) || 0;
-    if (cur <= 0) return;
-    const hist = [];
-    for (let k = 1; k <= 12; k++) hist.push(m.get(refIdx - k) || 0);
-    if (hist.filter(v => v > 0).length < 4) return;
-    const mean = hist.reduce((a, b) => a + b, 0) / 12;
-    const sd = Math.sqrt(hist.reduce((a, v) => a + (v - mean) * (v - mean), 0) / 12);
-    if (!(sd > 0) || !(mean > 0)) return;
-    const z = (cur - mean) / sd;
-    if (z >= 2 && cur >= mean * 1.25 && (cur - mean) >= monthTotal * 0.01) {
-      out.push({ key, cur, mean, z, over: (cur / mean - 1) * 100 });
-    }
-  });
-  out.sort((a, b) => (b.cur - b.mean) - (a.cur - a.mean));
-  tb.innerHTML = out.slice(0, 12).map(o => {
-    const [macro, cat] = o.key.split("||");
-    return `<tr><td>${escapeHtmlCF_(macro)} › ${escapeHtmlCF_(cat)}</td><td>${refYm}</td><td class="num">${fmtMoney(o.cur)}</td><td class="num">${fmtMoney(o.mean)}</td><td class="num"><span class="chip chip-bad">+${o.over.toFixed(0)}%</span></td><td class="num">${o.z.toFixed(1)}</td></tr>`;
-  }).join("") || emptyRow(`Sin alertas en ${refYm}: ninguna categoría se desvía de su patrón`);
 }
 
 function normRecurKey(desc) {
@@ -6532,24 +6331,382 @@ function normRecurKey(desc) {
   return t;
 }
 
-function renderInsRecurring() {
-  const tb = document.getElementById("tbodyInsRec");
-  const pill = document.getElementById("insRecPill");
-  const rowsG = getInsightExpenseRows();
-  const emptyRow = msg => `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">${msg}</td></tr>`;
-  if (!rowsG.length) { tb.innerHTML = emptyRow("Sin gastos para los filtros actuales"); pill.textContent = "—"; return; }
-  const lastIdx = maxIdxOf(rowsG);
+// ==================== 6. COMPARATIVA VS REFERENCIA MÓVIL (siempre en US$) ====================
+const CMP_TYPE_LABEL = { GASTO: "Gasto", INGRESO: "Ingreso" };
+
+function cmpMean_(a) { return a.reduce((x, y) => x + y, 0) / a.length; }
+function cmpMedian_(a) {
+  const s = [...a].sort((x, y) => x - y), n = s.length;
+  return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+}
+
+// Gasto: cuentas de caja y de tarjeta (consumo cuando se hace). Ingreso: cuentas de caja. Sin cuentas de inversión financiera.
+function cmpRows_() {
+  const pass = cfAccFilter_();
+  return state.rows.filter(r => {
+    if (r.tipo !== "GASTO" && r.tipo !== "INGRESO") return false;
+    if (!pass(r.cuenta)) return false;
+    const role = cfRoleOfKey_(normAccountKey(r.cuenta));
+    if (role === "inversion") return false;
+    if (r.tipo === "INGRESO" && role !== "caja") return false;
+    return true;
+  });
+}
+
+// Último mes COMPLETO: los bancos se importan con el mes cerrado, pero cada tarjeta tiene su propio corte.
+// Un mes está completo cuando el último movimiento cargado de cada tarjeta activa llega al fin de ese mes.
+function cmpCompleteInfo_() {
+  const rg = getDataYmRange();
+  if (!rg) return null;
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const pass = cfAccFilter_();
+  let dataMax = "";
+  const lastBy = new Map();
+  state.rows.forEach(r => {
+    if (r.fecha > todayIso) return;   // fechas futuras (cuotas) no cuentan para saber hasta cuándo hay datos
+    if (r.fecha > dataMax) dataMax = r.fecha;
+    const k = normAccountKey(r.cuenta);
+    const o = lastBy.get(k);
+    if (!o || r.fecha > o.fecha) lastBy.set(k, { fecha: r.fecha, name: r.cuenta });
+  });
+  if (!dataMax) return null;
+  const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+  const cards = [];
+  lastBy.forEach((o, k) => {   // tarjetas activas: con movimientos en los últimos ~2 meses de datos (las dormidas no frenan nada)
+    if (cfRoleOfKey_(k) === "credito" && pass(o.name) && dayDiff(o.fecha, dataMax) <= 62) cards.push(o);
+  });
+  const dataMaxIdx = ymToIdx(dataMax.slice(0, 7));
+  const curIdx = now.getFullYear() * 12 + now.getMonth();
+  const bankMax = Math.min(dataMaxIdx, Math.max(curIdx - 1, dataMaxIdx - 1));
+  let cardMax = Infinity, lagCard = null;
+  cards.forEach(c => {
+    const [y, m, d] = c.fecha.split("-").map(Number);
+    const idx = y * 12 + (m - 1);
+    const lim = d >= new Date(y, m, 0).getDate() ? idx : idx - 1;
+    if (lim < cardMax) { cardMax = lim; lagCard = c; }
+  });
+  return { rg, dataMax, dataMaxIdx, completeMaxIdx: Math.min(bankMax, cardMax), cards, lagCard };
+}
+
+function cmpPeriod_(info) {
+  const rg = info.rg;
+  const all = getSelectedYms().filter(ym => ymToIdx(ym) <= info.dataMaxIdx);
+  let complete = all.filter(ym => ymToIdx(ym) <= info.completeMaxIdx);
+  const provisional = all.filter(ym => ymToIdx(ym) > info.completeMaxIdx);
+  let label;
+  if (state.year === "ALL" && !monthsActive()) { complete = complete.slice(-12); label = "Últimos 12 meses completos"; }
+  else if (monthsActive()) label = state.year === "ALL" ? `Meses seleccionados (${monthsNamesText()})` : `${monthsNamesText()} ${state.year}`;
+  else label = `Año ${state.year} (meses completos)`;
+  const N = state.cmpRef, minN = Math.ceil(N / 2);
+  // Solo se compara donde hay historia suficiente (al menos la mitad de los meses de la referencia)
+  const cmpYms = complete.filter(ym => { const i = ymToIdx(ym); return i - Math.max(rg.lo, i - N) >= minN; });
+  const yoyOk = cmpYms.length > 0 && cmpYms.every(ym => ymToIdx(ym) - 12 >= rg.lo);
+  return { complete, provisional, cmpYms, cmpIdx: cmpYms.map(ymToIdx), yoyOk, lo: rg.lo, N, minN, stat: state.cmpStat, label };
+}
+
+// Referencia móvil del mes idx: promedio (o mediana) de los N meses previos; los meses sin gasto cuentan como 0
+function cmpRefAt_(nd, idx, N, stat, lo) {
+  const from = Math.max(lo, idx - N), n = idx - from;
+  if (n < Math.ceil(N / 2)) return null;
+  const vals = [];
+  for (let i = from; i < idx; i++) vals.push(nd.byIdx.get(i) || 0);
+  return { v: stat === "median" ? cmpMedian_(vals) : cmpMean_(vals), n, partial: n < N };
+}
+
+function cmpBuildSeries_() {
+  const nodes = new Map();
+  const node = (key, label, meta) => {
+    let n = nodes.get(key);
+    if (!n) { n = Object.assign({ key, label, byIdx: new Map(), items: [] }, meta); nodes.set(key, n); }
+    return n;
+  };
+  ["GASTO", "INGRESO"].forEach(t => node(`T:${t}`, CMP_TYPE_LABEL[t], { type: t, path: [CMP_TYPE_LABEL[t]] }));
+  cmpRows_().forEach(r => {
+    const type = r.tipo, sign = type === "GASTO" ? -1 : 1;
+    const v = sign * (Number(r.usd) || 0), idx = ymToIdx(r.ym);
+    const macro = r.macro || "(sin macro-categoría)", cat = r.cat || "(sin categoría)";
+    [node(`T:${type}`), node(`M:${type}:${macro}`, macro, { type, macro: true, path: [CMP_TYPE_LABEL[type], macro] }),
+     node(`C:${type}:${macro}|${cat}`, cat, { type, cat: true, macroName: macro, path: [CMP_TYPE_LABEL[type], macro, cat] })]
+      .forEach(n => { n.byIdx.set(idx, (n.byIdx.get(idx) || 0) + v); n.items.push({ r, usd: v, idx }); });
+  });
+  const all = [...nodes.values()];
+  const children = {};
+  ["GASTO", "INGRESO"].forEach(t => { children[`T:${t}`] = all.filter(n => n.macro && n.type === t).map(n => n.key); });
+  all.filter(n => n.macro).forEach(m => { children[m.key] = all.filter(n => n.cat && n.type === m.type && n.macroName === m.label).map(n => n.key); });
+  return { nodes, children };
+}
+
+function cmpEvalNode_(nd, ctx) {
+  let real = 0, ref = 0, prev = ctx.yoyOk ? 0 : null;
+  ctx.cmpIdx.forEach(idx => {
+    real += nd.byIdx.get(idx) || 0;
+    ref += cmpRefAt_(nd, idx, ctx.N, ctx.stat, ctx.lo).v;
+    if (ctx.yoyOk) prev += nd.byIdx.get(idx - 12) || 0;
+  });
+  return { real, ref, prev };
+}
+
+// Semáforo: gasto verde hasta +10%, amarillo hasta +25%, rojo desde ahí. Ingreso: al revés (caídas). Se ignoran desvíos chicos.
+function cmpTone_(type, real, ref, totalReal) {
+  const dev = real - ref;
+  const pct = ref > 0.005 ? (dev / ref) * 100 : null;
+  if (Math.abs(dev) < Math.max(20, 0.01 * Math.abs(totalReal))) return { tone: "neutral", dev, pct };
+  if (pct === null) return { tone: "neutral", dev, pct, nuevo: real > 0 };
+  const tone = type === "GASTO" ? (pct <= 10 ? "green" : (pct <= 25 ? "amber" : "red")) : (pct >= -10 ? "green" : (pct >= -25 ? "amber" : "red"));
+  return { tone, dev, pct };
+}
+
+function cmpActiveMonths_(nd, lastIdx) {
+  let n = 0;
+  for (let i = lastIdx - 12; i < lastIdx; i++) if (Math.abs(nd.byIdx.get(i) || 0) > 0.005) n++;
+  return n;
+}
+
+const cmpSigned_ = v => (v > 0.005 ? "+" : "") + fmtCfCell_(v, "TOT");
+const cmpPct_ = p => { if (p === null) return "—"; const r = Math.round(p); return r === 0 ? "0%" : `${r > 0 ? "+" : ""}${r}%`; };
+
+function cmpYoyChip_(type, cur, prev) {
+  if (prev === null || prev === undefined) return "";
+  if (prev < 1) return cur >= 1 ? '<span class="chip chip-mute" title="Sin movimientos en el mismo período del año anterior">nuevo</span>' : "";
+  const pct = ((cur - prev) / prev) * 100;
+  if (Math.abs(pct) < 5) return "";
+  const up = pct > 0, good = type === "GASTO" ? !up : up;
+  return `<span class="chip ${good ? "chip-ok" : "chip-bad"}" title="Mismo período del año anterior: ${fmtCfFull_(prev, "TOT")} → ${fmtCfFull_(cur, "TOT")}">${up ? "▲" : "▼"} ${Math.abs(pct).toFixed(0)}% vs año ant.</span>`;
+}
+
+function syncCmpControls_() {
+  const a = document.getElementById("selCmpRef"), b = document.getElementById("selCmpStat");
+  if (a) a.value = String(state.cmpRef);
+  if (b) b.value = state.cmpStat;
+}
+
+function renderCmpMain_() {
+  const $ = id => document.getElementById(id);
+  const sub = $("cmp-subtitulo"), kpis = $("cmp-kpis"), drivers = $("cmp-drivers"), table = $("cmp-table");
+  const clear = msg => {
+    if (kpis) kpis.innerHTML = "";
+    if (drivers) drivers.innerHTML = "";
+    if (table) table.innerHTML = `<div class="hint" style="padding:12px;">${msg}</div>`;
+    if (charts.cmp) { charts.cmp.destroy(); charts.cmp = null; }
+    renderCmpDetail_(null);
+  };
+  const info = cmpCompleteInfo_();
+  if (!info) { if (sub) sub.textContent = "Sin datos cargados"; clear("No hay datos cargados."); return; }
+  const ctx = cmpPeriod_(info);
+  const { nodes, children } = cmpBuildSeries_();
+  state._cmp = { ctx, nodes, children, info };
+  const D = d => { const [y, m] = d.split("-"); return `${Number(d.split("-")[2])}/${Number(m)}`; };
+
+  // Estado de los datos (meses completos / provisionales)
+  const lastCompleteTxt = info.completeMaxIdx >= info.rg.lo ? cfMonthLabel_(idxToYm(info.completeMaxIdx)) : "—";
+  const provTxt = ctx.provisional.length
+    ? `${ctx.provisional.map(cfMonthLabel_).join(", ")} provisional: ${info.lagCard ? `la tarjeta ${info.lagCard.name} está cargada hasta el ${D(info.lagCard.fecha)}` : `datos hasta el ${D(info.dataMax)}`}. No entra en la referencia ni en el semáforo.`
+    : "Todos los meses del período están completos.";
+  if (sub) sub.textContent = `${ctx.label} · Referencia: ${state.cmpStat === "median" ? "mediana" : "promedio"} de los ${ctx.N} meses previos a cada mes · todo en US$ (tipo de cambio de cada movimiento)`;
+
+  if (!ctx.complete.length) { clear(`No hay meses completos en la selección. ${provTxt}`); renderCmpStatus_(lastCompleteTxt, provTxt); return; }
+  if (!ctx.cmpYms.length) {
+    clear(`No hay historia suficiente para la referencia de ${ctx.N} meses: se necesitan al menos ${ctx.minN} meses previos a cada mes comparado. Probá con una referencia más corta.`);
+    renderCmpStatus_(lastCompleteTxt, provTxt);
+    return;
+  }
+
+  nodes.forEach(nd => { nd.ev = cmpEvalNode_(nd, ctx); });
+  const G = nodes.get("T:GASTO"), I = nodes.get("T:INGRESO");
+  const totG = G.ev.real, totI = I.ev.real;
+  const toneOf = nd => cmpTone_(nd.type, nd.ev.real, nd.ev.ref, nd.type === "GASTO" ? totG : totI);
+  const U = v => fmtCfFull_(v, "TOT");
+  const partialNote = ctx.cmpYms.length < ctx.complete.length ? ` (comparables: ${ctx.cmpYms.length} de ${ctx.complete.length} meses)` : "";
+
+  // ---- Indicadores ----
+  const resR = I.ev.real - G.ev.real, resRef = I.ev.ref - G.ev.ref, resPrev = ctx.yoyOk ? I.ev.prev - G.ev.prev : null;
+  const kpi = (title, big, bigCls, subHtml) => `<div class="cf-kpi"><div class="cf-kpi-label">${title}</div><div class="cf-kpi-val ${bigCls}" style="text-align:left;">${big}</div><div class="cf-kpi-sub">${subHtml}</div></div>`;
+  const devLine = (real, ref, bad) => { const dv = real - ref, p = ref > 0.005 ? (dv / ref) * 100 : null; return `Referencia ${U(ref)} · desvío <strong>${cmpSigned_(dv)}</strong> (${cmpPct_(p)})`; };
+  const macrosG = children["T:GASTO"].map(k => nodes.get(k)).filter(n => Math.abs(n.ev.real) > 0.005 || Math.abs(n.ev.ref) > 0.005);
+  const tones = macrosG.map(toneOf);
+  const nRed = tones.filter(t => t.tone === "red").length, nAmber = tones.filter(t => t.tone === "amber").length;
+  const devG = G.ev.real - G.ev.ref;
+  kpis.innerHTML =
+    kpi("Gastos", U(G.ev.real), ({ green: "cmp-green", amber: "cmp-amber", red: "cmp-red" })[toneOf(G).tone] || "", `${devLine(G.ev.real, G.ev.ref)}${cmpYoyChip_("GASTO", G.ev.real, G.ev.prev) ? "<br>" + cmpYoyChip_("GASTO", G.ev.real, G.ev.prev) : ""}`) +
+    kpi("Ingresos", U(I.ev.real), "", `${devLine(I.ev.real, I.ev.ref)}${cmpYoyChip_("INGRESO", I.ev.real, I.ev.prev) ? "<br>" + cmpYoyChip_("INGRESO", I.ev.real, I.ev.prev) : ""}`) +
+    kpi("Resultado (ingresos − gastos)", U(resR), resR >= 0 ? "cf-num-pos" : "cf-num-neg", `${devLine(resR, resRef)}${resPrev !== null ? `<br>Año anterior: ${U(resPrev)}` : ""}`) +
+    kpi("Macro-categorías de gasto sobre la referencia", `${nRed} en rojo · ${nAmber} en amarillo`, nRed ? "cf-num-neg" : "", `De ${macrosG.length} macro-categorías. Rojo: más de +25%; amarillo: +10% a +25%`) +
+    kpi("Período comparado", `${ctx.cmpYms.length} ${ctx.cmpYms.length === 1 ? "mes" : "meses"}`, "", `${cfMonthLabel_(ctx.cmpYms[0])} → ${cfMonthLabel_(ctx.cmpYms[ctx.cmpYms.length - 1])}${partialNote}`) +
+    kpi("Estado de los datos", `Último mes completo: ${lastCompleteTxt}`, "", provTxt);
+
+  // ---- Qué explica el desvío ----
+  const items = [];
+  const up = macrosG.map(n => ({ n, t: toneOf(n) })).filter(x => x.t.dev > 0 && ["red", "amber"].includes(x.t.tone)).sort((a, b) => b.t.dev - a.t.dev).slice(0, 5);
+  up.forEach(x => items.push({ sev: x.t.tone === "red" ? "warn" : "info", key: x.n.key, text: `<strong>${escapeHtmlCF_(x.n.label)}</strong> gastó ${cmpSigned_(x.t.dev)} sobre su referencia (${cmpPct_(x.t.pct)}): ${U(x.n.ev.real)} contra ${U(x.n.ev.ref)}.` }));
+  const down = macrosG.map(n => ({ n, t: toneOf(n) })).filter(x => x.t.dev < 0 && Math.abs(x.t.dev) >= Math.max(20, 0.01 * totG) && x.t.pct !== null && x.t.pct <= -25).sort((a, b) => a.t.dev - b.t.dev).slice(0, 3);
+  down.forEach(x => items.push({ sev: "ok", key: x.n.key, text: `<strong>${escapeHtmlCF_(x.n.label)}</strong> gastó ${cmpSigned_(x.t.dev)} bajo su referencia (${cmpPct_(x.t.pct)}).` }));
+  children["T:INGRESO"].map(k => nodes.get(k)).forEach(n => {
+    const t = cmpTone_("INGRESO", n.ev.real, n.ev.ref, totI);
+    if (t.dev < 0 && ["red", "amber"].includes(t.tone)) items.push({ sev: t.tone === "red" ? "warn" : "info", key: n.key, text: `Ingreso <strong>${escapeHtmlCF_(n.label)}</strong> ${cmpSigned_(t.dev)} bajo su referencia (${cmpPct_(t.pct)}).` });
+  });
+  const icon = { warn: "⚠️", info: "ℹ️", ok: "✅" };
+  drivers.innerHTML = items.length
+    ? items.map(i => `<div class="cf-action cf-action-${i.sev}"><div>${icon[i.sev]} ${i.text}</div><button type="button" data-cmpopen="${escapeHtmlCF_(i.key)}" style="font-size:12px; padding:4px 10px; white-space:nowrap;">Abrir</button></div>`).join("")
+    : `<div class="cf-action cf-action-ok"><div>✅ <strong>Sin desvíos relevantes</strong> contra la referencia en el período.</div></div>`;
+
+  renderCmpTable_(ctx, nodes, children, G, I, toneOf);
+  renderCmpDetail_(state._cmp);
+  renderCmpChart_(ctx, nodes, info);
+  renderCmpStatus_(lastCompleteTxt, provTxt);
+}
+
+function renderCmpStatus_(lastCompleteTxt, provTxt) {
+  const el = document.getElementById("cmp-status");
+  if (el) el.innerHTML = `<strong>Datos:</strong> último mes completo ${lastCompleteTxt}. ${provTxt}`;
+}
+
+function renderCmpTable_(ctx, nodes, children, G, I, toneOf) {
+  const el = document.getElementById("cmp-table");
+  const out = [];
+  const sel = state.cmpDetail;
+  const open = k => !!state.cmpOpen[k];
+  const esc = escapeHtmlCF_;
+  const lastIdx = ctx.cmpIdx[ctx.cmpIdx.length - 1];
+  const hasVal = n => Math.abs(n.ev.real) > 0.005 || Math.abs(n.ev.ref) > 0.005;
+  const byReal = (a, b) => Math.abs(nodes.get(b).ev.real) - Math.abs(nodes.get(a).ev.real);
+  const kids = k => (children[k] || []).filter(x => hasVal(nodes.get(x))).sort(byReal);
+
+  ["GASTO", "INGRESO"].forEach(type => {
+    const T = nodes.get(`T:${type}`);
+    const macros = kids(T.key);
+    if (!macros.length && !hasVal(T)) return;
+    const t = toneOf(T);
+    // fila del tipo
+    const tCls = { green: "cmp-green", amber: "cmp-amber", red: "cmp-red", neutral: "cfs-muted" }[t.tone] || "cfs-muted";
+    const isOpen = open(T.key) && macros.length > 0;
+    out.push(`<tr class="cfs-typerow"><td class="cfs-toggle" data-cmptoggle="${esc(T.key)}"><span class="cfs-caret">${isOpen ? "▾" : "▸"}</span> <strong>${CMP_TYPE_LABEL[type]}</strong> ${cmpYoyChip_(type, T.ev.real, T.ev.prev)}<button type="button" class="cmp-chart-btn" data-cmpchart="${esc(T.key)}" title="Ver en el gráfico">📈</button></td>` +
+      `<td class="cfs-click cfs-b${sel && sel.key === T.key ? " cfs-sel" : ""}" data-cmpkey="${esc(T.key)}" title="Ver los movimientos">${fmtCfCell_(T.ev.real, "TOT")}</td><td class="cfs-b">${fmtCfCell_(T.ev.ref, "TOT")}</td>` +
+      `<td class="${tCls} cfs-b">${cmpSigned_(t.dev)}</td><td class="${tCls} cfs-b">${cmpPct_(t.pct)}</td></tr>`);
+    if (!isOpen) return;
+    macros.forEach(mk => {
+      const m = nodes.get(mk);
+      const cats = kids(mk);
+      const mOpen = open(mk) && cats.length > 0;
+      const tm = toneOf(m);
+      const mCls = { green: "cmp-green", amber: "cmp-amber", red: "cmp-red", neutral: "cfs-muted" }[tm.tone] || "cfs-muted";
+      const dot = tm.tone === "green" ? "🟢" : (tm.tone === "amber" ? "🟡" : (tm.tone === "red" ? "🔴" : ""));
+      const irregular = type === "GASTO" && cmpActiveMonths_(m, lastIdx) < 8 ? ' <span class="chip chip-mute" title="Gastó en menos de 8 de los 12 meses previos: su referencia mensual es poco confiable">irregular</span>' : "";
+      const nuevo = tm.nuevo ? ' <span class="chip chip-mute" title="No tenía gasto de referencia">nuevo</span>' : "";
+      out.push(`<tr class="cfs-sub cfs-l1"><td class="${cats.length ? "cfs-toggle" : ""}"${cats.length ? ` data-cmptoggle="${esc(mk)}"` : ""}><span class="cfs-caret">${cats.length ? (mOpen ? "▾" : "▸") : "·"}</span> ${dot} ${esc(m.label)}${irregular}${nuevo} ${cmpYoyChip_(type, m.ev.real, m.ev.prev)}<button type="button" class="cmp-chart-btn" data-cmpchart="${esc(mk)}" title="Ver en el gráfico">📈</button></td>` +
+        `<td class="cfs-click cfs-b${sel && sel.key === mk ? " cfs-sel" : ""}" data-cmpkey="${esc(mk)}" title="Ver los movimientos">${fmtCfCell_(m.ev.real, "TOT")}</td><td>${fmtCfCell_(m.ev.ref, "TOT")}</td>` +
+        `<td class="${mCls}">${cmpSigned_(tm.dev)}</td><td class="${mCls}">${cmpPct_(tm.pct)}</td></tr>`);
+      if (mOpen) cats.forEach(ck => {
+        const c = nodes.get(ck), tc = toneOf(c);
+        const cCls = { green: "cmp-green", amber: "cmp-amber", red: "cmp-red", neutral: "cfs-muted" }[tc.tone] || "cfs-muted";
+        const cirr = type === "GASTO" && cmpActiveMonths_(c, lastIdx) < 8 ? ' <span class="chip chip-mute" title="Gastó en menos de 8 de los 12 meses previos">irregular</span>' : "";
+        out.push(`<tr class="cfs-sub cfs-l2"><td>${esc(c.label)}${cirr}<button type="button" class="cmp-chart-btn" data-cmpchart="${esc(ck)}" title="Ver en el gráfico">📈</button></td>` +
+          `<td class="cfs-click${sel && sel.key === ck ? " cfs-sel" : ""}" data-cmpkey="${esc(ck)}" title="Ver los movimientos">${fmtCfCell_(c.ev.real, "TOT")}</td><td>${fmtCfCell_(c.ev.ref, "TOT")}</td>` +
+          `<td class="${cCls}">${cmpSigned_(tc.dev)}</td><td class="${cCls}">${cmpPct_(tc.pct)}</td></tr>`);
+      });
+    });
+  });
+  el.innerHTML = `<table class="cfs-table cfs-3col cfs-fixed"><colgroup><col style="width:44%"><col style="width:14%"><col style="width:16%"><col style="width:14%"><col style="width:12%"></colgroup>
+    <thead><tr><th>Tipo › Macro-categoría › Categoría</th><th>Real (US$)</th><th>Referencia (US$)</th><th>Desvío US$</th><th>Desvío %</th></tr></thead><tbody>${out.join("")}</tbody></table>
+    <div class="hint" style="margin-top:6px;">Real y referencia se suman sobre los ${ctx.cmpYms.length} meses comparados. El desvío se pinta solo si supera US$ 20 y el 1% del total. ${ctx.yoyOk ? "▲▼ compara contra el mismo período del año anterior." : "No hay un año de historia para comparar contra el año anterior."}</div>`;
+}
+
+function renderCmpDetail_(c) {
+  const box = document.getElementById("cmp-detail-box");
+  if (!box) return;
+  const d = state.cmpDetail;
+  const nd = (c && d) ? c.nodes.get(d.key) : null;
+  if (!nd) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const set = new Set(c.ctx.cmpIdx);
+  const items = nd.items.filter(i => set.has(i.idx));
+  if (!items.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const lim = d.limit || 25;
+  const sorted = [...items].sort((a, b) => Math.abs(b.usd) - Math.abs(a.usd));
+  const total = items.reduce((a, x) => a + x.usd, 0);
+  const rows = sorted.slice(0, lim).map(x => `<tr><td>${escapeHtmlCF_(x.r.fecha)}</td><td>${escapeHtmlCF_(x.r.cuenta)}</td>
+    <td>${escapeHtmlCF_(x.r.macro)} › ${escapeHtmlCF_(x.r.cat)}${x.r.tag ? ` › ${escapeHtmlCF_(x.r.tag)}` : ""}</td><td>${escapeHtmlCF_(x.r.desc || "")}</td>
+    <td class="cfs-nw ${x.usd >= 0 ? "cf-num-pos" : "cf-num-neg"}">${fmtCfFull_(x.usd, "TOT")}</td></tr>`).join("");
+  box.style.display = "block";
+  box.innerHTML = `
+    <div class="cf-box-title"><span>${escapeHtmlCF_(nd.path.join(" › "))} · ${items.length} movimiento(s) en los meses comparados</span>
+      <button type="button" id="btnCmpDetailClose" style="font-size:12px; padding:3px 9px;">Cerrar</button></div>
+    <table class="cfs-table cfs-fixed cf-left"><colgroup><col style="width:9%"><col style="width:15%"><col style="width:24%"><col style="width:36%"><col style="width:16%"></colgroup>
+      <thead><tr><th>Fecha</th><th>Cuenta</th><th>Categoría</th><th>Descripción</th><th class="cf-r">En US$</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr class="cfs-total"><td colspan="4" style="text-align:right;">Total (${nd.type === "GASTO" ? "gasto" : "ingreso"}, todos los movimientos)</td><td class="cfs-nw ${total >= 0 ? "cf-num-pos" : "cf-num-neg"}">${fmtCfFull_(total, "TOT")}</td></tr></tfoot>
+    </table>
+    ${items.length > lim ? `<div class="cf-more"><button type="button" data-cmpmore="1">Mostrar 25 más</button><button type="button" data-cmpmore="all">Mostrar todos (${items.length})</button><span class="hint">Mostrando los ${lim} más grandes de ${items.length}; el total incluye todos</span></div>` : ""}`;
+}
+
+function renderCmpChart_(ctx, nodes, info) {
+  const canvas = document.getElementById("chartCmp");
+  if (!canvas) return;
+  if (charts.cmp) { charts.cmp.destroy(); charts.cmp = null; }
+  const nd = nodes.get(state.cmpChartKey) || nodes.get("T:GASTO");
+  if (!nd) return;
+  const title = document.getElementById("cmpChartTitle");
+  if (title) title.textContent = `${nd.path.join(" › ")} · real vs. referencia (US$)`;
+  const first = Math.max(ctx.lo, info.completeMaxIdx - 23), last = Math.min(info.dataMaxIdx, info.completeMaxIdx + 2);
+  const labels = [], real = [], ref = [], colors = [];
+  for (let i = first; i <= last; i++) {
+    const prov = i > info.completeMaxIdx;
+    labels.push(cfMonthLabel_(idxToYm(i)) + (prov ? " (prov.)" : ""));
+    real.push(nd.byIdx.get(i) || 0);
+    const rf = cmpRefAt_(nd, i, ctx.N, ctx.stat, ctx.lo);
+    ref.push(rf ? rf.v : null);
+    colors.push(prov ? "rgba(245, 158, 11, 0.55)" : (nd.type === "INGRESO" ? "rgba(16, 185, 129, 0.8)" : "rgba(244, 63, 94, 0.8)"));
+  }
+  const css = getComputedStyle(document.documentElement);
+  const textColor = css.getPropertyValue("--text-muted").trim() || "#94a3b8";
+  const gridColor = css.getPropertyValue("--border").trim() || "#25304d";
+  charts.cmp = new Chart(canvas, {
+    data: { labels, datasets: [
+      { type: "bar", label: "Real (US$)", data: real, backgroundColor: colors, borderRadius: 4, order: 2 },
+      { type: "line", label: `Referencia: ${ctx.stat === "median" ? "mediana" : "promedio"} ${ctx.N} meses previos`, data: ref, borderColor: "#60a5fa", backgroundColor: "#60a5fa", borderWidth: 2.2, pointRadius: 2.5, tension: 0.2, spanGaps: false, order: 1 }
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { labels: { color: textColor } }, tooltip: { callbacks: { label: t => `${t.dataset.label}: ${fmtCfFull_(t.parsed.y, "TOT")}` } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: textColor, maxRotation: 45, autoSkip: true } },
+        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => fmtMoneyCompactCur_(v, "USD") } }
+      }
+    }
+  });
+}
+
+function fmtMoneyCompactCur_(val, cur) {
+  const n = Number(val) || 0, abs = Math.abs(n), sign = n < 0 ? "-" : "";
+  const usd = cur === "USD";
+  const dec = x => { const t = x.toFixed(1).replace(/\.0$/, ""); return usd ? t : t.replace(".", ","); };
+  let t;
+  if (abs >= 1e6) t = dec(abs / 1e6) + "M";
+  else if (abs >= 1e3) t = dec(abs / 1e3) + "k";
+  else t = Math.round(abs).toString();
+  return `${sign}${usd ? "US$" : "$"}${t}`;
+}
+
+// Gastos fijos y suscripciones: conceptos que se repiten 3 meses o más seguidos con monto parecido (solo meses completos)
+function renderCmpRecurring_() {
+  const tb = document.getElementById("tbodyCmpRec"), pill = document.getElementById("cmpRecPill"), more = document.getElementById("cmp-rec-more");
+  if (!tb) return;
+  const emptyRow = msg => `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">${msg}</td></tr>`;
+  const info = cmpCompleteInfo_();
+  if (more) more.innerHTML = "";
+  if (!info) { tb.innerHTML = emptyRow("Sin datos"); if (pill) pill.textContent = "—"; return; }
+  const cmax = info.completeMaxIdx;
   const groups = new Map();
-  rowsG.forEach(r => {
+  cmpRows_().filter(r => r.tipo === "GASTO").forEach(r => {
+    const i = ymToIdx(r.ym);
+    if (i > cmax) return;
     const key = normRecurKey(r.desc) || normRecurKey(r.tag);
     if (!key || key.length < 3) return;
     const gk = `${key}||${r.monedaOrig}`;
     let g = groups.get(gk);
-    if (!g) { g = { byIdx: new Map() }; groups.set(gk, g); }
-    const i = ymToIdx(r.ym);
-    const e = g.byIdx.get(i) || { nat: 0, disp: 0 };
+    if (!g) { g = { byIdx: new Map(), cur: r.monedaOrig }; groups.set(gk, g); }
+    const e = g.byIdx.get(i) || { nat: 0, usd: 0 };
     e.nat += Math.abs(r.origAmt || 0);
-    e.disp += expenseMag(r);
+    e.usd += -(Number(r.usd) || 0);
     e.desc = r.desc || r.tag; e.macro = r.macro; e.cat = r.cat; e.cuenta = r.cuenta;
     g.byIdx.set(i, e);
   });
@@ -6563,27 +6720,48 @@ function renderInsRecurring() {
       const broken = k === idxs.length || idxs[k] - idxs[k - 1] !== 1 || !ratioOk(g.byIdx.get(idxs[k - 1]).nat, g.byIdx.get(idxs[k]).nat);
       if (broken) {
         const len = k - start;
-        if (len >= 3) best = { endIdx: idxs[k - 1], len };
+        if (len >= 3) best = { startIdx: idxs[start], endIdx: idxs[k - 1], len };
         start = k;
       }
     }
-    if (!best || lastIdx - best.endIdx > 6) return;
-    const e = g.byIdx.get(best.endIdx);
-    found.push({ e, len: best.len, endIdx: best.endIdx, active: lastIdx - best.endIdx <= 1 });
+    if (!best || cmax - best.endIdx > 6) return;
+    const e = g.byIdx.get(best.endIdx), s0 = g.byIdx.get(best.startIdx);
+    const pct = s0.nat > 0 ? e.nat / s0.nat - 1 : 0;
+    let real = null;
+    if (g.cur === "ARS" && state.ipc.loaded) {
+      const l1 = ipcLevel(idxToYm(best.endIdx)), l0 = ipcLevel(idxToYm(best.startIdx));
+      if (l1 && l0) real = (1 + pct) / (l1 / l0) - 1;
+    }
+    found.push({ e, len: best.len, endIdx: best.endIdx, pct, real, cur: g.cur, active: cmax - best.endIdx <= 1 });
   });
-  found.sort((a, b) => (b.active - a.active) || (b.e.disp - a.e.disp));
+  found.sort((a, b) => (b.active - a.active) || (b.e.usd - a.e.usd));
   const active = found.filter(f => f.active);
-  const monthly = active.reduce((a, f) => a + f.e.disp, 0);
-  pill.textContent = `${active.length} activos • ≈ ${fmtMoney(monthly)}/mes • ≈ ${fmtMoney(monthly * 12)}/año`;
-  tb.innerHTML = found.slice(0, 40).map(f => `<tr>
-    <td title="${escapeHtmlCF_(f.e.desc || "")}">${escapeHtmlCF_(shortText(f.e.desc || "—", 42))}</td>
-    <td>${escapeHtmlCF_(f.e.macro)} › ${escapeHtmlCF_(f.e.cat)}</td>
-    <td>${escapeHtmlCF_(f.e.cuenta)}</td>
-    <td class="num">${f.len}</td>
-    <td class="num">${fmtMoney(f.e.disp)}</td>
-    <td>${idxToYm(f.endIdx)}</td>
-    <td>${f.active ? `<span class="chip chip-ok">Activo</span>` : `<span class="chip chip-warn" title="No tuvo cargos en el último mes: puede ser una baja o un olvido de carga">Sin cargos recientes</span>`}</td>
-  </tr>`).join("") || emptyRow("No se detectaron gastos recurrentes (se necesitan 3 meses seguidos con monto parecido)");
+  const monthly = active.reduce((a, f) => a + f.e.usd, 0);
+  if (pill) pill.textContent = `${active.length} activos • ≈ ${fmtCfFull_(monthly, "TOT")}/mes • ≈ ${fmtCfFull_(monthly * 12, "TOT")}/año`;
+  const lim = state.cmpRecLimit || 15;
+  tb.innerHTML = found.slice(0, lim).map(f => {
+    let price = "";
+    if (f.pct >= 0.10) {
+      price = `<span class="chip chip-warn">▲ +${(f.pct * 100).toFixed(0)}%</span>`;
+      if (f.real !== null) price += ` <span class="chip ${f.real >= 0.05 ? "chip-bad" : (f.real <= -0.05 ? "chip-ok" : "chip-mute")}" title="Variación de precio descontando la inflación (IPC)">real ${f.real >= 0 ? "+" : ""}${(f.real * 100).toFixed(0)}%</span>`;
+    } else if (f.pct <= -0.10) price = `<span class="chip chip-ok">▼ ${(f.pct * 100).toFixed(0)}%</span>`;
+    else price = '<span class="cfs-muted">estable</span>';
+    return `<tr>
+      <td title="${escapeHtmlCF_(f.e.desc || "")}">${escapeHtmlCF_(shortText(f.e.desc || "—", 44))}</td>
+      <td>${escapeHtmlCF_(f.e.macro)} › ${escapeHtmlCF_(f.e.cat)}</td>
+      <td style="text-align:right;">${f.len}</td>
+      <td class="cfs-nw" style="text-align:right;">${fmtCfFull_(f.e.usd, "TOT")}</td>
+      <td>${price}</td>
+      <td>${f.active ? `<span class="chip chip-ok">Activo</span>` : `<span class="chip chip-warn" title="Sin cargos en los últimos meses completos: puede ser una baja o un olvido de carga">Sin cargos recientes</span>`}</td></tr>`;
+  }).join("") || emptyRow("No se detectaron gastos recurrentes (se necesitan 3 meses seguidos con monto parecido)");
+  if (more && found.length > lim) more.innerHTML = `<div class="cf-more"><button type="button" data-cmprecmore="1">Mostrar 15 más</button><button type="button" data-cmprecmore="all">Mostrar todos (${found.length})</button><span class="hint">Mostrando ${lim} de ${found.length}</span></div>`;
+}
+
+function renderComparativaTab() {
+  syncCmpControls_();
+  safeRun("cmp:principal", renderCmpMain_);
+  safeRun("cmp:recurrentes", renderCmpRecurring_);
+  safeRun("cmp:inflacion", renderInsReal);
 }
 
 function ipcLevel(ym) {
@@ -6638,7 +6816,10 @@ function renderInsReal() {
   // Solo meses con IPC publicado en AMBOS períodos (comparación pareada, mes contra mes)
   const pairs = [];
   let skipped = 0;
+  const cinfo = cmpCompleteInfo_();
+  const cMax = cinfo ? cinfo.completeMaxIdx : Infinity;
   sets.cur.forEach((ym, i) => {
+    if (ymToIdx(ym) > cMax) return;   // mes provisional (tarjetas incompletas): no entra
     const lc = ipcLevel(ym), lp = ipcLevel(sets.prev[i]);
     if (lc && lp) pairs.push({ cur: ym, prev: sets.prev[i], lc, lp }); else skipped++;
   });
@@ -6693,11 +6874,14 @@ function drawInsRealChart(rowsA, canvas) {
   // Evolución mensual: nominal vs. real (últimos 18 meses con datos)
   const rg = getDataYmRange();
   if (rg && canvas) {
-    const from = Math.max(rg.lo, rg.hi - 17);
+    const cinfo1 = cmpCompleteInfo_();
+    const from = Math.max(rg.lo, (cinfo1 ? Math.min(rg.hi, cinfo1.completeMaxIdx) : rg.hi) - 17);
     const labels = [], nominal = [], real = [];
     const byYm = {};
     rowsA.forEach(r => { byYm[r.ym] = (byYm[r.ym] || 0) + (-r.ars); });
-    for (let i = from; i <= rg.hi; i++) {
+    const cinfo2 = cmpCompleteInfo_();
+    const hiIdx = cinfo2 ? Math.min(rg.hi, cinfo2.completeMaxIdx) : rg.hi;
+    for (let i = from; i <= hiIdx; i++) {
       const ym = idxToYm(i);
       const [y, m] = ym.split("-").map(Number);
       labels.push(`${MONTH_SHORT[m - 1]} ${String(y).slice(2)}`);
@@ -6802,37 +6986,6 @@ async function fetchTextRetry(url, label, opts = {}) {
 }
 
 // ---------- Parsers de hojas opcionales ----------
-function parseBudgetCsv(text) {
-  const m = parseCSV(text);
-  if (!m || m.length < 2) return { loaded: false, items: [] };
-  const h = m[0].map(normHeader);
-  const find = (preds) => h.findIndex(x => preds.some(p => (typeof p === "string" ? x === p : p.test(x))));
-  const iMacro = find(["macro_categoria", "macrocategoria", "macro"]);
-  const iCat = find(["categoria", "category", "cat"]);
-  const iCur = find(["moneda", "currency"]);
-  const iAmt = find([/presupuesto/, /budget/, /monto/, /importe/]);
-  const iFrom = find(["desde", "from", "inicio"]);
-  const iTo = find(["hasta", "to", "fin"]);
-  if (iMacro === -1 || iAmt === -1) return { loaded: false, items: [] };
-  const items = [];
-  for (let r = 1; r < m.length; r++) {
-    const row = m[r] || [];
-    const macro = String(row[iMacro] || "").trim();
-    const amount = Math.abs(parseNum(row[iAmt]));
-    if (!macro || !(amount > 0)) continue;
-    const cur = iCur !== -1 && /usd|us\$|dolar/i.test(String(row[iCur] || "")) ? "USD" : "ARS";
-    items.push({
-      macro,
-      cat: iCat !== -1 ? String(row[iCat] || "").trim() : "",
-      moneda: cur,
-      monto: amount,
-      desde: iFrom !== -1 ? normalizePeriodToken(row[iFrom]) : null,
-      hasta: iTo !== -1 ? normalizePeriodToken(row[iTo]) : null
-    });
-  }
-  return { loaded: items.length > 0, items };
-}
-
 function parseIpcCsv(text) {
   const m = parseCSV(text);
   if (!m || m.length < 3) return { loaded: false };
@@ -6907,7 +7060,6 @@ function buildIpc(parts) {
 const SOURCE_PARSERS = {
   mov:    { label: "Movimientos", parse: t => mapCsvRows(parseCSV(t)), valid: d => !!(d && d.rows && d.rows.length > 0) },
   saldos: { label: "SALDOS",      parse: t => parseSaldosMatrix(parseCSV(t)), valid: d => !!(d && d.loaded) },
-  budget: { label: "Presupuesto", parse: parseBudgetCsv, valid: d => !!(d && d.loaded) },
   ipcSheet: { label: "IPC (tu hoja)", parse: parseIpcCsv, valid: d => !!(d && d.loaded) },
   ipcApi:   { label: "IPC (INDEC)",  parse: parseIpcCsv, valid: d => !!(d && d.loaded) }
 };
@@ -7020,8 +7172,6 @@ function applySource(name, res) {
     }
   } else if (name === "saldos") {
     state.saldosMatrixData = res.data || EMPTY_SALDOS();
-  } else if (name === "budget") {
-    state.budget = res.data || { loaded: false, items: [] };
   } else if (name === "ipc") {
     state.ipcDetail = res.detail || null;
     state.ipcParts = res.parts || { sheet: null, api: null };
@@ -7031,7 +7181,7 @@ function applySource(name, res) {
 
 function bootFromCache() {
   let hasMov = false;
-  ["mov", "saldos", "budget"].forEach(name => {
+  ["mov", "saldos"].forEach(name => {
     const c = cacheLoad(name);
     if (!c) return;
     try {
@@ -7101,7 +7251,6 @@ function renderConnStatus() {
     else if (st.status === "file") parts.push(`${lbl} (archivo)`);
     else if (st.status === "error") parts.push(`${lbl} ✕`);
   };
-  opt(s.budget, "Presupuesto");
   if (state.ipc.loaded) {
     const stTxt = s.ipc.status === "cache" ? "(caché)" : (s.ipc.status === "builtin" ? "" : "OK");
     parts.push(`${ipcSourceLabel()}${stTxt ? " " + stTxt : ""} · hasta ${state.ipc.lastYm}`);
@@ -7138,7 +7287,11 @@ function renderConnBanner() {
   } else if (!state.isDemo && s.saldos.status === "cache" && s.mov.status !== "cache") {
     msgs.push(`SALDOS desde caché del ${fmtTs(s.saldos.ts)}${s.saldos.error ? ` (${escapeHtmlCF_(s.saldos.error)})` : ""}.`);
   }
-  if (s.budget.status === "error") msgs.push(`Presupuesto no cargó (${escapeHtmlCF_(s.budget.error)}).`);
+  const scr = state.skippedCount || {};
+  if (scr.rango) {
+    const ej = (state.skippedRows || []).filter(x => x.motivo === "rango").slice(0, 3).map(x => `fila ${x.fila} → ${escapeHtmlCF_(x.fecha)}`).join(" · ");
+    msgs.push(`<strong>${scr.rango} fila(s) con una fecha fuera de rango no se cargaron</strong> (${ej}). Probablemente un error de tipeo (¿2026?). Corregila en la hoja y sincronizá; el detalle está en Flujo de Caja › Qué revisar › Ver filas.`);
+  }
   const dIpc = state.ipcDetail;
   if (dIpc) {
     const fallbackName = (dIpc.api === "live" || dIpc.api === "cache") ? "la serie de INDEC" : `el IPC incorporado (hasta ${state.ipc.lastYm})`;
@@ -7169,20 +7322,18 @@ function renderConnBanner() {
   el.innerHTML = `<div>${msgs.join("<br>")}</div><div class="cb-actions">${demoBtn}<button type="button" class="primary" data-act="retry">Reintentar</button></div>`;
 }
 
-async function loadFromUrl(url, saldosUrl, budgetUrl, ipcUrl, ipcAutoUrl) {
+async function loadFromUrl(url, saldosUrl, ipcUrl, ipcAutoUrl) {
   if (state.loading) return;
   state.loading = true;
   renderConnStatus();
   const ipcPromise = loadIpcSources(ipcUrl, ipcAutoUrl);   // en paralelo, sin frenar al resto
   try {
-    const [mov, sal, bud] = await Promise.all([
+    const [mov, sal] = await Promise.all([
       loadSource("mov", url),
-      loadSource("saldos", saldosUrl),
-      loadSource("budget", budgetUrl)
+      loadSource("saldos", saldosUrl)
     ]);
     applySource("mov", mov);
     applySource("saldos", sal);
-    applySource("budget", bud);
     state.isLive = mov.status === "live";
   } finally {
     state.loading = false;
@@ -7302,11 +7453,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const tabHints = {
     flow: "Vista operativa: Ingresos, Gastos, Ahorro y Tendencia (3PMA)",
-    cashflow: "Liquidez por cuenta (Genera / Consume FF), balance de transferencias y auditoría",
+    cashflow: "Qué mueve tu caja por Tipo de transacción, reserva líquida y auditoría de transferencias",
     statement: "Extracto mensual filtrado por Período (Columna M) y Cuenta (resúmenes / tarjetas)",
     reconciliation: "Hoja de control: períodos del año descendentes, ARS y USD por separado, Mov. Saldos vs. Mov. Planilla (Col. M)",
     recondashboard: "Matriz visual de semáforo por Período × Cuenta (misma codificación verde / rojo / ámbar que Reconciliación)",
-    insights: "Proyección de cierre de mes, presupuesto vs. real, alertas de gasto y suscripciones recurrentes"
+    comparativa: "Gastos e ingresos en US$ contra su referencia móvil (3, 12 o 36 meses), gastos fijos y gasto en pesos vs. inflación"
   };
 
   document.querySelectorAll("#currencyToggle button").forEach(btn => {
@@ -7463,6 +7614,50 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!m) return;
     state.cfAuditLimit = m.dataset.cfmore === "audit-all" ? 1e9 : (state.cfAuditLimit || 25) + 25;
     actualizarVistaCashFlow();
+  });
+
+  // ----- Comparativa vs. referencia móvil -----
+  const cmpRerender = () => safeRun("cmp:principal", renderCmpMain_);
+  document.getElementById("selCmpRef").addEventListener("change", e => { state.cmpRef = Number(e.target.value) || 12; state.cmpDetail = null; renderComparativaTab(); });
+  document.getElementById("selCmpStat").addEventListener("change", e => { state.cmpStat = e.target.value === "median" ? "median" : "mean"; state.cmpDetail = null; renderComparativaTab(); });
+  document.getElementById("cmp-table").addEventListener("click", e => {
+    const ch = e.target.closest("[data-cmpchart]");
+    if (ch) { state.cmpChartKey = ch.dataset.cmpchart; cmpRerender(); return; }
+    const tg = e.target.closest("[data-cmptoggle]");
+    if (tg) { const k = tg.dataset.cmptoggle; state.cmpOpen[k] = !state.cmpOpen[k]; cmpRerender(); return; }
+    const td = e.target.closest("td[data-cmpkey]");
+    if (td) {
+      const same = state.cmpDetail && state.cmpDetail.key === td.dataset.cmpkey;
+      state.cmpDetail = same ? null : { key: td.dataset.cmpkey, limit: 25 };
+      cmpRerender();
+    }
+  });
+  document.getElementById("cmp-drivers").addEventListener("click", e => {
+    const b = e.target.closest("button[data-cmpopen]");
+    if (!b || !state._cmp) return;
+    const nd = state._cmp.nodes.get(b.dataset.cmpopen);
+    if (!nd) return;
+    state.cmpOpen[`T:${nd.type}`] = true;
+    state.cmpOpen[nd.key] = true;
+    cmpRerender();
+    const el = document.getElementById("cmp-table");
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("cmp-detail-box").addEventListener("click", e => {
+    if (e.target.closest("#btnCmpDetailClose")) { state.cmpDetail = null; cmpRerender(); return; }
+    const m = e.target.closest("button[data-cmpmore]");
+    if (m && state.cmpDetail) { state.cmpDetail.limit = m.dataset.cmpmore === "all" ? 1e9 : (state.cmpDetail.limit || 25) + 25; cmpRerender(); }
+  });
+  document.getElementById("btnCmpExpandAll").addEventListener("click", () => {
+    if (state._cmp) state._cmp.nodes.forEach((n, k) => { if (/^(T|M):/.test(k)) state.cmpOpen[k] = true; });
+    cmpRerender();
+  });
+  document.getElementById("btnCmpCollapseAll").addEventListener("click", () => { state.cmpOpen = {}; cmpRerender(); });
+  document.getElementById("cmp-rec-more").addEventListener("click", e => {
+    const b = e.target.closest("button[data-cmprecmore]");
+    if (!b) return;
+    state.cmpRecLimit = b.dataset.cmprecmore === "all" ? 1e9 : (state.cmpRecLimit || 15) + 15;
+    safeRun("cmp:recurrentes", renderCmpRecurring_);
   });
 
   // Statement controls
@@ -7786,7 +7981,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const modal = $id("csvModal");
   const inputUrl = $id("inputCsvUrl");
   const inputSaldosUrl = $id("inputSaldosCsvUrl");
-  const inputBudgetUrl = $id("inputBudgetCsvUrl");
   const inputIpcUrl = $id("inputIpcCsvUrl");
 
   if (typeof Chart === "undefined") {
@@ -7803,13 +7997,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const getUrls = () => ({
     mov: savedOr(STORAGE_URL_KEY, DEFAULT_CSV_URL),
     saldos: savedOr(STORAGE_SALDOS_URL_KEY, DEFAULT_SALDOS_CSV_URL),
-    budget: savedOr(STORAGE_BUDGET_URL_KEY, DEFAULT_BUDGET_CSV_URL),
     ipcCustom: savedOr(STORAGE_IPC_URL_KEY, DEFAULT_IPC_CSV_URL || ipcUrlFromGid(DEFAULT_IPC_GID)),
     ipcAuto: IPC_AUTO_MODE !== "off" ? DEFAULT_IPC_AUTO_URL : ""
   });
   const syncNow = () => {
     const u = getUrls();
-    return loadFromUrl(u.mov, u.saldos, u.budget, u.ipcCustom, u.ipcAuto);
+    return loadFromUrl(u.mov, u.saldos, u.ipcCustom, u.ipcAuto);
   };
   const afterDataChange = () => {
     resolvePendingCurrency();
@@ -7824,7 +8017,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const u = getUrls();
     inputUrl.value = u.mov;
     inputSaldosUrl.value = u.saldos;
-    inputBudgetUrl.value = u.budget;
     inputIpcUrl.value = u.ipcCustom;
     modal.classList.add("open");
   });
@@ -7834,14 +8026,13 @@ document.addEventListener("DOMContentLoaded", () => {
   $id("btnSaveCsvUrl").addEventListener("click", () => {
     if (inputUrl.value.trim()) setOrDel(STORAGE_URL_KEY, inputUrl.value.trim());
     if (inputSaldosUrl.value.trim()) setOrDel(STORAGE_SALDOS_URL_KEY, inputSaldosUrl.value.trim());
-    setOrDel(STORAGE_BUDGET_URL_KEY, inputBudgetUrl.value.trim());
     setOrDel(STORAGE_IPC_URL_KEY, ipcUrlFromGid(inputIpcUrl.value) || inputIpcUrl.value.trim());
     modal.classList.remove("open");
     syncNow();
   });
 
   $id("btnClearSavedUrl").addEventListener("click", () => {
-    [STORAGE_URL_KEY, STORAGE_SALDOS_URL_KEY, STORAGE_BUDGET_URL_KEY, STORAGE_IPC_URL_KEY].forEach(k => setOrDel(k, ""));
+    [STORAGE_URL_KEY, STORAGE_SALDOS_URL_KEY, STORAGE_IPC_URL_KEY].forEach(k => setOrDel(k, ""));
     modal.classList.remove("open");
     syncNow();
   });
@@ -7877,11 +8068,8 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   bindFile("inputCsvFile", "mov");
   bindFile("inputSaldosCsvFile", "saldos");
-  bindFile("inputBudgetCsvFile", "budget");
   bindFile("inputIpcCsvFile", "ipc");
 
-  $id("btnTplBudget").addEventListener("click", downloadBudgetTemplate);
-  $id("btnTplBudget2").addEventListener("click", downloadBudgetTemplate);
   $id("btnTplIpc").addEventListener("click", downloadIpcTemplate);
   $id("btnExportCsv").addEventListener("click", exportCurrentViewCsv);
   $id("btnSync").addEventListener("click", syncNow);
